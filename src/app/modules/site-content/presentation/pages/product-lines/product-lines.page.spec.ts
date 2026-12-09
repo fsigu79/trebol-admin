@@ -1,0 +1,95 @@
+import { importProvidersFrom } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { TablerIconsModule } from 'angular-tabler-icons';
+import { TABLER_ICONS } from '@core/config/tabler-icons';
+import {
+  DeleteProductLineUseCase,
+  GetProductLinesHeaderUseCase,
+  ListProductLinesUseCase,
+  MoveProductLineUseCase,
+  SaveProductLinesHeaderUseCase,
+  SetProductLineActiveUseCase,
+} from '../../../application/use-cases/product-lines.use-cases';
+import { ProductLine } from '../../../domain/models/product-line';
+import { ProductLinesPage } from './product-lines.page';
+
+const line = (id: string, name: string, isActive = true): ProductLine => ({
+  id,
+  name,
+  position: 0,
+  isActive,
+  href: '#product-lines',
+  linkLabel: 'View products',
+  imageUrl: null,
+  updatedAt: new Date(),
+});
+
+describe('ProductLinesPage', () => {
+  async function setup(lines: ProductLine[]) {
+    const saveHeader = vi.fn(async (h) => h);
+    TestBed.configureTestingModule({
+      imports: [ProductLinesPage],
+      providers: [
+        provideRouter([]),
+        importProvidersFrom(TablerIconsModule.pick(TABLER_ICONS)),
+        {
+          provide: GetProductLinesHeaderUseCase,
+          useValue: { execute: async () => ({ title: 'Explore Our Product Lines', text: 'Roses and more.' }) },
+        },
+        { provide: SaveProductLinesHeaderUseCase, useValue: { execute: saveHeader } },
+        { provide: ListProductLinesUseCase, useValue: { execute: async () => lines } },
+        { provide: SetProductLineActiveUseCase, useValue: { execute: vi.fn() } },
+        { provide: MoveProductLineUseCase, useValue: { execute: vi.fn() } },
+        { provide: DeleteProductLineUseCase, useValue: { execute: vi.fn() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(ProductLinesPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const settle = async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    return { el, settle, saveHeader };
+  }
+
+  it('lista las líneas con su lugar en la grilla (las inactivas no ocupan lugar)', async () => {
+    const { el } = await setup([line('a', 'Fresh-Cut Roses'), line('b', 'Oculta', false), line('c', 'Bouquets')]);
+    const slots = [...el.querySelectorAll('tbody tr .product-line-slot')].map((td) => td.textContent!.trim());
+    expect(slots).toEqual(['Columna izquierda (alta)', 'Sin lugar', 'Centro arriba']);
+    expect(el.querySelector('#product-lines-count')!.textContent).toContain('3 de 4 · 2 activas');
+  });
+
+  it('carga y publica el título y la descripción de la sección', async () => {
+    const { el, settle, saveHeader } = await setup([line('a', 'Roses')]);
+    const title = el.querySelector<HTMLInputElement>('input[formcontrolname=title]')!;
+    expect(title.value).toBe('Explore Our Product Lines');
+    const publish = [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Publicar título'))!;
+    expect(publish.disabled).toBe(true);
+
+    title.value = 'Our Lines';
+    title.dispatchEvent(new Event('input'));
+    await settle();
+    expect(publish.disabled).toBe(false);
+    publish.click();
+    await settle();
+    expect(saveHeader).toHaveBeenCalledWith({ title: 'Our Lines', text: 'Roses and more.' });
+  });
+
+  it('con menos de 4 líneas enlaza al editor de una nueva', async () => {
+    const { el } = await setup([line('a', 'A')]);
+    const create = el.querySelector<HTMLAnchorElement>('#new-product-line')!;
+    expect(create.tagName).toBe('A');
+    expect(create.getAttribute('href')).toBe('/new');
+  });
+
+  it('con 4 líneas no deja crear más', async () => {
+    const { el } = await setup([line('a', 'A'), line('b', 'B'), line('c', 'C'), line('d', 'D')]);
+    const create = el.querySelector<HTMLButtonElement>('#new-product-line')!;
+    expect(create.tagName).toBe('BUTTON');
+    expect(create.disabled).toBe(true);
+  });
+});

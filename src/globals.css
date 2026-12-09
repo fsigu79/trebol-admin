@@ -1,0 +1,292 @@
+@import "tailwindcss";
+
+/*
+ * Tokens de la interfaz del admin (marca Trébol Roses).
+ * Las plantillas usan SOLO estos nombres (bg-surface, text-ink-muted, border-line, bg-brand…),
+ * nunca colores sueltos: así el tema oscuro y un cambio de marca se hacen aquí.
+ * `npm run check:ui` rechaza colores hexadecimales en las plantillas.
+ */
+:root {
+    --ui-canvas: #f6f7fb;
+    --ui-surface: #ffffff;
+    --ui-surface-muted: #f3f4fb;
+    --ui-line: #e5e8f0;
+    --ui-ink: #1d2233;
+    --ui-ink-muted: #687086;
+    --ui-brand: #163a9c;
+    --ui-brand-hover: #102e80;
+    --ui-brand-soft: #e9eefc;
+    --ui-accent: #b3264a;
+    --ui-accent-soft: #fbedf1;
+    --ui-positive: #16a34a;
+    --ui-positive-soft: #e8f7ee;
+    --ui-caution: #a35c00;
+    --ui-caution-soft: #fff3dc;
+    --ui-danger: #c62f3c;
+}
+
+html.dark-theme {
+    --ui-canvas: #121820;
+    --ui-surface: #1b222c;
+    --ui-surface-muted: #232c38;
+    --ui-line: #2f3946;
+    --ui-ink: #e8ebf1;
+    --ui-ink-muted: #9aa3b4;
+    --ui-brand: #7f9cff;
+    --ui-brand-hover: #9bb2ff;
+    --ui-brand-soft: #24304f;
+    --ui-accent: #f28aa3;
+    --ui-accent-soft: #3a2230;
+    --ui-positive: #4ade80;
+    --ui-positive-soft: #183326;
+    --ui-caution: #fbbf5a;
+    --ui-caution-soft: #3a2e17;
+    --ui-danger: #f87171;
+}
+
+:root {
+    --font-body: "DM Sans", sans-serif;
+    --border: var(--mat-sys-outline-variant);
+    --info-color: #539bff;
+    --warning-color: #ffae1f;
+    --success-color: #13deb9;
+
+    --lightsuccess-color: #13deb940;
+    --lightinfo-color: #8754ec26;
+    --lightwarning-color: #ffad1f40;
+}
+
+@theme inline {
+    /* Tokens de la interfaz (ver :root arriba) */
+    --color-canvas: var(--ui-canvas);
+    --color-surface: var(--ui-surface);
+    --color-surface-muted: var(--ui-surface-muted);
+    --color-line: var(--ui-line);
+    --color-ink: var(--ui-ink);
+    --color-ink-muted: var(--ui-ink-muted);
+    --color-brand: var(--ui-brand);
+    --color-brand-hover: var(--ui-brand-hover);
+    --color-brand-soft: var(--ui-brand-soft);
+    --color-accent: var(--ui-accent);
+    --color-accent-soft: var(--ui-accent-soft);
+    --color-positive: var(--ui-positive);
+    --color-positive-soft: var(--ui-positive-soft);
+    --color-caution: var(--ui-caution);
+    --color-caution-soft: var(--ui-caution-soft);
+    --color-danger: var(--ui-danger);
+}
+
+/* Colores del sitio público (trebol-web), solo para sus vistas previas en el admin: no cambian con el tema. */
+@theme {
+    --color-site-placeholder: #e9e6e4;
+    --color-site-tint: #fdf8fa;
+    --color-site-mute: #a6a6a6;
+    --color-site-text: #666666;
+    --color-site-accent: #a01272;
+}
+
+@theme {
+    /* Color */
+    --color-primary: var(--mat-sys-primary);
+    --color-secondary: var(--mat-sys-secondary);
+    --color-error: var(--mat-sys-error);
+    --color-info: var(--info-color);
+    --color-warning: var(--warning-color);
+    --color-success: var(--success-color);
+    --color-dark: var(--mat-sys-on-background);
+    --color-light: var(--mat-sys-surface-bright);
+
+    /* Light Color */
+    --color-light-primary: var(--mat-sys-primary-fixed-dim);
+    --color-light-secondary: var(--mat-sys-secondary-fixed-dim);
+    --color-light-error: var(--mat-sys-error-fixed-dim);
+    --color-light-success: var(--lightsuccess-color);
+    --color-light-info: var(--lightinfo-color);
+    --color-light-warning: var(--lightwarning-color);
+
+    /* Border */
+    --color-border: var(--mat-sys-outline-variant);
+
+    /* Border Radius */
+    --radius-sm: var(--mat-sys-corner-small);
+    --radius-md: var(--mat-sys-corner-medium);
+
+    /* Shadow */
+    --shadow-sm: #919eab4d 0px 0px 2px 0px, #919eab1f 0px 12px 24px -4px;
+    --shadow-md: rgba(145, 158, 171, 0.12) 0px 1px 16px;
+}
+
+@layer base {
+
+    img,
+    video {
+        max-width: inherit;
+        height: revert-layer;
+    }
+
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        margin: revert-layer;
+    }
+
+    ol,
+    ul,
+    menu {
+        list-style-type: disc;
+        padding-inline-start: 40px;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        font-weight: 600;
+        margin: 0;
+    }
+
+    /* Text color */
+
+    .text-primary {
+        color: var(--color-primary) !important;
+    }
+
+    .text-secondary {
+        color: var(--color-secondary) !important;
+    }
+
+    .text-error {
+        color: var(--color-error) !important;
+    }
+
+    .text-info {
+        color: var(--color-info) !important;
+    }
+
+    .text-warning {
+        color: var(--color-warning) !important;
+    }
+
+    .text-success {
+        color: var(--color-success) !important;
+    }
+
+    .text-light {
+        color: var(--color-light) !important;
+    }
+
+    /* bg color */
+    .bg-primary {
+        background-color: var(--color-primary) !important;
+    }
+
+    .bg-secondary {
+        background-color: var(--color-secondary) !important;
+    }
+
+    .bg-error {
+        background-color: var(--color-error) !important;
+    }
+
+    .bg-info {
+        background-color: var(--color-info) !important;
+    }
+
+    .bg-warning {
+        background-color: var(--color-warning) !important;
+    }
+
+    .bg-success {
+        background-color: var(--color-success) !important;
+    }
+
+    .bg-light {
+        background-color: var(--color-light) !important;
+    }
+
+    /* bg light color */
+    .bg-light-primary {
+        background-color: var(--color-light-primary) !important;
+    }
+
+    .bg-light-secondary {
+        background-color: var(--color-light-secondary) !important;
+    }
+
+    .bg-light-error {
+        background-color: var(--color-light-error) !important;
+    }
+
+    .bg-light-success {
+        background-color: var(--color-light-success) !important;
+    }
+
+    .bg-light-info {
+        background-color: var(--color-light-info) !important;
+    }
+
+    .bg-light-warning {
+        background-color: var(--color-light-warning) !important;
+    }
+}
+
+/*
+ * Primitivas reutilizables (botones, campos, teclas). Para piezas con estructura
+ * (tarjeta, campo con etiqueta, pastilla de estado) hay componentes en shared/ui.
+ */
+@layer components {
+    .ui-btn {
+        @apply inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-semibold whitespace-nowrap transition-colors;
+        @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand;
+        @apply disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .ui-btn-primary {
+        @apply bg-brand text-white enabled:hover:bg-brand-hover;
+    }
+
+    .ui-btn-outline {
+        @apply border border-line bg-surface text-ink enabled:hover:bg-surface-muted;
+    }
+
+    .ui-btn-ghost {
+        @apply text-ink-muted enabled:hover:bg-surface-muted enabled:hover:text-ink;
+    }
+
+    .ui-icon-btn {
+        @apply inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-muted transition-colors;
+        @apply enabled:hover:bg-surface-muted enabled:hover:text-ink;
+        @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand;
+        @apply disabled:cursor-not-allowed disabled:opacity-40;
+    }
+
+    .ui-input {
+        @apply h-9 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink transition-colors outline-none;
+        @apply placeholder:text-ink-muted focus:border-brand focus:ring-3 focus:ring-brand-soft;
+        @apply aria-invalid:border-danger;
+    }
+
+    /* Varias líneas: el alto lo dan sus `rows`, no el de un campo de una línea. */
+    textarea.ui-input {
+        @apply h-auto resize-y py-2 leading-relaxed;
+    }
+
+    .ui-kbd {
+        @apply inline-flex items-center rounded border border-line bg-surface px-1.5 font-mono text-[11px] leading-5 text-ink-muted;
+    }
+}
+
+/*
+ * Tamaños de <i-tabler>: su estilo propio fija 24×24 y le gana a las utilidades de Tailwind
+ * (que van en una capa), así que el tamaño se da con estas clases: class="icon-18".
+ */
+i-tabler.icon-14 { width: 14px; height: 14px; }
+i-tabler.icon-16 { width: 16px; height: 16px; }
+i-tabler.icon-18 { width: 18px; height: 18px; stroke-width: 1.75px; }
+i-tabler.icon-20 { width: 20px; height: 20px; stroke-width: 1.75px; }
+i-tabler.icon-24 { width: 24px; height: 24px; stroke-width: 1.75px; }
+i-tabler.icon-32 { width: 32px; height: 32px; stroke-width: 1.5px; }

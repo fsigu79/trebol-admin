@@ -1,0 +1,73 @@
+# See http://help.github.com/ignore-files/ for more about ignoring files.
+
+# Compiled output
+/dist
+/tmp
+/out-tsc
+/bazel-out
+
+# Node
+/node_modules
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# IDEs and editors
+.idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# Visual Studio Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/mcp.json
+.history/*
+
+# Miscellaneous
+/.angular
+.sass-cache/
+/connect.lock
+/coverage
+/libpeerconnection.log
+testem.log
+/typings
+__screenshots__/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Variables de entorno y secretos (nunca al repo)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.local
+*.local.*
+
+# Claude Code: configuración personal
+.claude/settings.local.json
+
+# Netlify: estado local del CLI
+.netlify/
+
+# Archivos temporales
+*.tmp
+*.swp
+*~
+
+# GIFs de la plantilla original sin uso (13 MB)
+/src/assets/images/backgrounds/error404page.gif
+/src/assets/images/backgrounds/maintenance.gif
+/src/assets/images/backgrounds/onlinedoctor.gif

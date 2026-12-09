@@ -1,0 +1,264 @@
+@if (loadError(); as message) {
+  <ui-card>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <span class="text-sm text-danger" role="alert">{{ message }}</span>
+      <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Reintentar</button>
+    </div>
+  </ui-card>
+} @else if (!loaded()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando"></mat-progress-bar>
+} @else {
+  <div class="flex flex-col gap-4">
+    <!-- Encabezado fijo bajo la barra superior: volver, nombre, estado y acciones siempre a mano -->
+    <div id="product-actions-bar"
+      class="sticky top-16 z-10 -mx-6 -mt-6 flex flex-wrap items-center gap-3 border-b border-line bg-canvas/90 px-6 py-2.5 backdrop-blur">
+      <a [routerLink]="listUrl" class="ui-icon-btn border border-line bg-surface" matTooltip="Volver a productos"
+        aria-label="Volver a productos">
+        <i-tabler name="arrow-left" class="icon-18"></i-tabler>
+      </a>
+      <div class="flex min-w-0 flex-1 basis-48 flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 class="truncate text-xl font-bold text-ink sm:text-2xl">{{ title() }}</h1>
+        <ui-pill id="product-status" [tone]="status().tone" [dot]="true">{{ status().label }}</ui-pill>
+      </div>
+      <div class="ml-auto flex items-center gap-2">
+        <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!formDirtyOrImages() || saving()">
+          Descartar
+        </button>
+        <button type="button" class="ui-btn ui-btn-primary" (click)="save()"
+          [disabled]="!hasChanges() || saving() || needsImage()">
+          <i-tabler name="upload" class="icon-16"></i-tabler>
+          {{ saving() ? 'Guardando…' : isNew() ? 'Crear producto' : 'Publicar cambios' }}
+        </button>
+      </div>
+    </div>
+
+    @if (errorMessage(); as message) {
+      <p class="m-0 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
+    } @else if (needsImage()) {
+      <p class="m-0 rounded-lg bg-caution-soft px-4 py-3 text-sm text-caution" role="status">
+        Agrega al menos una foto para publicarlo como activo.
+      </p>
+    }
+    @if (saving()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Guardando"></mat-progress-bar>
+    }
+
+    <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+      <div class="flex min-w-0 flex-col gap-4">
+        <!-- Información -->
+        <ui-card title="Información del producto"
+          subtitle="Define cómo se identifica y clasifica este producto en el catálogo.">
+          <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4" novalidate>
+            <!-- Estado y Best Sellers: un switch por fila, lado a lado en pantallas medianas -->
+            <div class="grid gap-3 md:grid-cols-2">
+              <div class="flex items-center justify-between gap-4 rounded-lg bg-surface-muted px-3 py-2.5">
+                <div class="min-w-0">
+                  <p id="product-active-label" class="m-0 text-sm font-semibold text-ink">
+                    {{ draft().isActive ? 'Activo' : 'Inactivo' }}
+                  </p>
+                  <p id="product-active-hint" class="m-0 mt-0.5 text-xs text-ink-muted">
+                    {{ draft().isActive ? 'Disponible para mostrarse en el sitio.' : 'Oculto en todo el sitio.' }}
+                  </p>
+                </div>
+                <mat-slide-toggle formControlName="isActive" aria-labelledby="product-active-label"
+                  aria-describedby="product-active-hint"></mat-slide-toggle>
+              </div>
+
+              <div class="flex items-center justify-between gap-4 rounded-lg bg-surface-muted px-3 py-2.5">
+                <div class="min-w-0">
+                  <p id="product-best-seller-label" class="m-0 flex items-center gap-1.5 text-sm font-semibold text-ink">
+                    <i-tabler [name]="draft().isBestSeller ? 'star-filled' : 'star'" class="icon-16"
+                      [class]="draft().isBestSeller ? 'text-caution' : 'text-ink-muted'"></i-tabler>
+                    Best seller
+                  </p>
+                  <p id="product-best-seller-hint" class="m-0 mt-0.5 text-xs"
+                    [class]="draft().isBestSeller && !draft().isActive ? 'text-caution' : 'text-ink-muted'">
+                    @if (!draft().isBestSeller) {
+                      No sale en la sección Best Sellers del home.
+                    } @else if (draft().isActive) {
+                      Sale en la sección Best Sellers del home.
+                    } @else {
+                      Actívalo para que salga en Best Sellers.
+                    }
+                  </p>
+                </div>
+                <mat-slide-toggle id="product-best-seller" formControlName="isBestSeller"
+                  aria-labelledby="product-best-seller-label" aria-describedby="product-best-seller-hint"></mat-slide-toggle>
+              </div>
+            </div>
+
+            <div class="grid gap-x-4 gap-y-3 md:grid-cols-2">
+            <ui-field label="Nombre" for="product-name" [required]="true">
+              <input id="product-name" class="ui-input" formControlName="name" [maxlength]="limits.name"
+                autocomplete="off" aria-describedby="product-name-hint" [attr.aria-invalid]="nameError()" />
+              <span uiFieldHint id="product-name-hint">
+                @if (nameError()) {
+                  <span class="text-danger">El nombre es obligatorio</span>
+                } @else {
+                  Claro y breve: se ve en el sitio.
+                }
+              </span>
+              <span uiFieldAside class="font-mono whitespace-nowrap">{{ draft().name.length }} / {{ limits.name }}</span>
+            </ui-field>
+
+            <ui-field label="Categoría" for="product-category">
+              <mat-select id="product-category" formControlName="categoryId" placeholder="Selecciona una categoría…"
+                class="ui-input flex! items-center" aria-describedby="product-category-hint">
+                <mat-option [value]="null">Sin categoría</mat-option>
+                @for (option of categoryOptions(); track option.id) {
+                  <mat-option [value]="option.id">
+                    {{ option.name }}@if (option.isActive === false) { <span class="text-ink-muted"> (desactivada)</span> }
+                  </mat-option>
+                }
+                <!-- La guardada, si ya no está en la lista (p. ej. falló la carga) -->
+                @if (missingSavedCategory(); as current) {
+                  <mat-option [value]="current.id">
+                    {{ current.name }}@if (current.isActive === false) { <span class="text-ink-muted"> (desactivada)</span> }
+                  </mat-option>
+                }
+              </mat-select>
+              <span uiFieldHint id="product-category-hint">
+                @if (categoriesError(); as message) {
+                  <span class="text-danger">{{ message }}</span>
+                  <button type="button" class="ml-1 cursor-pointer font-semibold text-brand underline"
+                    (click)="loadCategories()">Reintentar</button>
+                } @else if (selectedCategoryInactive()) {
+                  <span class="text-caution">Está desactivada: el sitio no muestra su nombre.</span>
+                } @else if (categoryOptions().length === 0) {
+                  Aún no hay categorías.
+                } @else {
+                  Agrupa el producto en el catálogo.
+                }
+              </span>
+              @if (canCreateCategory) {
+                <button uiFieldAside type="button" id="new-category"
+                  class="inline-flex shrink-0 cursor-pointer items-center gap-1 font-semibold text-brand hover:underline"
+                  (click)="newCategory()">
+                  <i-tabler name="plus" class="icon-14"></i-tabler> Nueva categoría
+                </button>
+              } @else {
+                <a uiFieldAside [routerLink]="categoriesUrl" class="shrink-0 font-semibold text-brand hover:underline">Ver categorías</a>
+              }
+            </ui-field>
+            </div>
+          </form>
+        </ui-card>
+
+        <!-- Variaciones: colores, longitudes y cajas -->
+        <app-product-variations [form]="form.controls.variations" [colors]="colorChoices()"
+          [stemLengths]="stemLengthChoices()" [boxTypes]="boxTypeChoices()" [loadError]="optionsError()"
+          [links]="variationLinks" (retry)="loadOptions()" />
+
+        <!-- Fotos -->
+        <ui-card title="Fotografías del producto"
+          subtitle="JPG, PNG, WebP o AVIF · máx. 5 MB cada una · la primera es la principal.">
+          <div class="flex flex-col gap-3">
+            <input #fileInput type="file" hidden multiple [accept]="acceptedTypes" (change)="onImagesSelected($event)" />
+            <div class="flex flex-wrap items-center gap-3">
+              <button type="button" class="ui-btn ui-btn-outline" (click)="fileInput.click()"
+                [disabled]="!canAddImages() || saving()">
+                <i-tabler name="photo-plus" class="icon-18"></i-tabler> Agregar fotos
+              </button>
+              <span id="product-photo-count" class="font-mono text-xs text-ink-muted">
+                {{ gallery().length }} de {{ maxImages }} fotos
+              </span>
+            </div>
+
+            @if (gallery().length === 0) {
+              <div class="flex flex-col items-center gap-2 rounded-xl border border-dashed border-line py-6 text-center">
+                <i-tabler name="photo" class="icon-32 text-ink-muted"></i-tabler>
+                <p class="m-0 text-sm text-ink-muted">Aún no hay fotos.</p>
+              </div>
+            } @else {
+              <ol class="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 md:grid-cols-4 2xl:grid-cols-5">
+                @for (item of gallery(); track item.id; let i = $index, first = $first, last = $last) {
+                  <li class="flex flex-col overflow-hidden rounded-xl border bg-surface"
+                    [class]="first ? 'border-brand ring-1 ring-brand' : 'border-line'" [attr.data-kind]="item.kind">
+                    <div class="relative flex aspect-square items-center justify-center bg-surface-muted p-2">
+                      <img [src]="item.url" [alt]="'Foto ' + (i + 1)" class="max-h-full max-w-full object-contain" />
+                      @if (first) {
+                        <ui-pill tone="brand" class="absolute top-2 left-2">Principal</ui-pill>
+                      }
+                      @if (item.kind === 'new') {
+                        <ui-pill tone="caution" class="absolute top-2 right-2">Nueva</ui-pill>
+                      }
+                    </div>
+                    <div class="flex items-center justify-between gap-1 border-t border-line p-1">
+                      <button type="button" class="ui-icon-btn size-8" (click)="moveImage(i, 0)" [disabled]="first || saving()"
+                        [matTooltip]="first ? 'Foto principal' : 'Hacer principal'" aria-label="Hacer principal">
+                        <i-tabler [name]="first ? 'star-filled' : 'star'" class="icon-16" [class.text-brand]="first"></i-tabler>
+                      </button>
+                      <span class="flex items-center">
+                        <button type="button" class="ui-icon-btn size-8" (click)="moveImage(i, i - 1)"
+                          [disabled]="first || saving()" matTooltip="Mover a la izquierda" aria-label="Mover a la izquierda">
+                          <i-tabler name="arrow-left" class="icon-16"></i-tabler>
+                        </button>
+                        <button type="button" class="ui-icon-btn size-8" (click)="moveImage(i, i + 1)"
+                          [disabled]="last || saving()" matTooltip="Mover a la derecha" aria-label="Mover a la derecha">
+                          <i-tabler name="arrow-right" class="icon-16"></i-tabler>
+                        </button>
+                      </span>
+                      <button type="button" class="ui-icon-btn size-8 text-danger" (click)="removeImage(i)" [disabled]="saving()"
+                        matTooltip="Quitar foto" aria-label="Quitar foto">
+                        <i-tabler name="trash" class="icon-16"></i-tabler>
+                      </button>
+                    </div>
+                  </li>
+                }
+              </ol>
+            }
+
+            <p class="m-0 flex items-start gap-2 rounded-lg bg-surface-muted px-3 py-2 text-xs text-ink-muted">
+              <i-tabler name="info-circle" class="icon-16 shrink-0"></i-tabler>
+              <span>
+                Puedes elegir varias fotos a la vez. Los archivos nuevos se subirán al presionar
+                <strong class="text-ink">{{ isNew() ? 'Crear producto' : 'Publicar cambios' }}</strong>.
+              </span>
+            </p>
+          </div>
+        </ui-card>
+      </div>
+
+      <!-- Vista previa: la tarjeta del sitio, con lo que se está editando -->
+      <ui-card class="lg:sticky lg:top-32" title="Vista previa en el sitio" subtitle="Así se verá en el catálogo público.">
+        <ui-pill uiCardActions tone="neutral">En vivo</ui-pill>
+        <figure id="product-preview" class="m-0 overflow-hidden rounded-xl border border-line">
+          <div class="flex aspect-square items-center justify-center bg-surface-muted p-3">
+            @if (gallery()[0]; as main) {
+              <img [src]="main.url" alt="" class="max-h-full max-w-full object-contain" />
+            } @else {
+              <span class="text-xs text-ink-muted">Sin foto</span>
+            }
+          </div>
+          @if (gallery().length > 1) {
+            <ul class="m-0 grid list-none grid-cols-4 gap-2 border-t border-line p-2" aria-label="Otras fotos">
+              @for (item of previewThumbs(); track item.id; let first = $first) {
+                <li class="flex aspect-square items-center justify-center overflow-hidden rounded-lg border bg-surface-muted p-1"
+                  [class]="first ? 'border-brand' : 'border-line'">
+                  <img [src]="item.url" alt="" class="max-h-full max-w-full object-contain" />
+                </li>
+              }
+              @if (hiddenThumbs() > 0) {
+                <li class="flex aspect-square items-center justify-center rounded-lg border border-line bg-surface-muted font-mono text-xs text-ink-muted">
+                  +{{ hiddenThumbs() }}
+                </li>
+              }
+            </ul>
+          }
+          <figcaption class="flex items-center justify-between gap-3 border-t border-line px-3 py-2.5">
+            <span class="truncate text-sm font-semibold text-ink">{{ draft().name.trim() || 'Nombre del producto' }}</span>
+            <span class="shrink-0 text-xs font-semibold text-brand">{{ categoryName() ?? 'Sin categoría' }}</span>
+          </figcaption>
+        </figure>
+        <div class="mt-3 flex items-center justify-between gap-3 rounded-lg bg-surface-muted px-3 py-2 text-xs">
+          <span id="product-preview-status" class="inline-flex items-center gap-1.5 font-semibold"
+            [class]="inBestSellers() ? 'text-positive' : 'text-ink-muted'">
+            <span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span>
+            {{ inBestSellers() ? 'En Best Sellers al publicar' : draft().isActive ? 'Activo, fuera de Best Sellers' : 'Oculto en el sitio' }}
+          </span>
+          <span class="font-mono text-ink-muted">{{ gallery().length }} {{ gallery().length === 1 ? 'foto' : 'fotos' }}</span>
+        </div>
+      </ui-card>
+    </div>
+  </div>
+}

@@ -1,0 +1,237 @@
+@if (loadError(); as message) {
+  <ui-card>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <span class="text-sm text-danger" role="alert">{{ message }}</span>
+      <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Reintentar</button>
+    </div>
+  </ui-card>
+} @else if (!section()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando"></mat-progress-bar>
+} @else {
+  <div class="flex flex-col gap-4">
+    <!-- Encabezado fijo bajo la barra superior: nombre, estado y acciones siempre a mano -->
+    <div id="certifications-actions-bar"
+      class="sticky top-16 z-10 -mx-6 -mt-6 flex flex-wrap items-center gap-3 border-b border-line bg-canvas/90 px-6 py-2.5 backdrop-blur">
+      <div class="flex min-w-0 flex-1 basis-48 flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 class="truncate text-xl font-bold text-ink sm:text-2xl">Certificaciones</h1>
+        <ui-pill id="certifications-status" [tone]="status().tone" [dot]="true">{{ status().label }}</ui-pill>
+      </div>
+      <div class="ml-auto flex items-center gap-2">
+        <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!hasChanges() || saving()">
+          Descartar
+        </button>
+        <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="!hasChanges() || saving()">
+          <i-tabler name="upload" class="icon-16"></i-tabler>
+          {{ saving() ? 'Publicando…' : 'Publicar cambios' }}
+        </button>
+      </div>
+    </div>
+
+    <p id="certifications-updated" class="m-0 text-xs text-ink-muted">
+      @if (section()?.updatedAt; as updatedAt) {
+        Última actualización: {{ updatedAt | date: 'medium' }}
+      } @else {
+        Contenido por defecto del sitio (aún no se ha editado)
+      }
+    </p>
+
+    @if (errorMessage(); as message) {
+      <p class="m-0 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
+    }
+    @if (saving()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Publicando"></mat-progress-bar>
+    }
+
+    <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+      <form [formGroup]="form" (ngSubmit)="save()" class="flex min-w-0 flex-col gap-4" novalidate>
+        <!-- Encabezado y botón -->
+        <ui-card title="Encabezado" subtitle="El título, la introducción y el botón de la sección.">
+          <div class="grid gap-x-4 gap-y-3 md:grid-cols-2">
+            <ui-field class="md:col-span-2" label="Título" for="certifications-title" [required]="true">
+              <input id="certifications-title" class="ui-input" formControlName="title" [maxlength]="limits.title"
+                autocomplete="off" aria-describedby="certifications-title-hint" [attr.aria-invalid]="errors().title" />
+              <span uiFieldHint id="certifications-title-hint">
+                @if (errors().title) {
+                  <span class="text-danger">El título es obligatorio</span>
+                } @else {
+                  El encabezado de la sección.
+                }
+              </span>
+              <span uiFieldAside class="font-mono whitespace-nowrap">{{ draft().title.length }} / {{ limits.title }}</span>
+            </ui-field>
+
+            <ui-field class="md:col-span-2" label="Introducción" for="certifications-intro" [required]="true">
+              <textarea id="certifications-intro" class="ui-input" formControlName="intro" rows="4"
+                [maxlength]="limits.intro" aria-describedby="certifications-intro-hint"
+                [attr.aria-invalid]="errors().intro"></textarea>
+              <span uiFieldHint id="certifications-intro-hint">
+                @if (errors().intro) {
+                  <span class="text-danger">La introducción es obligatoria</span>
+                } @else {
+                  Va sobre la lista de certificaciones.
+                }
+              </span>
+              <span uiFieldAside class="font-mono whitespace-nowrap">{{ draft().intro.length }} / {{ limits.intro }}</span>
+            </ui-field>
+
+            <ui-field label="Texto del botón" for="certifications-cta-label" [required]="true">
+              <input id="certifications-cta-label" class="ui-input" formControlName="ctaLabel"
+                [maxlength]="limits.ctaLabel" autocomplete="off" aria-describedby="certifications-cta-label-hint"
+                [attr.aria-invalid]="errors().ctaLabel" />
+              <span uiFieldHint id="certifications-cta-label-hint">
+                @if (errors().ctaLabel) {
+                  <span class="text-danger">El texto es obligatorio</span>
+                } @else {
+                  Breve y en acción.
+                }
+              </span>
+              <span uiFieldAside class="font-mono whitespace-nowrap">{{ draft().ctaLabel.length }} / {{ limits.ctaLabel }}</span>
+            </ui-field>
+
+            <ui-field label="Destino del botón" for="certifications-cta-href" [required]="true">
+              <input id="certifications-cta-href" class="ui-input" formControlName="ctaHref" [maxlength]="limits.ctaHref"
+                placeholder="/quality" autocomplete="off" aria-describedby="certifications-cta-href-hint"
+                [attr.aria-invalid]="!!errors().ctaHref" />
+              <span uiFieldHint id="certifications-cta-href-hint">
+                @if (errors().ctaHref; as error) {
+                  <span class="text-danger">{{ error }}</span>
+                } @else {
+                  #seccion, /ruta, https://…, mailto: o tel:
+                }
+              </span>
+            </ui-field>
+          </div>
+        </ui-card>
+
+        <!-- Lista de certificaciones -->
+        <ui-card title="Certificaciones" subtitle="En el sitio se muestran en dos columnas, en este orden.">
+          <ui-pill uiCardActions id="certifications-count" tone="neutral">
+            <span class="font-mono">{{ items.length }} de {{ max }}</span>
+          </ui-pill>
+          <div class="flex flex-col gap-3" formArrayName="items">
+            @for (item of items.controls; track item; let i = $index, first = $first, last = $last) {
+              <div class="rounded-lg border border-line p-3" [formGroupName]="i" [attr.data-index]="i">
+                <div class="mb-2 flex items-center justify-between gap-2">
+                  <span class="text-sm font-semibold text-ink">Certificación {{ i + 1 }}</span>
+                  <div class="flex items-center">
+                    <button type="button" class="ui-icon-btn size-8" (click)="moveItem(i, i - 1)"
+                      [disabled]="first || saving()" matTooltip="Subir" aria-label="Subir">
+                      <i-tabler name="arrow-up" class="icon-16"></i-tabler>
+                    </button>
+                    <button type="button" class="ui-icon-btn size-8" (click)="moveItem(i, i + 1)"
+                      [disabled]="last || saving()" matTooltip="Bajar" aria-label="Bajar">
+                      <i-tabler name="arrow-down" class="icon-16"></i-tabler>
+                    </button>
+                    <button type="button" class="ui-icon-btn size-8 text-danger" (click)="removeItem(i)"
+                      [disabled]="items.length <= 1 || saving()"
+                      [matTooltip]="items.length <= 1 ? 'Debe quedar al menos una' : 'Quitar'" aria-label="Quitar">
+                      <i-tabler name="trash" class="icon-16"></i-tabler>
+                    </button>
+                  </div>
+                </div>
+                <div class="grid gap-x-4 gap-y-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                  <ui-field label="Nombre" [for]="'certification-name-' + i" [required]="true">
+                    <input [id]="'certification-name-' + i" class="ui-input" formControlName="name"
+                      [maxlength]="limits.name" autocomplete="off"
+                      [attr.aria-describedby]="'certification-name-hint-' + i"
+                      [attr.aria-invalid]="!!errors().items[i]?.name" />
+                    <span uiFieldHint [id]="'certification-name-hint-' + i">
+                      @if (errors().items[i]?.name) {
+                        <span class="text-danger">El nombre es obligatorio</span>
+                      }
+                    </span>
+                    <span uiFieldAside class="font-mono whitespace-nowrap">
+                      {{ item.controls.name.value.length }} / {{ limits.name }}
+                    </span>
+                  </ui-field>
+                  <ui-field label="Texto" [for]="'certification-text-' + i" [required]="true">
+                    <textarea [id]="'certification-text-' + i" class="ui-input" formControlName="text" rows="3"
+                      [maxlength]="limits.text" [attr.aria-describedby]="'certification-text-hint-' + i"
+                      [attr.aria-invalid]="!!errors().items[i]?.text"></textarea>
+                    <span uiFieldHint [id]="'certification-text-hint-' + i">
+                      @if (errors().items[i]?.text) {
+                        <span class="text-danger">El texto es obligatorio</span>
+                      }
+                    </span>
+                    <span uiFieldAside class="font-mono whitespace-nowrap">
+                      {{ item.controls.text.value.length }} / {{ limits.text }}
+                    </span>
+                  </ui-field>
+                </div>
+              </div>
+            }
+            <div>
+              <button type="button" class="ui-btn ui-btn-outline" (click)="addItem()" [disabled]="!canAddItem() || saving()">
+                <i-tabler name="plus" class="icon-18"></i-tabler> Agregar certificación
+              </button>
+            </div>
+          </div>
+        </ui-card>
+      </form>
+
+      <!-- Imagen de fondo -->
+      <ui-card class="lg:sticky lg:top-32" title="Imagen de fondo"
+        subtitle="JPG, PNG, WebP o AVIF · máx. 5 MB · se oscurece para que el texto se lea.">
+        <div class="flex flex-col gap-3">
+          <div class="relative flex aspect-video items-center justify-center overflow-hidden rounded-lg border border-line bg-surface-muted">
+            @if (imageUrl(); as src) {
+              <img [src]="src" alt="Imagen de fondo de la sección" class="h-full w-full object-cover" />
+            } @else {
+              <div class="flex flex-col items-center gap-2 px-4 text-center">
+                <i-tabler name="photo" class="icon-32 text-ink-muted"></i-tabler>
+                <p class="m-0 text-sm text-ink-muted">Sin imagen propia: el sitio usa su imagen por defecto.</p>
+              </div>
+            }
+            @if (imageChanged()) {
+              <ui-pill tone="caution" class="absolute top-2 right-2">Pendiente de publicar</ui-pill>
+            }
+          </div>
+          <input #fileInput type="file" hidden [accept]="acceptedTypes" (change)="onImageSelected($event)" />
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" class="ui-btn ui-btn-outline" (click)="fileInput.click()" [disabled]="saving()">
+              <i-tabler name="photo-plus" class="icon-18"></i-tabler>
+              {{ imageUrl() ? 'Cambiar imagen' : 'Elegir imagen' }}
+            </button>
+            @if (imageUrl()) {
+              <button type="button" class="ui-btn ui-btn-ghost text-danger" (click)="onRemoveImage()" [disabled]="saving()">
+                <i-tabler name="trash" class="icon-16"></i-tabler> Quitar imagen
+              </button>
+            }
+          </div>
+        </div>
+      </ui-card>
+    </div>
+
+    <!-- Vista previa: la sección como se ve en el sitio (ancha, como en el home) -->
+    <ui-card title="Vista previa en el sitio" subtitle="Así se verá la sección en el home.">
+      <ui-pill uiCardActions tone="neutral">En vivo</ui-pill>
+      <div class="overflow-hidden rounded-xl border border-line">
+        <div class="relative isolate overflow-hidden bg-site-text text-white" aria-label="Vista previa">
+          @if (imageUrl(); as src) {
+            <img [src]="src" alt="" class="absolute inset-0 -z-10 h-full w-full object-cover" />
+          }
+          <div class="absolute inset-0 -z-10 bg-black/50"></div>
+          <div class="grid items-center gap-8 px-6 py-12 md:px-12 lg:grid-cols-[minmax(0,320px)_1fr]">
+            <div>
+              <h2 class="text-2xl md:text-3xl font-normal leading-tight">{{ draft().title }}</h2>
+              <span class="mt-5 inline-flex w-full max-w-[240px] justify-center border border-white px-6 py-3 text-sm font-medium">
+                {{ draft().ctaLabel }}
+              </span>
+            </div>
+            <div>
+              <p class="text-sm leading-6 m-0">{{ draft().intro }}</p>
+              <div class="mt-8 grid gap-8 sm:grid-cols-2">
+                @for (cert of draft().items; track $index) {
+                  <div>
+                    <h3 class="text-xl font-normal m-0">{{ cert.name || 'Nombre' }}</h3>
+                    <p class="mt-3 text-sm leading-6 m-0">{{ cert.text }}</p>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ui-card>
+  </div>
+}

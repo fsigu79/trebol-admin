@@ -1,0 +1,4 @@
+// Panel de resultados del buscador de la barra superior (overlay de mat-autocomplete).
+.topbar-search-panel {
+  min-width: min(360px, calc(100vw - 24px));
+}

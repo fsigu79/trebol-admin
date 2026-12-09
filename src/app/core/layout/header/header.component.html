@@ -1,0 +1,144 @@
+<header class="flex h-16 items-center gap-2 border-b border-line bg-surface px-3 sm:gap-3 sm:px-6">
+  <!-- Menú (móvil) -->
+  @if (!showToggle) {
+    <button type="button" class="ui-icon-btn" (click)="toggleMobileNav.emit()" aria-label="Abrir menú">
+      <i-tabler name="menu-2" class="icon-20"></i-tabler>
+    </button>
+  }
+
+  <!-- Dónde estoy: sección › página › detalle -->
+  <nav class="hidden min-w-0 shrink lg:block" aria-label="Ruta">
+    <ol class="m-0 flex list-none items-center gap-1.5 p-0 text-sm">
+      @for (crumb of crumbs(); track $index; let first = $first, last = $last) {
+        <li class="flex min-w-0 items-center gap-1.5">
+          @if (!first) {
+            <i-tabler name="chevron-right" class="icon-14 shrink-0 text-ink-muted" aria-hidden="true"></i-tabler>
+          }
+          @if (crumb.route && !last) {
+            <a [routerLink]="crumb.route" class="truncate text-ink-muted hover:text-ink">{{ crumb.label }}</a>
+          } @else {
+            <span class="truncate" [class]="last ? 'font-semibold text-ink' : 'text-ink-muted'"
+              [attr.aria-current]="last ? 'page' : null">{{ crumb.label }}</span>
+          }
+        </li>
+      }
+    </ol>
+  </nav>
+
+  <span class="flex-1"></span>
+
+  <!-- Buscador (Ctrl+K o /) -->
+  <div class="flex h-9 w-full max-w-64 min-w-0 items-center gap-2 rounded-lg border border-line bg-canvas px-3 transition-colors focus-within:border-brand focus-within:bg-surface">
+    <i-tabler name="search" class="icon-16 shrink-0 text-ink-muted"></i-tabler>
+    <input
+      #searchInput
+      type="search"
+      class="min-w-0 flex-1 border-0 bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
+      placeholder="Buscar…"
+      aria-label="Buscar en el panel"
+      autocomplete="off"
+      [matAutocomplete]="searchPanel"
+      (input)="onSearchInput($event)"
+      (keydown)="onSearchKeydown($event)"
+    />
+    <kbd class="ui-kbd hidden shrink-0 md:inline-flex">{{ shortcutHint }}</kbd>
+  </div>
+  <mat-autocomplete #searchPanel="matAutocomplete" [displayWith]="displayNothing" (optionSelected)="go($event)"
+    class="topbar-search-panel" [autoActiveFirstOption]="true">
+    @for (entry of results(); track entry.route) {
+      <mat-option [value]="entry">
+        <div class="flex items-center gap-3 py-1">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+            <i-tabler [name]="entry.action ? 'plus' : entry.icon || 'search'" class="icon-16"></i-tabler>
+          </span>
+          <span class="flex min-w-0 flex-col leading-tight">
+            <span class="truncate text-sm font-medium">{{ entry.label }}</span>
+            @if (entry.trail.length) {
+              <span class="truncate text-xs text-ink-muted">{{ entry.trail.join(' › ') }}</span>
+            }
+          </span>
+        </div>
+      </mat-option>
+    } @empty {
+      @if (query().trim()) {
+        <mat-option disabled>Sin resultados para "{{ query() }}"</mat-option>
+      }
+    }
+  </mat-autocomplete>
+
+  <!-- Crear -->
+  @if (actions().length) {
+    <button type="button" class="ui-btn ui-btn-primary shrink-0 px-3" [matMenuTriggerFor]="createMenu" aria-label="Crear">
+      <i-tabler name="plus" class="icon-16"></i-tabler>
+      <span class="hidden md:inline">Crear</span>
+    </button>
+    <mat-menu #createMenu="matMenu" xPosition="before">
+      @for (action of actions(); track action.route) {
+        <a mat-menu-item [routerLink]="action.route">
+          <span class="flex items-center gap-3">
+            <i-tabler [name]="action.icon" class="icon-18 text-ink-muted"></i-tabler>
+            {{ action.label }}
+          </span>
+        </a>
+      }
+    </mat-menu>
+  }
+
+  <!-- Ver sitio web -->
+  @if (siteUrl) {
+    <a [href]="siteUrl" target="_blank" rel="noopener" class="ui-icon-btn hidden sm:inline-flex" matTooltip="Ver sitio web"
+      aria-label="Ver sitio web (se abre en otra pestaña)">
+      <i-tabler name="world" class="icon-20"></i-tabler>
+    </a>
+  }
+
+  <!-- Tema claro / oscuro -->
+  <button type="button" class="ui-icon-btn" (click)="setTheme(isDark() ? 'light' : 'dark')"
+    [matTooltip]="isDark() ? 'Tema claro' : 'Tema oscuro'"
+    [attr.aria-label]="isDark() ? 'Activar tema claro' : 'Activar tema oscuro'">
+    <i-tabler [name]="isDark() ? 'sun' : 'moon'" class="icon-20"></i-tabler>
+  </button>
+
+  <!-- Usuario -->
+  <button type="button" [matMenuTriggerFor]="profileMenu" aria-label="Menú de usuario"
+    class="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-lg py-1 pr-1 pl-1 transition-colors hover:bg-surface-muted xl:pr-2">
+    <span class="flex size-8 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">{{ initials() }}</span>
+    @if (session.user(); as user) {
+      <span class="hidden max-w-40 flex-col items-start text-left leading-tight xl:flex">
+        <span class="max-w-full truncate text-sm font-semibold text-ink">{{ user.firstName }} {{ user.lastName }}</span>
+        @if (role()) {
+          <span class="text-xs text-ink-muted">{{ role() }}</span>
+        }
+      </span>
+    }
+    <i-tabler name="chevron-down" class="icon-16 hidden! text-ink-muted xl:block!"></i-tabler>
+  </button>
+  <mat-menu #profileMenu="matMenu" xPosition="before">
+    @if (session.user(); as user) {
+      <div class="flex items-center gap-3 px-4 py-3">
+        <span class="flex size-10 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">{{ initials() }}</span>
+        <div class="min-w-0">
+          <p class="m-0 truncate text-sm font-semibold text-ink">{{ user.firstName }} {{ user.lastName }}</p>
+          <p class="m-0 truncate text-xs text-ink-muted">{{ user.email }}</p>
+          @if (role()) {
+            <ui-pill tone="brand" class="mt-1">{{ role() }}</ui-pill>
+          }
+        </div>
+      </div>
+      <mat-divider></mat-divider>
+    }
+    <!-- Se habilita al programar el módulo de perfil (GET/PATCH /profile) -->
+    <button type="button" mat-menu-item disabled>
+      <span class="flex items-center gap-3"><i-tabler name="user-circle" class="icon-18"></i-tabler> Mi perfil</span>
+    </button>
+    @if (siteUrl) {
+      <a mat-menu-item [href]="siteUrl" target="_blank" rel="noopener">
+        <span class="flex items-center gap-3"><i-tabler name="world" class="icon-18"></i-tabler> Ver sitio web</span>
+      </a>
+    }
+    <mat-divider></mat-divider>
+    <button type="button" mat-menu-item (click)="logout()">
+      <span class="flex items-center gap-3 text-danger"><i-tabler name="logout" class="icon-18"></i-tabler> Cerrar sesión</span>
+    </button>
+  </mat-menu>
+</header>

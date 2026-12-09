@@ -1,0 +1,119 @@
+<ui-card title="Variaciones" subtitle="Colores, longitudes de tallo y cajas en que se ofrece este producto.">
+  @if (loadError(); as message) {
+    <p class="m-0 mb-4 rounded-lg bg-accent-soft px-3 py-2 text-xs text-danger" role="alert">
+      {{ message }}
+      <button type="button" class="ml-1 cursor-pointer font-semibold text-brand underline" (click)="retry.emit()">Reintentar</button>
+    </p>
+  }
+
+  <div class="flex flex-col gap-5">
+    <!-- Colores: el orden es el de elección -->
+    <section class="flex flex-col gap-2" aria-labelledby="variation-colors-title">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 id="variation-colors-title" class="m-0 text-sm font-semibold text-ink">
+          Colores <span class="font-normal text-xs text-ink-muted">· en el orden en que los eliges</span>
+        </h3>
+        @if (links(); as l) {
+          <a [routerLink]="l.colors" class="text-xs font-semibold text-brand hover:underline">Administrar colores</a>
+        }
+      </div>
+      @if (colors().length === 0) {
+        <p class="m-0 text-xs text-ink-muted">Aún no hay colores activos.</p>
+      } @else {
+        <div id="variation-colors" class="flex flex-wrap gap-2" role="group" aria-labelledby="variation-colors-title">
+          @for (color of colors(); track color.id) {
+            @let position = colorPositions().get(color.id);
+            <button type="button" [class]="position ? chipOn : chipOff" [attr.aria-pressed]="!!position"
+              (click)="toggleColor(color.id)">
+              <!-- Muestra del color: viene del catálogo, por eso va enlazada y no en una clase -->
+              <span class="size-3.5 shrink-0 rounded-full border border-line" [style.background-color]="color.hex"
+                aria-hidden="true"></span>
+              <span class="chip-label">{{ color.name }}</span>
+              @if (!color.isActive) {
+                <span class="font-normal text-ink-muted">(inactivo)</span>
+              }
+              @if (position) {
+                <span class="rounded-full bg-brand px-1.5 font-mono text-surface" [attr.aria-label]="'posición ' + position">{{ position }}</span>
+              }
+            </button>
+          }
+        </div>
+      }
+    </section>
+
+    <!-- Longitudes: el orden es el del catálogo -->
+    <section class="flex flex-col gap-2" aria-labelledby="variation-stem-lengths-title">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 id="variation-stem-lengths-title" class="m-0 text-sm font-semibold text-ink">Longitudes de tallo</h3>
+        @if (links(); as l) {
+          <a [routerLink]="l.stemLengths" class="text-xs font-semibold text-brand hover:underline">Administrar longitudes</a>
+        }
+      </div>
+      @if (stemLengths().length === 0) {
+        <p class="m-0 text-xs text-ink-muted">Aún no hay longitudes activas.</p>
+      } @else {
+        <div id="variation-stem-lengths" class="flex flex-wrap gap-2" role="group" aria-labelledby="variation-stem-lengths-title">
+          @for (stem of stemLengths(); track stem.id) {
+            @let selected = selectedStemLengths().has(stem.id);
+            <button type="button" [class]="selected ? chipOn : chipOff" [attr.aria-pressed]="selected"
+              (click)="toggleStemLength(stem.id)">
+              @if (selected) {
+                <i-tabler name="check" class="icon-14"></i-tabler>
+              }
+              <span class="chip-label">{{ stem.label }}</span>
+              @if (stem.detail) {
+                <span class="font-normal text-ink-muted">· {{ stem.detail }}</span>
+              }
+              @if (!stem.isActive) {
+                <span class="font-normal text-ink-muted">(inactiva)</span>
+              }
+            </button>
+          }
+        </div>
+      }
+    </section>
+
+    <!-- Cajas: tipo + cantidad de tallos; un tipo puede repetirse con otra cantidad -->
+    <section class="flex flex-col gap-2" aria-labelledby="variation-boxes-title">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 id="variation-boxes-title" class="m-0 text-sm font-semibold text-ink">Cajas</h3>
+        @if (links(); as l) {
+          <a [routerLink]="l.boxTypes" class="text-xs font-semibold text-brand hover:underline">Administrar cajas</a>
+        }
+      </div>
+      @if (boxTypes().length === 0) {
+        <p class="m-0 text-xs text-ink-muted">Aún no hay cajas activas.</p>
+      } @else {
+        @if (boxRows().length) {
+          <ul id="variation-boxes" class="m-0 flex list-none flex-col gap-2 p-0">
+            @for (row of boxRows(); track row; let i = $index) {
+              <li class="variation-box grid grid-cols-[minmax(0,1fr)_7.5rem_auto] items-center gap-2" [formGroup]="row">
+                <mat-select formControlName="boxTypeId" placeholder="Elige una caja…" class="ui-input flex! items-center"
+                  [id]="'box-type-' + i" aria-label="Caja {{ i + 1 }}">
+                  @for (option of boxTypes(); track option.id) {
+                    <mat-option [value]="option.id">
+                      {{ option.name }}@if (option.detail) { <span class="text-ink-muted"> · {{ option.detail }}</span> }@if (!option.isActive) { <span class="text-ink-muted"> (inactiva)</span> }
+                    </mat-option>
+                  }
+                </mat-select>
+                <input type="number" class="box-stems ui-input" formControlName="stemsPerBox" [min]="stems.min" [max]="stems.max"
+                  step="1" inputmode="numeric" placeholder="Tallos" [attr.aria-label]="'Tallos por caja, fila ' + (i + 1)"
+                  [attr.aria-invalid]="!!boxErrors()[i]" />
+                <button type="button" class="ui-icon-btn size-9 text-danger" (click)="removeBox(i)" matTooltip="Quitar caja"
+                  [attr.aria-label]="'Quitar caja ' + (i + 1)">
+                  <i-tabler name="trash" class="icon-16"></i-tabler>
+                </button>
+                @if (boxErrors()[i]; as error) {
+                  <p class="box-error col-span-3 m-0 text-xs text-danger">{{ error }}</p>
+                }
+              </li>
+            }
+          </ul>
+        }
+        <button type="button" id="add-box" class="ui-btn ui-btn-outline self-start" (click)="addBox()">
+          <i-tabler name="plus" class="icon-16"></i-tabler> Agregar caja
+        </button>
+      }
+    </section>
+  </div>
+</ui-card>

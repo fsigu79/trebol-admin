@@ -1,0 +1,44 @@
+<!-- Marca -->
+<div class="flex items-center justify-between gap-2 px-5 pt-5 pb-3">
+  <a routerLink="/dashboard" class="flex min-w-0 items-center rounded-lg" aria-label="Trébol Roses · ir al inicio">
+    <img src="./assets/images/logos/trebol-roses.png" alt="Trébol Roses" width="169" height="80" class="h-12 w-auto" />
+  </a>
+  @if (showClose()) {
+    <button type="button" class="ui-icon-btn" (click)="closeNav.emit()" aria-label="Cerrar menú">
+      <i-tabler name="x" class="icon-20"></i-tabler>
+    </button>
+  }
+</div>
+
+<!-- Secciones -->
+<nav class="min-h-0 flex-1 overflow-y-auto px-3 pb-4" aria-label="Menú principal">
+  @for (section of sections(); track section.caption) {
+    <h2 class="px-3 pt-5 pb-2 text-[11px] font-semibold tracking-wider text-ink-muted uppercase">{{ section.caption }}</h2>
+    <ul class="m-0 flex list-none flex-col gap-0.5 p-0">
+      @for (item of section.items; track item.route) {
+        @let active = item.route === activeRoute();
+        <li>
+          <a
+            [routerLink]="item.route"
+            (click)="closeNav.emit()"
+            [attr.aria-current]="active ? 'page' : null"
+            class="flex h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors"
+            [class]="active ? 'bg-accent-soft text-accent' : 'text-ink-muted hover:bg-surface-muted hover:text-ink'"
+          >
+            @if (item.icon) {
+              <i-tabler [name]="item.icon" class="icon-18 shrink-0"></i-tabler>
+            }
+            <span class="min-w-0 flex-1 truncate">{{ item.displayName }}</span>
+            @if (item.badge && badges()[item.badge] !== undefined) {
+              <ui-pill [tone]="active ? 'accent' : 'neutral'">
+                {{ badges()[item.badge] }}
+              </ui-pill>
+            }
+          </a>
+        </li>
+      }
+    </ul>
+  }
+</nav>
+
+<footer class="border-t border-line px-5 py-3 text-xs text-ink-muted">Trébol Roses · Ecuador</footer>

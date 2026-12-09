@@ -1,0 +1,177 @@
+@if (loadError(); as message) {
+  <ui-card>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <span class="text-sm text-danger" role="alert">{{ message }}</span>
+      <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Reintentar</button>
+    </div>
+  </ui-card>
+} @else if (!loaded()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando"></mat-progress-bar>
+} @else {
+  <div class="flex flex-col gap-4">
+    <!-- Encabezado fijo bajo la barra superior: volver, nombre, estado y acciones siempre a mano -->
+    <div id="product-line-actions-bar"
+      class="sticky top-16 z-10 -mx-6 -mt-6 flex flex-wrap items-center gap-3 border-b border-line bg-canvas/90 px-6 py-2.5 backdrop-blur">
+      <a [routerLink]="listUrl" class="ui-icon-btn border border-line bg-surface" matTooltip="Volver a product lines"
+        aria-label="Volver a product lines">
+        <i-tabler name="arrow-left" class="icon-18"></i-tabler>
+      </a>
+      <div class="flex min-w-0 flex-1 basis-48 flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 class="truncate text-xl font-bold text-ink sm:text-2xl">{{ title() }}</h1>
+        <ui-pill id="product-line-status" [tone]="status().tone" [dot]="true">{{ status().label }}</ui-pill>
+      </div>
+      <div class="ml-auto flex items-center gap-2">
+        <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!formDirtyOrImage() || saving()">
+          Descartar
+        </button>
+        <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="!hasChanges() || saving()">
+          <i-tabler name="upload" class="icon-16"></i-tabler>
+          {{ saving() ? 'Publicando…' : isNew() ? 'Crear y publicar' : 'Publicar cambios' }}
+        </button>
+      </div>
+    </div>
+
+    @if (errorMessage(); as message) {
+      <p class="m-0 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
+    }
+    @if (saving()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Publicando"></mat-progress-bar>
+    }
+
+    <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+      <div class="flex min-w-0 flex-col gap-4">
+        <!-- Datos -->
+        <ui-card title="Datos de la tarjeta" subtitle="Nombre y enlace &quot;View products&quot; de esta tarjeta de la grilla.">
+          <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4" novalidate>
+            <div class="flex items-center justify-between gap-4 rounded-lg bg-surface-muted px-3 py-2.5">
+              <div class="min-w-0">
+                <p id="product-line-active-label" class="m-0 text-sm font-semibold text-ink">
+                  {{ draft().isActive ? 'Activa' : 'Inactiva' }}
+                </p>
+                <p id="product-line-active-hint" class="m-0 mt-0.5 text-xs text-ink-muted">
+                  {{ draft().isActive ? 'Se muestra en la grilla del sitio.' : 'No se muestra en el sitio.' }}
+                </p>
+              </div>
+              <mat-slide-toggle formControlName="isActive" aria-labelledby="product-line-active-label"
+                aria-describedby="product-line-active-hint"></mat-slide-toggle>
+            </div>
+
+            <ui-field label="Nombre" for="product-line-name" [required]="true">
+              <input id="product-line-name" class="ui-input" formControlName="name" [maxlength]="limits.name"
+                autocomplete="off" aria-describedby="product-line-name-hint" [attr.aria-invalid]="nameError()" />
+              <span uiFieldHint id="product-line-name-hint">
+                @if (nameError()) {
+                  <span class="text-danger">El nombre es obligatorio</span>
+                } @else {
+                  Se ve sobre la imagen de la tarjeta.
+                }
+              </span>
+              <span uiFieldAside class="font-mono whitespace-nowrap">{{ draft().name.length }} / {{ limits.name }}</span>
+            </ui-field>
+
+            <div class="grid gap-x-4 gap-y-3 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+              <ui-field label="Texto del enlace" for="product-line-link-label" [required]="true">
+                <input id="product-line-link-label" class="ui-input" formControlName="linkLabel" [maxlength]="limits.linkLabel"
+                  autocomplete="off" aria-describedby="product-line-link-label-hint" [attr.aria-invalid]="linkLabelError()" />
+                <span uiFieldHint id="product-line-link-label-hint">
+                  @if (linkLabelError()) {
+                    <span class="text-danger">El texto es obligatorio</span>
+                  } @else {
+                    Por ejemplo, "View products".
+                  }
+                </span>
+                <span uiFieldAside class="font-mono whitespace-nowrap">{{ draft().linkLabel.length }} / {{ limits.linkLabel }}</span>
+              </ui-field>
+
+              <ui-field label="Destino al hacer clic" for="product-line-href" [required]="true">
+                <input id="product-line-href" class="ui-input font-mono" formControlName="href" placeholder="/catalog/roses"
+                  autocomplete="off" aria-describedby="product-line-href-hint" [attr.aria-invalid]="hrefError() !== null" />
+                <span uiFieldHint id="product-line-href-hint">
+                  @if (hrefError() === 'required') {
+                    <span class="text-danger">El destino es obligatorio</span>
+                  } @else if (hrefError() === 'unsafeHref') {
+                    <span class="text-danger">Debe empezar con #, /, http(s)://, mailto: o tel:</span>
+                  } @else {
+                    #seccion, /ruta, https://…, mailto: o tel:
+                  }
+                </span>
+              </ui-field>
+            </div>
+          </form>
+        </ui-card>
+
+        <!-- Imagen -->
+        <ui-card title="Imagen" subtitle="JPG, PNG, WebP o AVIF · máx. 5 MB.">
+          <div class="flex flex-col gap-3">
+            <input #fileInput type="file" hidden [accept]="acceptedTypes" (change)="onImageSelected($event)" />
+            <div class="flex flex-wrap items-center gap-4">
+              <div class="relative flex h-20 w-32 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-surface-muted">
+                @if (imageUrl(); as src) {
+                  <img [src]="src" alt="Imagen de la línea" class="h-full w-full object-cover" />
+                } @else {
+                  <i-tabler name="photo" class="icon-24 text-ink-muted"></i-tabler>
+                }
+              </div>
+              <div class="flex min-w-0 flex-1 flex-col gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" class="ui-btn ui-btn-outline" (click)="fileInput.click()" [disabled]="saving()">
+                    <i-tabler name="photo-plus" class="icon-18"></i-tabler>
+                    {{ imageUrl() ? 'Cambiar imagen' : 'Elegir imagen' }}
+                  </button>
+                  @if (imageUrl()) {
+                    <button type="button" class="ui-btn ui-btn-ghost text-danger" (click)="onRemoveImage()" [disabled]="saving()">
+                      <i-tabler name="trash" class="icon-16"></i-tabler> Quitar imagen
+                    </button>
+                  }
+                </div>
+                <p id="product-line-image-state" class="m-0 text-xs" [class]="imageChanged() ? 'text-caution' : 'text-ink-muted'">
+                  @if (imageChanged()) {
+                    Imagen pendiente de publicar.
+                  } @else if (imageUrl()) {
+                    Imagen propia publicada.
+                  } @else {
+                    Sin imagen propia: el sitio usa su imagen por defecto.
+                  }
+                </p>
+              </div>
+            </div>
+
+            <p class="m-0 flex items-start gap-2 rounded-lg bg-surface-muted px-3 py-2 text-xs text-ink-muted">
+              <i-tabler name="info-circle" class="icon-16 shrink-0"></i-tabler>
+              <span>
+                La imagen se publica junto con los datos al presionar
+                <strong class="text-ink">{{ isNew() ? 'Crear y publicar' : 'Publicar cambios' }}</strong>.
+              </span>
+            </p>
+          </div>
+        </ui-card>
+      </div>
+
+      <!-- Vista previa: la tarjeta del sitio, con lo que se está editando -->
+      <ui-card class="lg:sticky lg:top-32" title="Vista previa en el sitio" [subtitle]="'En la grilla: ' + slotName()">
+        <ui-pill uiCardActions tone="neutral">En vivo</ui-pill>
+        <div id="product-line-preview" class="relative">
+          <app-product-line-preview
+            [name]="draft().name"
+            [linkLabel]="draft().linkLabel"
+            [imageUrl]="imageUrl()"
+            [tall]="tall()"
+          />
+          @if (imageChanged()) {
+            <ui-pill tone="caution" class="absolute top-2 right-2">Pendiente de publicar</ui-pill>
+          }
+        </div>
+        <div class="mt-3 flex items-center justify-between gap-3 rounded-lg bg-surface-muted px-3 py-2 text-xs">
+          <span class="inline-flex items-center gap-1.5 font-semibold"
+            [class]="draft().isActive ? 'text-positive' : 'text-ink-muted'">
+            <span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span>
+            {{ draft().isActive ? 'Visible al publicar' : 'Oculta en el sitio' }}
+          </span>
+          @if (line()?.updatedAt; as updatedAt) {
+            <span class="font-mono text-ink-muted" matTooltip="Última actualización">{{ updatedAt | date: 'd MMM y, HH:mm' }}</span>
+          }
+        </div>
+      </ui-card>
+    </div>
+  </div>
+}

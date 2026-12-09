@@ -1,0 +1,12 @@
+// Tema de marca: el azul de Trébol (igual que --ui-brand en globals.css), para los componentes de Material.
+html.blue_theme {
+  --mat-sys-primary: #163a9c;
+  --mat-sys-primary-fixed-dim: rgb(22, 58, 156, 0.12);
+  --mat-sys-secondary: #b3264a;
+  --mat-sys-secondary-fixed-dim: rgb(179, 38, 74, 0.12);
+}
+
+html.blue_theme.dark-theme {
+  --mat-sys-primary: #7f9cff;
+  --mat-sys-primary-fixed-dim: rgb(127, 156, 255, 0.16);
+}

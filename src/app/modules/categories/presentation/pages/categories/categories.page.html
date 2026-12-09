@@ -1,0 +1,101 @@
+<div class="flex flex-col gap-4">
+  <!-- Encabezado -->
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="min-w-0">
+      <h1 class="text-xl font-bold text-ink sm:text-2xl">Categorías</h1>
+      <p class="m-0 mt-1 text-sm text-ink-muted">
+        Agrupan los productos (por ejemplo "Rosas" o "Mix boxes"). Se asignan desde el editor de cada producto.
+      </p>
+    </div>
+    <button type="button" id="new-category" class="ui-btn ui-btn-primary" (click)="create()">
+      <i-tabler name="plus" class="icon-16"></i-tabler> Nueva categoría
+    </button>
+  </div>
+
+  @if (errorMessage(); as message) {
+    <p class="m-0 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
+  }
+
+  @if (loadError(); as message) {
+    <ui-card>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span class="text-sm text-danger" role="alert">{{ message }}</span>
+        <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Reintentar</button>
+      </div>
+    </ui-card>
+  } @else if (categories(); as list) {
+    @if (list.length === 0) {
+      <ui-card>
+        <div class="flex flex-col items-center gap-3 py-10 text-center">
+          <i-tabler name="tag" class="icon-32 text-ink-muted"></i-tabler>
+          <p class="m-0 text-sm text-ink-muted">Aún no hay categorías.</p>
+          <button type="button" class="ui-btn ui-btn-primary" (click)="create()">Crear la primera</button>
+        </div>
+      </ui-card>
+    } @else {
+      <section class="overflow-hidden rounded-xl border border-line bg-surface shadow-sm" aria-labelledby="categories-title">
+        <div class="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+          <h2 id="categories-title" class="text-sm font-semibold text-ink">Lista de categorías</h2>
+          <span class="font-mono text-xs text-ink-muted">{{ list.length }} categorías · {{ activeCount() }} activas · {{ usedCount() }} en uso</span>
+        </div>
+        <div class="relative overflow-x-auto">
+          <table class="w-full min-w-[560px] border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-line bg-surface-muted text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                <th scope="col" class="px-4 py-2.5">Nombre</th>
+                <th scope="col" class="px-4 py-2.5">Productos</th>
+                <th scope="col" class="px-4 py-2.5">Estado</th>
+                <th scope="col" class="px-4 py-2.5 text-right"><span class="sr-only">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (category of list; track category.id) {
+                <tr [id]="'category-' + category.id" class="border-b border-line last:border-b-0 hover:bg-surface-muted/60">
+                  <td class="px-4 py-2">
+                    <span class="flex items-center gap-2 font-semibold" [class]="category.isActive ? 'text-ink' : 'text-ink-muted'">
+                      <i-tabler name="tag" class="icon-16 text-ink-muted"></i-tabler>
+                      <span class="category-name truncate">{{ category.name }}</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2">
+                    @switch (category.productCount) {
+                      @case (0) { <span class="text-xs text-ink-muted">Sin productos</span> }
+                      @case (1) { <ui-pill tone="brand">1 producto</ui-pill> }
+                      @default { <ui-pill tone="brand">{{ category.productCount }} productos</ui-pill> }
+                    }
+                  </td>
+                  <td class="px-4 py-2">
+                    <mat-slide-toggle class="category-active" [checked]="category.isActive" [disabled]="busy() !== null"
+                      (change)="toggleActive(category, $event.checked)"
+                      [attr.aria-label]="'Categoría ' + category.name + ' activa'"
+                      [matTooltip]="category.isActive ? 'Se ofrece al asignar y se muestra en el sitio' : 'No se ofrece al asignar ni se muestra en el sitio'">
+                      <span class="text-xs font-semibold" [class]="category.isActive ? 'text-positive' : 'text-ink-muted'">
+                        {{ category.isActive ? 'Activa' : 'Desactivada' }}
+                      </span>
+                    </mat-slide-toggle>
+                  </td>
+                  <td class="px-4 py-2">
+                    <div class="flex items-center justify-end gap-0.5">
+                      <button type="button" class="ui-icon-btn size-8" (click)="rename(category)" [disabled]="busy() !== null"
+                        matTooltip="Renombrar" [attr.aria-label]="'Renombrar ' + category.name">
+                        <i-tabler name="pencil" class="icon-16"></i-tabler>
+                      </button>
+                      <button type="button" class="ui-icon-btn size-8" (click)="remove(category)" [disabled]="busy() !== null"
+                        [class]="category.productCount ? 'text-ink-muted' : 'text-danger'"
+                        [matTooltip]="category.productCount ? 'En uso: cambia la categoría de sus productos para poder borrarla' : 'Borrar'"
+                        [attr.aria-label]="'Borrar ' + category.name">
+                        <i-tabler name="trash" class="icon-16"></i-tabler>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  } @else {
+    <mat-progress-bar mode="indeterminate" aria-label="Cargando"></mat-progress-bar>
+  }
+</div>

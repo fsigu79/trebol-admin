@@ -1,0 +1,20 @@
+<span [dir]="options.dir">
+  <mat-sidenav-container class="mainWrapper blue_theme light-theme" autosize autoFocus dir="ltr">
+    <!-- Sidebar -->
+    <mat-sidenav #leftsidenav [mode]="isOver ? 'over' : 'side'" [opened]="!isOver"
+      (openedChange)="onSidenavOpenedChange($event)" class="sidebarNav">
+      <app-sidebar [showClose]="isOver" (closeNav)="isOver && sidenav.close()"></app-sidebar>
+    </mat-sidenav>
+
+    <!-- Contenido -->
+    <mat-sidenav-content class="contentWrapper" #content>
+      <app-header [showToggle]="!isOver" (toggleCollapsed)="toggleCollapsed()" (toggleMobileNav)="sidenav.toggle()"
+        (optionsChange)="receiveOptions($event)"></app-header>
+
+      <main class="pageWrapper" [ngClass]="{ maxWidth: options.boxed }">
+        <router-outlet></router-outlet>
+      </main>
+
+    </mat-sidenav-content>
+  </mat-sidenav-container>
+</span>

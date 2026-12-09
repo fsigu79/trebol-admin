@@ -1,0 +1,17 @@
+@use "../variables" as *;
+
+// Contenedor del menú lateral (mat-sidenav). El contenido es app-sidebar, con utilidades de Tailwind.
+.mat-drawer.sidebarNav {
+  width: $sidenav-desktop;
+  flex-shrink: 0;
+  overflow-x: hidden;
+  border-right: 1px solid var(--ui-line);
+  border-radius: 0 !important;
+  background-color: var(--ui-surface);
+}
+
+// Fondo del área de contenido (detrás de las tarjetas).
+.mat-drawer-container.mainWrapper {
+  background-color: var(--ui-canvas);
+  color: var(--ui-ink);
+}

@@ -1,0 +1,184 @@
+<div class="flex flex-col gap-4">
+  <!-- Encabezado -->
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="min-w-0">
+      <h1 class="text-xl font-bold text-ink sm:text-2xl">Productos</h1>
+      <p class="m-0 mt-1 text-sm text-ink-muted">
+        Catálogo general. Los activos marcados como best seller salen en la sección "Best Sellers" del home, en este orden.
+      </p>
+    </div>
+    <a routerLink="new" class="ui-btn ui-btn-primary">
+      <i-tabler name="plus" class="icon-16"></i-tabler> Nuevo producto
+    </a>
+  </div>
+
+  @if (errorMessage(); as message) {
+    <p class="m-0 rounded-lg bg-accent-soft px-3 py-2 text-sm text-danger" role="alert">{{ message }}</p>
+  }
+
+  @if (loadError(); as message) {
+    <ui-card>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span class="text-sm text-danger" role="alert">{{ message }}</span>
+        <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Reintentar</button>
+      </div>
+    </ui-card>
+  } @else if (products(); as list) {
+    @if (list.length === 0) {
+      <ui-card>
+        <div class="flex flex-col items-center gap-3 py-10 text-center">
+          <i-tabler name="package" class="icon-32 text-ink-muted"></i-tabler>
+          <p class="m-0 text-sm text-ink-muted">Aún no hay productos. El sitio muestra sus productos de ejemplo.</p>
+          <a routerLink="new" class="ui-btn ui-btn-primary">Crear el primer producto</a>
+        </div>
+      </ui-card>
+    } @else {
+      <section class="overflow-hidden rounded-xl border border-line bg-surface shadow-sm" aria-labelledby="products-table-title">
+        <!-- Filtros -->
+        <div class="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
+          <h2 id="products-table-title" class="sr-only">Lista de productos</h2>
+          <div class="flex h-9 w-full max-w-72 items-center gap-2 rounded-lg border border-line bg-canvas px-3 focus-within:border-brand focus-within:bg-surface">
+            <i-tabler name="search" class="icon-16 shrink-0 text-ink-muted"></i-tabler>
+            <input id="products-filter" type="search" class="min-w-0 flex-1 border-0 bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
+              placeholder="Filtrar por nombre o categoría…" aria-label="Filtrar productos" autocomplete="off"
+              [value]="query()" (input)="setQuery($any($event.target).value)" />
+          </div>
+          <div class="flex rounded-lg border border-line p-0.5" role="group" aria-label="Estado">
+            @for (option of statusOptions; track option.value) {
+              <button type="button" class="h-8 cursor-pointer rounded-md px-3 text-xs font-semibold transition-colors"
+                [class]="status() === option.value ? 'bg-brand-soft text-brand' : 'text-ink-muted hover:text-ink'"
+                [attr.aria-pressed]="status() === option.value" (click)="setStatus(option.value)">
+                {{ option.label }}
+              </button>
+            }
+          </div>
+          <span class="ml-auto font-mono text-xs text-ink-muted">
+            {{ list.length }} productos · {{ activeCount() }} activos · {{ bestSellerCount() }} en Best Sellers
+          </span>
+        </div>
+
+        @if (busy() === 'order') {
+          <mat-progress-bar mode="indeterminate" aria-label="Guardando orden"></mat-progress-bar>
+        }
+        @if (bestSellerCount() === 0) {
+          <p class="m-0 border-b border-line bg-caution-soft px-4 py-2 text-xs text-caution">
+            Ningún producto activo es best seller: el home muestra sus productos de ejemplo.
+          </p>
+        }
+        @if (filtering()) {
+          <p class="m-0 border-b border-line bg-surface-muted px-4 py-2 text-xs text-ink-muted">
+            Con un filtro activo no se puede cambiar el orden.
+          </p>
+        }
+
+        <div class="relative overflow-x-auto">
+          <table class="w-full min-w-[880px] border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-line bg-surface-muted text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                <th scope="col" class="w-14 px-3 py-2.5 text-center">Orden</th>
+                <th scope="col" class="px-3 py-2.5">Producto</th>
+                <th scope="col" class="px-3 py-2.5">Categoría</th>
+                <th scope="col" class="px-3 py-2.5">Fotos</th>
+                <th scope="col" class="px-3 py-2.5">Estado</th>
+                <th scope="col" class="px-3 py-2.5">Best seller</th>
+                <th scope="col" class="px-3 py-2.5">Actualizado</th>
+                <th scope="col" class="py-2.5 pr-4 pl-3 text-right"><span class="sr-only">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (product of paged(); track product.id) {
+                @let i = list.indexOf(product);
+                <tr [id]="'product-' + product.id" class="border-b border-line last:border-b-0 hover:bg-surface-muted/60">
+                  <td class="px-3 py-2 text-center font-mono text-xs text-ink-muted">{{ i + 1 }}</td>
+                  <td class="px-3 py-2">
+                    <a [routerLink]="product.id" class="flex min-w-0 items-center gap-3 text-ink hover:text-brand">
+                      <span class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-surface-muted">
+                        @if (product.images[0]; as main) {
+                          <img [src]="main.url" alt="" class="max-h-full max-w-full object-contain" />
+                        } @else {
+                          <i-tabler name="photo" class="icon-18 text-ink-muted"></i-tabler>
+                        }
+                      </span>
+                      <span class="truncate font-semibold">{{ product.name }}</span>
+                    </a>
+                  </td>
+                  <td class="px-3 py-2">
+                    @if (product.category; as category) {
+                      <ui-pill tone="brand" class="product-category">{{ category.name }}</ui-pill>
+                    } @else {
+                      <span class="product-category text-xs text-ink-muted">Sin categoría</span>
+                    }
+                  </td>
+                  <td class="px-3 py-2 font-mono text-xs" [class]="product.images.length ? 'text-ink-muted' : 'text-caution'">
+                    {{ product.images.length }} / {{ maxImages }}
+                  </td>
+                  <td class="px-3 py-2">
+                    <mat-slide-toggle
+                      [checked]="product.isActive"
+                      [disabled]="busy() !== null || (!product.isActive && product.images.length === 0)"
+                      (change)="toggleActive(product, $event.checked)"
+                      [attr.aria-label]="'Mostrar el producto ' + product.name + ' en el sitio'"
+                      [matTooltip]="!product.isActive && product.images.length === 0 ? 'Agrega una foto para poder activarlo' : ''"
+                    >
+                      <span class="text-xs font-semibold" [class]="product.isActive ? 'text-positive' : 'text-ink-muted'">
+                        {{ product.isActive ? 'Activo' : 'Inactivo' }}
+                      </span>
+                    </mat-slide-toggle>
+                  </td>
+                  <td class="px-3 py-2">
+                    <mat-slide-toggle class="product-best-seller"
+                      [checked]="product.isBestSeller"
+                      [disabled]="busy() !== null"
+                      (change)="toggleBestSeller(product, $event.checked)"
+                      [attr.aria-label]="'Mostrar ' + product.name + ' en Best Sellers'"
+                      [matTooltip]="product.isBestSeller && !product.isActive ? 'Saldrá en Best Sellers cuando lo actives' : ''"
+                    >
+                      <span class="inline-flex items-center gap-1 text-xs font-semibold"
+                        [class]="!product.isBestSeller ? 'text-ink-muted' : product.isActive ? 'text-caution' : 'text-ink-muted'">
+                        @if (product.isBestSeller) {
+                          <i-tabler name="star-filled" class="icon-14"></i-tabler> Sí
+                        } @else {
+                          No
+                        }
+                      </span>
+                    </mat-slide-toggle>
+                  </td>
+                  <td class="px-3 py-2 text-xs whitespace-nowrap text-ink-muted">{{ product.updatedAt | date: 'd MMM y, HH:mm' }}</td>
+                  <td class="py-2 pr-4 pl-3">
+                    <div class="flex items-center justify-end gap-0.5">
+                      <button type="button" class="ui-icon-btn size-8" (click)="move(i, i - 1)"
+                        [disabled]="i === 0 || filtering() || busy() !== null" matTooltip="Subir" aria-label="Subir">
+                        <i-tabler name="arrow-up" class="icon-16"></i-tabler>
+                      </button>
+                      <button type="button" class="ui-icon-btn size-8" (click)="move(i, i + 1)"
+                        [disabled]="i === list.length - 1 || filtering() || busy() !== null" matTooltip="Bajar" aria-label="Bajar">
+                        <i-tabler name="arrow-down" class="icon-16"></i-tabler>
+                      </button>
+                      <a [routerLink]="product.id" class="ui-icon-btn size-8" matTooltip="Editar" aria-label="Editar">
+                        <i-tabler name="pencil" class="icon-16"></i-tabler>
+                      </a>
+                      <button type="button" class="ui-icon-btn size-8 text-danger" (click)="remove(product)"
+                        [disabled]="busy() !== null" matTooltip="Borrar" aria-label="Borrar">
+                        <i-tabler name="trash" class="icon-16"></i-tabler>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="8" class="px-4 py-10 text-center text-sm text-ink-muted">
+                    Ningún producto coincide con el filtro.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <ui-paginator class="border-t border-line" label="Páginas de productos" [total]="visible().length"
+          [(pageIndex)]="page" [(pageSize)]="pageSize"></ui-paginator>
+      </section>
+    }
+  } @else {
+    <mat-progress-bar mode="indeterminate" aria-label="Cargando"></mat-progress-bar>
+  }
+</div>
