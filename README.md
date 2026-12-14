@@ -39,6 +39,7 @@ src/
         ├── auth/                 # login, sesión, refresh automático del token, guards
         ├── products/             # "Catálogo › Productos": nombre, fotos (1 a 8), estado y variaciones (colores, longitudes, cajas)
         ├── product-options/      # "Catálogo › Colores / Longitudes / Cajas": las opciones de las variaciones
+        ├── quote-requests/       # "Ventas › Cotizaciones": buzón de solicitudes del formulario "Get your quote" (filtro por estado, detalle, cambio de estado y borrado)
         ├── site-content/         # "Sitio web › Home": hero (slides del carrusel), product lines (título, descripción y 4 tarjetas), Our Origin, certificaciones y How to buy
         ├── showcase/             # catálogo de componentes del template, solo referencia
         └── <modulo>/

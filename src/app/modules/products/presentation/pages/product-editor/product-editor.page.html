@@ -25,7 +25,7 @@
           Descartar
         </button>
         <button type="button" class="ui-btn ui-btn-primary" (click)="save()"
-          [disabled]="!hasChanges() || saving() || needsImage()">
+          [disabled]="!hasChanges() || saving() || needsImage() || slugBlocksSave()">
           <i-tabler name="upload" class="icon-16"></i-tabler>
           {{ saving() ? 'Guardando…' : isNew() ? 'Crear producto' : 'Publicar cambios' }}
         </button>
@@ -140,14 +140,71 @@
                 <a uiFieldAside [routerLink]="categoriesUrl" class="shrink-0 font-semibold text-brand hover:underline">Ver categorías</a>
               }
             </ui-field>
+
+            <!-- URL pública: /<categoría>/<slug> (o /shop-all/<slug> sin categoría) -->
+            <ui-field class="md:col-span-2" label="URL del producto" for="product-slug" [required]="true">
+              <div class="flex items-stretch">
+                <span id="product-slug-prefix"
+                  class="inline-flex max-w-[50%] shrink-0 items-center truncate rounded-l-lg border border-r-0 border-line bg-surface-muted px-3 font-mono text-xs text-ink-muted">{{ pagePrefix() }}</span>
+                <input id="product-slug" class="ui-input min-w-0 rounded-l-none font-mono" formControlName="slug"
+                  [maxlength]="limits.slug" autocomplete="off" spellcheck="false" autocapitalize="off"
+                  (input)="onSlugInput()" (blur)="normalizeSlug()"
+                  aria-describedby="product-slug-prefix product-slug-hint" [attr.aria-invalid]="!!slugError()" />
+              </div>
+              <span uiFieldHint id="product-slug-hint">
+                @if (slugError(); as message) {
+                  <span class="text-danger">{{ message }}</span>
+                } @else if (slugPending()) {
+                  Comprobando si está libre…
+                } @else if (slugChanged()) {
+                  <span class="text-caution">Los enlaces con la URL anterior dejarán de funcionar.</span>
+                } @else if (slugFollowsName()) {
+                  Se arma con el nombre; puedes cambiarla. Solo minúsculas, números y guiones.
+                } @else {
+                  Solo minúsculas, números y guiones entre palabras.
+                }
+              </span>
+              @if (publicUrl(); as url) {
+                <a uiFieldAside id="product-public-link" [href]="url" target="_blank" rel="noopener"
+                  class="inline-flex shrink-0 items-center gap-1 font-semibold text-brand hover:underline"
+                  [matTooltip]="url" aria-label="Ver en el sitio (se abre en otra pestaña)">
+                  <i-tabler name="world" class="icon-14"></i-tabler> Ver en el sitio
+                </a>
+              }
+            </ui-field>
             </div>
           </form>
         </ui-card>
 
+        <!-- Página del producto: subtítulo y descripción -->
+        <ui-card title="Página del producto" subtitle="Lo que se lee bajo el nombre en la página del producto.">
+          <div [formGroup]="form" class="flex flex-col gap-3">
+            <ui-field label="Subtítulo" for="product-subtitle">
+              <input id="product-subtitle" class="ui-input" formControlName="subtitle" [maxlength]="limits.subtitle"
+                autocomplete="off" aria-describedby="product-subtitle-hint" />
+              <span uiFieldHint id="product-subtitle-hint">Una frase corta. Opcional.</span>
+              <span uiFieldAside class="font-mono whitespace-nowrap">{{ draft().subtitle.length }} / {{ limits.subtitle }}</span>
+            </ui-field>
+            <ui-field label="Descripción" for="product-description">
+              <textarea id="product-description" class="ui-input" formControlName="description" rows="7"
+                [maxlength]="limits.description" aria-describedby="product-description-hint"></textarea>
+              <span uiFieldHint id="product-description-hint">
+                Texto simple. Deja una línea en blanco para separar párrafos. Opcional.
+              </span>
+              <span uiFieldAside class="font-mono whitespace-nowrap">
+                {{ draft().description.length }} / {{ limits.description }}
+              </span>
+            </ui-field>
+          </div>
+        </ui-card>
+
+        <!-- Detalles: la ficha de la página del producto -->
+        <app-product-specs [form]="form.controls.specs" />
+
         <!-- Variaciones: colores, longitudes y cajas -->
         <app-product-variations [form]="form.controls.variations" [colors]="colorChoices()"
           [stemLengths]="stemLengthChoices()" [boxTypes]="boxTypeChoices()" [loadError]="optionsError()"
-          [links]="variationLinks" (retry)="loadOptions()" />
+          (retry)="loadOptions()" />
 
         <!-- Fotos -->
         <ui-card title="Fotografías del producto"
@@ -170,7 +227,7 @@
                 <p class="m-0 text-sm text-ink-muted">Aún no hay fotos.</p>
               </div>
             } @else {
-              <ol class="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 md:grid-cols-4 2xl:grid-cols-5">
+              <ol id="product-gallery" class="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 md:grid-cols-4 2xl:grid-cols-5">
                 @for (item of gallery(); track item.id; let i = $index, first = $first, last = $last) {
                   <li class="flex flex-col overflow-hidden rounded-xl border bg-surface"
                     [class]="first ? 'border-brand ring-1 ring-brand' : 'border-line'" [attr.data-kind]="item.kind">

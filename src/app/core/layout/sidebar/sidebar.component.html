@@ -15,30 +15,65 @@
   @for (section of sections(); track section.caption) {
     <h2 class="px-3 pt-5 pb-2 text-[11px] font-semibold tracking-wider text-ink-muted uppercase">{{ section.caption }}</h2>
     <ul class="m-0 flex list-none flex-col gap-0.5 p-0">
-      @for (item of section.items; track item.route) {
-        @let active = item.route === activeRoute();
-        <li>
-          <a
-            [routerLink]="item.route"
-            (click)="closeNav.emit()"
-            [attr.aria-current]="active ? 'page' : null"
-            class="flex h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors"
-            [class]="active ? 'bg-accent-soft text-accent' : 'text-ink-muted hover:bg-surface-muted hover:text-ink'"
-          >
-            @if (item.icon) {
-              <i-tabler [name]="item.icon" class="icon-18 shrink-0"></i-tabler>
+      @for (item of section.items; track item.displayName) {
+        @if (item.children) {
+          @let open = isOpen(item);
+          @let groupId = groupIdOf(item);
+          <li>
+            <button
+              type="button"
+              (click)="toggle(item)"
+              [attr.aria-expanded]="open"
+              [attr.aria-controls]="groupId"
+              class="flex h-9 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors"
+              [class]="containsActive(item) ? 'text-accent hover:bg-surface-muted' : 'text-ink-muted hover:bg-surface-muted hover:text-ink'"
+            >
+              @if (item.icon) {
+                <i-tabler [name]="item.icon" class="icon-18 shrink-0"></i-tabler>
+              }
+              <span class="min-w-0 flex-1 truncate">{{ item.displayName }}</span>
+              <i-tabler name="chevron-down" class="icon-16 shrink-0 transition-transform" [class.-rotate-90]="!open"></i-tabler>
+            </button>
+            @if (open) {
+              <ul [id]="groupId" class="m-0 mt-0.5 ml-[21px] flex list-none flex-col gap-0.5 border-l border-line p-0 pl-2">
+                @for (child of item.children; track child.route) {
+                  <li>
+                    <ng-container *ngTemplateOutlet="link; context: { $implicit: child }" />
+                  </li>
+                }
+              </ul>
             }
-            <span class="min-w-0 flex-1 truncate">{{ item.displayName }}</span>
-            @if (item.badge && badges()[item.badge] !== undefined) {
-              <ui-pill [tone]="active ? 'accent' : 'neutral'">
-                {{ badges()[item.badge] }}
-              </ui-pill>
-            }
-          </a>
-        </li>
+          </li>
+        } @else {
+          <li>
+            <ng-container *ngTemplateOutlet="link; context: { $implicit: item }" />
+          </li>
+        }
       }
     </ul>
   }
 </nav>
 
 <footer class="border-t border-line px-5 py-3 text-xs text-ink-muted">Trébol Roses · Ecuador</footer>
+
+<!-- Un enlace del menú (también los de un submenú) -->
+<ng-template #link let-item>
+  @let active = item.route === activeRoute();
+  <a
+    [routerLink]="item.route"
+    (click)="closeNav.emit()"
+    [attr.aria-current]="active ? 'page' : null"
+    class="flex h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors"
+    [class]="active ? 'bg-accent-soft text-accent' : 'text-ink-muted hover:bg-surface-muted hover:text-ink'"
+  >
+    @if (item.icon) {
+      <i-tabler [name]="item.icon" class="icon-18 shrink-0"></i-tabler>
+    }
+    <span class="min-w-0 flex-1 truncate">{{ item.displayName }}</span>
+    @if (item.badge && badges()[item.badge] !== undefined) {
+      <ui-pill [tone]="active ? 'accent' : 'neutral'">
+        {{ badges()[item.badge] }}
+      </ui-pill>
+    }
+  </a>
+</ng-template>

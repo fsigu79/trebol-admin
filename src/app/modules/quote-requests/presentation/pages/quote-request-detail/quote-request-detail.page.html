@@ -1,0 +1,157 @@
+@if (loadError(); as message) {
+  <ui-card>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <span class="text-sm text-danger" role="alert">{{ message }}</span>
+      <div class="flex items-center gap-2">
+        <a [routerLink]="listUrl" queryParamsHandling="preserve" class="ui-btn ui-btn-ghost">Volver a solicitudes</a>
+        <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Reintentar</button>
+      </div>
+    </div>
+  </ui-card>
+} @else if (request(); as request) {
+  <div class="flex flex-col gap-4">
+    <!-- Encabezado fijo bajo la barra superior: volver, nombre, estado y acciones -->
+    <div id="quote-request-actions-bar"
+      class="sticky top-16 z-10 -mx-6 -mt-6 flex flex-wrap items-center gap-3 border-b border-line bg-canvas/90 px-6 py-2.5 backdrop-blur">
+      <a [routerLink]="listUrl" queryParamsHandling="preserve" class="ui-icon-btn border border-line bg-surface"
+        matTooltip="Volver a solicitudes" aria-label="Volver a solicitudes">
+        <i-tabler name="arrow-left" class="icon-18"></i-tabler>
+      </a>
+      <div class="flex min-w-0 flex-1 basis-48 flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 class="truncate text-xl font-bold text-ink sm:text-2xl">{{ name() }}</h1>
+        <span id="quote-request-reference" class="font-mono text-sm font-semibold text-ink-muted"
+          matTooltip="Número de solicitud (el cliente lo ve al enviarla)">{{ request.reference }}</span>
+        <ui-pill id="quote-request-type" [tone]="typeTones[request.type]">{{ typeLabels[request.type] }}</ui-pill>
+        <ui-pill id="quote-request-status" [tone]="tones[request.status]" [dot]="true">{{ labels[request.status] }}</ui-pill>
+      </div>
+      <div class="ml-auto flex flex-wrap items-center gap-2">
+        @if (canUpdate) {
+          <div id="quote-request-status-control" class="flex rounded-lg border border-line bg-surface p-0.5" role="group"
+            aria-label="Cambiar estado">
+            @for (status of statuses; track status) {
+              @let selected = request.status === status;
+              <button type="button" class="h-8 cursor-pointer rounded-md px-3 text-xs font-semibold transition-colors disabled:cursor-default"
+                [class]="selected ? 'bg-brand-soft text-brand' : 'text-ink-muted hover:text-ink'"
+                [attr.aria-pressed]="selected" [disabled]="busy() !== null" (click)="setStatus(status)">
+                {{ labels[status] }}
+              </button>
+            }
+          </div>
+        }
+        @if (canDelete) {
+          <button type="button" id="quote-request-delete" class="ui-btn ui-btn-ghost text-danger" [disabled]="busy() !== null"
+            (click)="remove()">
+            <i-tabler name="trash" class="icon-16"></i-tabler> Borrar
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (errorMessage(); as message) {
+      <p class="m-0 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
+    }
+    @if (busy()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Guardando"></mat-progress-bar>
+    }
+
+    <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+      <!-- Contacto -->
+      <ui-card title="Contacto">
+        <dl id="quote-request-contact" class="m-0 flex flex-col gap-3 text-sm">
+          <div>
+            <dt class="text-xs font-semibold text-ink-muted">Nombre</dt>
+            <dd class="m-0 text-ink">{{ name() }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs font-semibold text-ink-muted">Empresa</dt>
+            <dd class="m-0" [class]="request.company ? 'text-ink' : 'text-ink-muted'">{{ request.company || 'Sin empresa' }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs font-semibold text-ink-muted">Email</dt>
+            <dd class="m-0">
+              <a id="quote-request-email" [href]="'mailto:' + request.email"
+                class="inline-flex max-w-full items-center gap-1.5 break-all text-brand hover:underline">
+                <i-tabler name="mail" class="icon-16 shrink-0"></i-tabler> {{ request.email }}
+              </a>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs font-semibold text-ink-muted">Teléfono</dt>
+            <dd class="m-0">
+              <a id="quote-request-phone" [href]="telHref(request.phone)"
+                class="inline-flex items-center gap-1.5 font-mono text-brand hover:underline">
+                <i-tabler name="phone" class="icon-16 shrink-0"></i-tabler> {{ request.phone }}
+              </a>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs font-semibold text-ink-muted">País</dt>
+            <dd id="quote-request-country" class="m-0 text-ink">
+              {{ country() }} <span class="font-mono text-xs text-ink-muted">({{ request.country }})</span>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs font-semibold text-ink-muted">¿Importa de Ecuador?</dt>
+            <dd id="quote-request-imports" class="m-0 text-ink">{{ request.importsFromEcuador ? 'Sí' : 'No' }}</dd>
+          </div>
+          @if (received(); as date) {
+            <div>
+              <dt class="text-xs font-semibold text-ink-muted">Recibida</dt>
+              <dd class="m-0 text-ink">
+                <time [attr.datetime]="request.createdAt.toISOString()">{{ date.absolute }}</time>
+                <span class="text-xs text-ink-muted"> · {{ date.relative }}</span>
+              </dd>
+            </div>
+          }
+        </dl>
+      </ui-card>
+
+      <div class="flex min-w-0 flex-col gap-4">
+        <!-- Mensaje -->
+        <ui-card title="Mensaje" [subtitle]="request.type === 'contact' ? 'Mensaje de contacto (sin productos)' : ''">
+          @if (request.message) {
+            <p id="quote-request-message" class="m-0 text-sm break-words whitespace-pre-line text-ink">{{ request.message }}</p>
+          } @else {
+            <p id="quote-request-message" class="m-0 text-sm text-ink-muted">El cliente no dejó un mensaje.</p>
+          }
+        </ui-card>
+
+        <!-- Productos (un mensaje de contacto no los tiene) -->
+        @if (request.type === 'quote') {
+          <ui-card title="Productos solicitados"
+            [subtitle]="request.items.length === 1 ? '1 producto, en el orden en que los eligió' : request.items.length + ' productos, en el orden en que los eligió'">
+            @if (request.items.length === 0) {
+              <p class="m-0 text-sm text-ink-muted">Sin productos.</p>
+            } @else {
+              <ul id="quote-request-items" class="m-0 flex list-none flex-col divide-y divide-line p-0">
+                @for (item of request.items; track $index) {
+                  <li class="quote-request-item flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 first:pt-0 last:pb-0">
+                    <i-tabler name="package" class="icon-18 shrink-0 text-ink-muted"></i-tabler>
+                    <div class="flex min-w-0 flex-1 flex-col">
+                      @if (item.productId && canOpenProducts) {
+                        <a [routerLink]="[productsUrl, item.productId]" class="item-name truncate font-semibold text-ink hover:text-brand"
+                          [matTooltip]="'Abrir ' + item.productName + ' en el editor de productos'">
+                          {{ item.productName }}
+                        </a>
+                      } @else {
+                        <span class="item-name truncate font-semibold" [class]="item.productId ? 'text-ink' : 'text-ink-muted'">
+                          {{ item.productName }}
+                        </span>
+                      }
+                      <span class="item-category text-xs text-ink-muted">{{ item.categoryName || 'Sin categoría' }}</span>
+                    </div>
+                    @if (!item.productId) {
+                      <ui-pill class="item-deleted" tone="caution">Producto eliminado</ui-pill>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          </ui-card>
+        }
+      </div>
+    </div>
+  </div>
+} @else {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando"></mat-progress-bar>
+}

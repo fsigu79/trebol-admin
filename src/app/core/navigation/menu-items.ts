@@ -22,7 +22,7 @@ const UI_REFERENCE: NavItem[] = [
 /**
  * Menú lateral. Al programar un módulo nuevo (usuarios, roles…) se añade aquí su entrada
  * y su icono en core/config/tabler-icons.ts. Las entradas con `permission` solo se muestran
- * a quien tiene ese permiso.
+ * a quien tiene ese permiso. Una entrada con `children` es un submenú desplegable (sin ruta propia).
  */
 export const menuItems: NavItem[] = [
   { navCap: 'Inicio' },
@@ -35,12 +35,32 @@ export const menuItems: NavItem[] = [
   { displayName: 'Longitudes', icon: 'ruler-2', route: '/product-options/stem-lengths', permission: 'product-options.read' },
   { displayName: 'Cajas', icon: 'box', route: '/product-options/box-types', permission: 'product-options.read' },
 
-  { navCap: 'Sitio web', permission: 'site-content.update' },
-  { displayName: 'Hero (carrusel)', icon: 'carousel-horizontal', route: '/site/home/hero', permission: 'site-content.update' },
-  { displayName: 'Product lines', icon: 'layout-grid', route: '/site/home/product-lines', permission: 'site-content.update' },
-  { displayName: 'Our Origin', icon: 'map-pin', route: '/site/home/origin', permission: 'site-content.update' },
-  { displayName: 'Certificaciones', icon: 'rosette-discount-check', route: '/site/home/certifications', permission: 'site-content.update' },
-  { displayName: 'How to buy', icon: 'shopping-cart', route: '/site/home/how-to-buy', permission: 'site-content.update' },
+  { navCap: 'Ventas', permission: 'quote-requests.read' },
+  { displayName: 'Solicitudes', icon: 'file-invoice', route: '/quote-requests', permission: 'quote-requests.read', badge: 'quote-requests' },
+
+  // Página web: un submenú por página del sitio, con sus mantenimientos.
+  { navCap: 'Página web', permission: 'site-content.update' },
+  {
+    displayName: 'Home',
+    icon: 'home',
+    permission: 'site-content.update',
+    children: [
+      { displayName: 'Hero (carrusel)', icon: 'carousel-horizontal', route: '/site/home/hero' },
+      { displayName: 'Product lines', icon: 'layout-grid', route: '/site/home/product-lines' },
+      { displayName: 'Our Origin', icon: 'map-pin', route: '/site/home/origin' },
+      { displayName: 'Certificaciones', icon: 'rosette-discount-check', route: '/site/home/certifications' },
+      { displayName: 'How to buy', icon: 'shopping-cart', route: '/site/home/how-to-buy' },
+    ],
+  },
+  {
+    displayName: 'Legal',
+    icon: 'scale',
+    permission: 'site-content.update',
+    children: [
+      { displayName: 'Privacy Policy', icon: 'shield-lock', route: '/site/legal/privacy-policy' },
+      { displayName: 'Terms of Use', icon: 'file-text', route: '/site/legal/terms-of-use' },
+    ],
+  },
 
   ...(environment.production ? [] : UI_REFERENCE),
 ];

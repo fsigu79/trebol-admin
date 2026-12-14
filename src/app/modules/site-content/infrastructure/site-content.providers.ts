@@ -29,6 +29,12 @@ import {
   GetOriginSectionUseCase,
   SaveOriginSectionUseCase,
 } from '../application/use-cases/origin-section.use-cases';
+import {
+  GetLegalDocumentUseCase,
+  SaveLegalDocumentUseCase,
+} from '../application/use-cases/legal-documents.use-cases';
+import { LegalDocumentRepository } from '../domain/ports/legal-document.repository';
+import { HttpLegalDocumentRepository } from './adapters/http-legal-document.repository';
 import { CertificationsSectionRepository } from '../domain/ports/certifications-section.repository';
 import { HeroSlideRepository } from '../domain/ports/hero-slide.repository';
 import { HowToBuySectionRepository } from '../domain/ports/how-to-buy-section.repository';
@@ -71,6 +77,9 @@ const CERTIFICATIONS_SECTION_USE_CASES = [GetCertificationsSectionUseCase, SaveC
 /** Casos de uso que solo dependen del repositorio de "How to buy". */
 const HOW_TO_BUY_SECTION_USE_CASES = [GetHowToBuySectionUseCase, SaveHowToBuySectionUseCase] as const;
 
+/** Casos de uso que solo dependen del repositorio de documentos legales. */
+const LEGAL_DOCUMENT_USE_CASES = [GetLegalDocumentUseCase, SaveLegalDocumentUseCase] as const;
+
 /** Composition root de site-content: puerto → adaptador, y casos de uso. */
 export function provideSiteContent(): EnvironmentProviders {
   return makeEnvironmentProviders([
@@ -103,6 +112,12 @@ export function provideSiteContent(): EnvironmentProviders {
       provide: UseCase,
       useFactory: (r: HowToBuySectionRepository) => new UseCase(r),
       deps: [HowToBuySectionRepository],
+    })),
+    { provide: LegalDocumentRepository, useClass: HttpLegalDocumentRepository },
+    ...LEGAL_DOCUMENT_USE_CASES.map((UseCase) => ({
+      provide: UseCase,
+      useFactory: (r: LegalDocumentRepository) => new UseCase(r),
+      deps: [LegalDocumentRepository],
     })),
   ]);
 }

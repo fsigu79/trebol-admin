@@ -1,5 +1,6 @@
 import { EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
 import {
+  CheckProductSlugUseCase,
   DeleteProductUseCase,
   GetProductUseCase,
   ListProductsUseCase,
@@ -19,6 +20,7 @@ const PRODUCT_USE_CASES = [
   SetProductBestSellerUseCase,
   DeleteProductUseCase,
   MoveProductUseCase,
+  CheckProductSlugUseCase,
 ] as const;
 
 /** Composition root de products: puerto → adaptador, y casos de uso. */

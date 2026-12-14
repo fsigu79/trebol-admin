@@ -40,6 +40,11 @@ export const routes: Routes = [
           import('@modules/product-options/product-options.routes').then((m) => m.PRODUCT_OPTIONS_ROUTES),
       },
       {
+        path: 'quote-requests',
+        loadChildren: () =>
+          import('@modules/quote-requests/quote-requests.routes').then((m) => m.QUOTE_REQUESTS_ROUTES),
+      },
+      {
         path: 'showcase',
         loadChildren: () =>
           import('@modules/showcase/showcase.routes').then((m) => m.SHOWCASE_ROUTES),

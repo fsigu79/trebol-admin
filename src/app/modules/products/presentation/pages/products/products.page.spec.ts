@@ -26,6 +26,10 @@ const product = (id: string, name: string, isActive: boolean, category: string |
   colors: [],
   stemLengths: [],
   boxes: [],
+  slug: id,
+  subtitle: null,
+  description: null,
+  specs: [],
   updatedAt: new Date('2026-12-09T10:00:00Z'),
 });
 

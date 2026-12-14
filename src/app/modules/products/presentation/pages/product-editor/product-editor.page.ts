@@ -10,20 +10,21 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { AsyncValidatorFn, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
-import { map, startWith } from 'rxjs/operators';
+import { of, timer } from 'rxjs';
+import { catchError, map, startWith, switchMap } from 'rxjs/operators';
+import { environment } from '@env/environment';
 import { PageDetail } from '@core/navigation/page-detail';
 import { CurrentSession } from '@core/session/current-session';
 import { ListCategoriesUseCase, openCategoryDialog } from '@modules/categories/public-api';
 import {
   BoxTypesUseCase,
   ColorsUseCase,
-  PRODUCT_OPTIONS_URLS,
   StemLengthsUseCase,
 } from '@modules/product-options/public-api';
 import { DomainError } from '@shared/domain/domain-error';
@@ -32,7 +33,11 @@ import { UiCardComponent } from '@shared/ui/card.component';
 import { UiFieldComponent } from '@shared/ui/field.component';
 import { MaterialModule } from '@shared/ui/material.module';
 import { PillTone, UiPillComponent } from '@shared/ui/pill.component';
-import { GetProductUseCase, SaveProductUseCase } from '../../../application/use-cases/products.use-cases';
+import {
+  CheckProductSlugUseCase,
+  GetProductUseCase,
+  SaveProductUseCase,
+} from '../../../application/use-cases/products.use-cases';
 import {
   BoxTypeOption,
   CategoryOption,
@@ -40,6 +45,8 @@ import {
   GalleryItem,
   MAX_PRODUCT_IMAGES,
   PRODUCT_LIMITS,
+  PRODUCT_SLUG_TAKEN,
+  SLUG_PATTERN,
   Product,
   ProductColor,
   ProductStemLength,
@@ -48,15 +55,29 @@ import {
   galleryOf,
   contentOf,
   moveInList,
+  pageOf,
+  productPagePath,
+  productPagePrefix,
   showsInBestSellers,
+  slugify,
+  tidySlug,
   variationsOf,
 } from '../../../domain/models/product';
-import { ProductVariationsCard, VariationLinks } from '../../components/product-variations/product-variations';
+import { ProductSpecsCard } from '../../components/product-specs/product-specs';
+import { createSpecsForm, resetSpecs, specsValue } from '../../components/product-specs/specs-form';
+import { ProductVariationsCard } from '../../components/product-variations/product-variations';
 import { createVariationsForm, resetVariations, variationsValue } from '../../components/product-variations/variations-form';
 
 export const PRODUCTS_URL = '/products';
 
-/** Crea (`/products/new`) o edita (`/products/:id`) un producto: nombre, estado, variaciones y fotos. */
+/** Espera tras la última tecla antes de preguntar si el slug está libre. */
+export const SLUG_CHECK_DELAY_MS = 300;
+export const SLUG_TAKEN_MESSAGE = 'Ese slug ya lo usa otro producto.';
+
+/**
+ * Crea (`/products/new`) o edita (`/products/:id`) un producto: nombre, URL, estado, página del
+ * producto (subtítulo, descripción, detalles), variaciones y fotos.
+ */
 @Component({
   selector: 'app-product-editor-page',
   imports: [
@@ -68,6 +89,7 @@ export const PRODUCTS_URL = '/products';
     UiFieldComponent,
     UiPillComponent,
     ProductVariationsCard,
+    ProductSpecsCard,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product-editor.page.html',
@@ -75,6 +97,7 @@ export const PRODUCTS_URL = '/products';
 export class ProductEditorPage implements OnInit {
   private readonly getProduct = inject(GetProductUseCase);
   private readonly saveProduct = inject(SaveProductUseCase);
+  private readonly checkSlug = inject(CheckProductSlugUseCase);
   private readonly listCategories = inject(ListCategoriesUseCase);
   private readonly colorsCatalog = inject(ColorsUseCase);
   private readonly stemLengthsCatalog = inject(StemLengthsUseCase);
@@ -84,14 +107,6 @@ export class ProductEditorPage implements OnInit {
   private readonly injector = inject(Injector);
   /** El botón "Nueva categoría" solo para quien puede crearlas (el backend también lo valida). */
   protected readonly canCreateCategory = inject(CurrentSession).hasPermission('categories.create');
-  /** Enlaces "Administrar colores / longitudes / cajas", solo para quien puede ver esas páginas. */
-  protected readonly variationLinks: VariationLinks | null = inject(CurrentSession).hasPermission('product-options.read')
-    ? {
-        colors: PRODUCT_OPTIONS_URLS.colors,
-        stemLengths: PRODUCT_OPTIONS_URLS['stem-lengths'],
-        boxTypes: PRODUCT_OPTIONS_URLS['box-types'],
-      }
-    : null;
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
 
@@ -103,6 +118,8 @@ export class ProductEditorPage implements OnInit {
   protected readonly limits = PRODUCT_LIMITS;
   protected readonly maxImages = MAX_PRODUCT_IMAGES;
   protected readonly acceptedTypes = IMAGE_UPLOAD_RULES.types.join(',');
+  /** Sitio público, para "Ver en el sitio" (vacío: no se muestra el enlace). */
+  private readonly siteUrl = environment.siteUrl.replace(/\/+$/, '');
 
   protected readonly product = signal<Product | null>(null);
   protected readonly loaded = signal(false);
@@ -141,11 +158,38 @@ export class ProductEditorPage implements OnInit {
   /** La galería en edición; las fotos nuevas se suben al publicar. */
   protected readonly gallery = signal<GalleryItem[]>([]);
 
+  /**
+   * Producto nuevo: la URL sigue al nombre hasta que se escribe a mano. Uno guardado no la cambia sola
+   * (cambiarla rompe los enlaces ya compartidos).
+   */
+  protected readonly slugFollowsName = signal(false);
+
+  /** ¿Otro producto ya usa el slug? Espera a que se deje de escribir; su propio slug guardado no se consulta. */
+  private readonly slugAvailable: AsyncValidatorFn = (control) => {
+    const slug = control.value as string;
+    const product = this.product();
+    if (product && slug === product.slug) return of(null);
+    return timer(SLUG_CHECK_DELAY_MS).pipe(
+      switchMap(() => this.checkSlug.execute(slug, product?.id)),
+      map((result) => (!result.valid ? { pattern: true } : result.available ? null : { taken: true })),
+      // Si no se puede consultar, no bloquea: al guardar, el backend responde 409 si está ocupado.
+      catchError(() => of(null)),
+    );
+  };
+
   protected readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(PRODUCT_LIMITS.name)]],
     isActive: [true],
     isBestSeller: [false],
     categoryId: [null as string | null],
+    slug: this.fb.control('', {
+      validators: [Validators.required, Validators.maxLength(PRODUCT_LIMITS.slug), Validators.pattern(SLUG_PATTERN)],
+      asyncValidators: [this.slugAvailable],
+    }),
+    subtitle: ['', Validators.maxLength(PRODUCT_LIMITS.subtitle)],
+    description: ['', Validators.maxLength(PRODUCT_LIMITS.description)],
+    /** Filas de "Detalles" (tarjeta Detalles), en orden. */
+    specs: createSpecsForm(this.fb),
     /** Colores, longitudes y cajas (tarjeta Variaciones). */
     variations: createVariationsForm(this.fb),
   });
@@ -163,6 +207,28 @@ export class ProductEditorPage implements OnInit {
     this.form.events.pipe(map(() => this.form.controls.name.invalid && this.form.controls.name.touched)),
     { initialValue: false },
   );
+  /** El error de la URL, o null. Ocupada se avisa de inmediato; lo demás, al tocarla. */
+  protected readonly slugError = toSignal(this.form.events.pipe(map(() => this.slugErrorMessage())), {
+    initialValue: null,
+  });
+  /** Consultando si el slug está libre. */
+  protected readonly slugPending = toSignal(this.form.events.pipe(map(() => this.form.controls.slug.pending)), {
+    initialValue: false,
+  });
+  /** Mientras se consulta o si está ocupado no se puede publicar. */
+  protected readonly slugBlocksSave = computed(() => this.slugPending() || this.slugError() === SLUG_TAKEN_MESSAGE);
+  /** Producto guardado al que se le cambió la URL: los enlaces anteriores dejarán de funcionar. */
+  protected readonly slugChanged = computed(() => {
+    const saved = this.product()?.slug;
+    return !!saved && this.draft().slug !== saved;
+  });
+  /** La página publicada del producto guardado, si hay sitio configurado y está activo. */
+  protected readonly publicUrl = computed(() => {
+    const product = this.product();
+    return this.siteUrl && product?.isActive && product.slug
+      ? `${this.siteUrl}${productPagePath(product.slug, product.category?.name)}`
+      : null;
+  });
 
   protected readonly isNew = computed(() => !this.product());
   protected readonly imagesChanged = computed(() => galleryChanged(this.product(), this.gallery()));
@@ -203,6 +269,9 @@ export class ProductEditorPage implements OnInit {
     return selected && selected.isActive !== false ? selected.name : null;
   });
 
+  /** Inicio de la URL pública: sigue a la categoría elegida (`/shop-all/` sin categoría). */
+  protected readonly pagePrefix = computed(() => productPagePrefix(this.selectedCategory()?.name));
+
   protected readonly missingSavedCategory = computed(() => {
     const saved = this.product()?.category;
     return saved && !this.categoryOptions().some((o) => o.id === saved.id) ? saved : null;
@@ -213,6 +282,10 @@ export class ProductEditorPage implements OnInit {
     // Último tramo de la ruta en la barra superior: Catálogo › Productos › <nombre>.
     const pageDetail = inject(PageDetail);
     effect(() => pageDetail.set(this.loaded() ? (this.isNew() ? 'Nuevo producto' : (this.product()?.name ?? null)) : null));
+    // Producto nuevo: la URL se arma con el nombre mientras no se escriba a mano.
+    this.form.controls.name.valueChanges.pipe(takeUntilDestroyed()).subscribe((name) => {
+      if (this.slugFollowsName()) this.form.controls.slug.setValue(slugify(name));
+    });
   }
 
   ngOnInit(): void {
@@ -274,7 +347,24 @@ export class ProductEditorPage implements OnInit {
     this.notify(`Categoría "${option.name}" creada y elegida`);
   }
 
+  /** Se escribió en la URL: deja de seguir al nombre (salvo que se borre toda, en un producto nuevo). */
+  protected onSlugInput(): void {
+    this.slugFollowsName.set(this.isNew() && this.form.controls.slug.value === '');
+  }
+
+  /** Al salir del campo: sin espacios en los extremos, en minúsculas y con guiones por espacios. */
+  protected normalizeSlug(): void {
+    const control = this.form.controls.slug;
+    const tidy = tidySlug(control.value);
+    if (tidy !== control.value) control.setValue(tidy);
+    if (this.isNew() && tidy === '') {
+      this.slugFollowsName.set(true);
+      control.setValue(slugify(this.form.controls.name.value));
+    }
+  }
+
   protected async save(): Promise<void> {
+    if (this.form.pending) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       // El formulario avisa "touched" antes que sus campos: re-emite para que se vean los errores
@@ -292,6 +382,12 @@ export class ProductEditorPage implements OnInit {
         content: contentOf(this.form.getRawValue()),
         gallery: this.gallery(),
         variations: variationsValue(this.form.controls.variations),
+        page: {
+          slug: this.form.controls.slug.value,
+          subtitle: this.form.controls.subtitle.value,
+          description: this.form.controls.description.value,
+          specs: specsValue(this.form.controls.specs),
+        },
       });
 
       if (imageError) {
@@ -307,6 +403,7 @@ export class ProductEditorPage implements OnInit {
       );
       await this.router.navigateByUrl(PRODUCTS_URL);
     } catch (error) {
+      if (error instanceof DomainError && error.code === PRODUCT_SLUG_TAKEN) this.markSlugTaken();
       this.errorMessage.set(this.messageOf(error));
     } finally {
       this.saving.set(false);
@@ -363,8 +460,35 @@ export class ProductEditorPage implements OnInit {
 
   /** El formulario con lo guardado (o vacío, si es nuevo) y sin cambios. */
   private resetForm(product: Product | null): void {
-    this.form.reset(contentOf(product ?? EMPTY_PRODUCT));
+    const page = pageOf(product);
+    this.slugFollowsName.set(!product);
+    this.form.reset({
+      ...contentOf(product ?? EMPTY_PRODUCT),
+      slug: page.slug,
+      subtitle: page.subtitle ?? '',
+      description: page.description ?? '',
+    });
+    resetSpecs(this.form.controls.specs, this.fb, page.specs);
     resetVariations(this.form.controls.variations, this.fb, variationsOf(product));
+  }
+
+  /** El backend rechazó la URL (409): se marca en el campo y se lleva el foco ahí. */
+  private markSlugTaken(): void {
+    const slug = this.form.controls.slug;
+    slug.markAsTouched();
+    slug.setErrors({ taken: true });
+    this.slugFollowsName.set(false);
+    setTimeout(() => document.getElementById('product-slug')?.focus());
+  }
+
+  private slugErrorMessage(): string | null {
+    const slug = this.form.controls.slug;
+    if (slug.hasError('taken')) return SLUG_TAKEN_MESSAGE;
+    if (!slug.touched && !slug.dirty) return null;
+    if (slug.hasError('required')) return 'La URL es obligatoria.';
+    if (slug.hasError('maxlength')) return `La URL admite hasta ${PRODUCT_LIMITS.slug} caracteres.`;
+    if (slug.hasError('pattern')) return 'Solo minúsculas, números y guiones entre palabras (sin espacios ni acentos).';
+    return null;
   }
 
   private setGallery(next: GalleryItem[]): void {

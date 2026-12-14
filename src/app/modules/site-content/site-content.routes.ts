@@ -4,7 +4,8 @@ import { provideSiteContent } from './infrastructure/site-content.providers';
 
 /**
  * Contenido del sitio web (montado en /site), organizado por página del sitio.
- * Home: hero (carrusel), product lines (grilla), Our Origin, certificaciones y How to buy. Requiere el permiso site-content.update.
+ * Home: hero (carrusel), product lines (grilla), Our Origin, certificaciones y How to buy.
+ * Legal: Privacy Policy y Terms of Use. Requiere el permiso site-content.update.
  */
 export const SITE_CONTENT_ROUTES: Routes = [
   {
@@ -74,6 +75,22 @@ export const SITE_CONTENT_ROUTES: Routes = [
           import('./presentation/pages/how-to-buy-section/how-to-buy-section.page').then(
             (m) => m.HowToBuySectionPage,
           ),
+      },
+      { path: 'legal', pathMatch: 'full', redirectTo: 'legal/privacy-policy' },
+      {
+        // data.kind llega a la página como input (withComponentInputBinding).
+        path: 'legal/privacy-policy',
+        title: 'Legal · Privacy Policy · Trébol Admin',
+        data: { kind: 'privacy-policy' },
+        loadComponent: () =>
+          import('./presentation/pages/legal-document/legal-document.page').then((m) => m.LegalDocumentPage),
+      },
+      {
+        path: 'legal/terms-of-use',
+        title: 'Legal · Terms of Use · Trébol Admin',
+        data: { kind: 'terms-of-use' },
+        loadComponent: () =>
+          import('./presentation/pages/legal-document/legal-document.page').then((m) => m.LegalDocumentPage),
       },
     ],
   },

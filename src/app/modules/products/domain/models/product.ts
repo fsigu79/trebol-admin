@@ -70,13 +70,32 @@ export interface ProductVariations {
   boxes: ProductBoxInput[];
 }
 
-/**
- * Lo que aceptan el POST y el PUT: el contenido y, si se incluyen, las variaciones.
- * Una variación omitida conserva su valor actual; una incluida lo reemplaza.
- */
-export type ProductWrite = ProductContent & Partial<ProductVariations>;
+/** Una fila de "Detalles" en la página del producto (p. ej. "Vase Life" → "Up to 15 days"). */
+export interface ProductSpec {
+  label: string;
+  value: string;
+}
 
-export interface Product extends ProductContent {
+/** Lo que muestra la página pública del producto (`/shop-all/<slug>`), además del nombre y las fotos. */
+export interface ProductPageContent {
+  /** Identificador de la URL pública, único entre productos. */
+  slug: string;
+  /** Frase corta bajo el nombre; null = sin subtítulo. */
+  subtitle: string | null;
+  /** Texto plano; los párrafos se separan con una línea en blanco. null = sin descripción. */
+  description: string | null;
+  /** Filas de "Detalles", en orden. */
+  specs: ProductSpec[];
+}
+
+/**
+ * Lo que aceptan el POST y el PUT: el contenido y, si se incluyen, las variaciones y la página.
+ * Un campo omitido conserva su valor actual (al crear: slug a partir del nombre, sin subtítulo,
+ * descripción ni detalles); uno incluido lo reemplaza.
+ */
+export type ProductWrite = ProductContent & Partial<ProductVariations> & Partial<ProductPageContent>;
+
+export interface Product extends ProductContent, ProductPageContent {
   id: string;
   /** Orden en el catálogo y en Best Sellers: 0 = primero. */
   position: number;
@@ -95,14 +114,124 @@ export interface Product extends ProductContent {
 
 /** Igual que el backend. */
 export const MAX_PRODUCT_IMAGES = 8;
-export const PRODUCT_LIMITS = { name: 120 } as const;
+export const PRODUCT_LIMITS = {
+  name: 120,
+  slug: 120,
+  subtitle: 160,
+  description: 2000,
+  specs: 20,
+  specLabel: 60,
+  specValue: 120,
+} as const;
+
+/** Formato del slug (igual que el backend): minúsculas, números y guiones entre palabras. */
+export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** Tramo de la ruta pública para los productos sin categoría. */
+export const NO_CATEGORY_PATH = 'shop-all';
+
+/**
+ * Tramo inicial de la página del producto en el sitio: `/<slug de la categoría>/`, o `/shop-all/` sin
+ * categoría. El slug de la categoría sale de su nombre, con las mismas reglas que el del producto.
+ */
+export function productPagePrefix(categoryName: string | null | undefined): string {
+  return `/${(categoryName && slugify(categoryName)) || NO_CATEGORY_PATH}/`;
+}
+
+/** Ruta de la página del producto en el sitio público. */
+export const productPagePath = (slug: string, categoryName?: string | null): string =>
+  `${productPagePrefix(categoryName)}${slug}`;
+
+/** Código del error "ese slug ya lo usa otro producto" (409 del backend). */
+export const PRODUCT_SLUG_TAKEN = 'PRODUCT_SLUG_TAKEN';
+
+/** Las filas habituales de "Detalles" (en inglés, como el sitio): se ofrecen con el valor vacío. */
+export const USUAL_SPEC_LABELS = ['Type', 'Vase Life', 'Bud Size', 'Bud Diameter', 'Petal Count', 'Role'] as const;
+
+/** Resultado de consultar si un slug está libre. */
+export interface SlugAvailability {
+  /** El slug como lo guardaría el backend (recortado y en minúsculas). */
+  slug: string;
+  valid: boolean;
+  available: boolean;
+}
+
+/**
+ * El slug que el backend genera a partir de un nombre: minúsculas, sin acentos, '&' → 'and',
+ * lo demás que no sea letra o número → '-', sin guiones en los extremos, hasta 120 caracteres.
+ */
+export function slugify(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, PRODUCT_LIMITS.slug)
+    .replace(/-+$/, '');
+}
+
+/** Lo que se escribió a mano, ordenado sin reinterpretarlo: sin espacios en los extremos, en minúsculas y con guiones por espacios. */
+export const tidySlug = (text: string): string => text.trim().toLowerCase().replace(/\s+/g, '-');
+
+export const isValidSlug = (slug: string): boolean => slug.length <= PRODUCT_LIMITS.slug && SLUG_PATTERN.test(slug);
+
+/** La página del producto tal como está guardada (vacía, si es nuevo). */
+export function pageOf(product: Product | null): ProductPageContent {
+  return {
+    slug: product?.slug ?? '',
+    subtitle: product?.subtitle ?? null,
+    description: product?.description ?? null,
+    specs: (product?.specs ?? []).map(({ label, value }) => ({ label, value })),
+  };
+}
+
+/** Valida y limpia la página antes de enviarla. Texto vacío = null. */
+export function normalizeProductPage(page: ProductPageContent): ProductPageContent {
+  const slug = tidySlug(page.slug);
+  if (!slug) throw new DomainError('La URL del producto es obligatoria', 'PRODUCT_SLUG_REQUIRED');
+  if (!isValidSlug(slug)) {
+    throw new DomainError(
+      `La URL solo admite minúsculas, números y guiones entre palabras (hasta ${PRODUCT_LIMITS.slug} caracteres)`,
+      'PRODUCT_SLUG_INVALID',
+    );
+  }
+  const subtitle = page.subtitle?.trim() || null;
+  if (subtitle && subtitle.length > PRODUCT_LIMITS.subtitle) {
+    throw new DomainError(`El subtítulo admite hasta ${PRODUCT_LIMITS.subtitle} caracteres`, 'PRODUCT_SUBTITLE_TOO_LONG');
+  }
+  const description = page.description?.trim() || null;
+  if (description && description.length > PRODUCT_LIMITS.description) {
+    throw new DomainError(
+      `La descripción admite hasta ${PRODUCT_LIMITS.description} caracteres`,
+      'PRODUCT_DESCRIPTION_TOO_LONG',
+    );
+  }
+  if (page.specs.length > PRODUCT_LIMITS.specs) {
+    throw new DomainError(`Se admiten hasta ${PRODUCT_LIMITS.specs} detalles`, 'PRODUCT_TOO_MANY_SPECS');
+  }
+  const specs = page.specs.map(({ label, value }) => ({ label: label.trim(), value: value.trim() }));
+  for (const spec of specs) {
+    if (!spec.label || !spec.value) {
+      throw new DomainError('Cada detalle necesita su nombre y su valor', 'PRODUCT_SPEC_REQUIRED');
+    }
+    if (spec.label.length > PRODUCT_LIMITS.specLabel || spec.value.length > PRODUCT_LIMITS.specValue) {
+      throw new DomainError(
+        `Cada detalle admite hasta ${PRODUCT_LIMITS.specLabel} caracteres en el nombre y ${PRODUCT_LIMITS.specValue} en el valor`,
+        'PRODUCT_SPEC_TOO_LONG',
+      );
+    }
+  }
+  return { slug, subtitle, description, specs };
+}
 
 export const EMPTY_PRODUCT: ProductContent = { name: '', isActive: true, isBestSeller: false, categoryId: null };
 
 /**
  * Solo el contenido editable: el PUT del backend reemplaza estos campos, así que se envían completos.
- * Sin las variaciones a propósito: al omitirlas el backend las conserva (los switches de la lista
- * de productos usan esto y no deben tocarlas).
+ * Sin las variaciones ni la página (slug, subtítulo, descripción, detalles) a propósito: al omitirlas
+ * el backend las conserva (los switches de la lista de productos usan esto y no deben tocarlas).
  */
 export function contentOf(product: ProductContent): ProductContent {
   return {

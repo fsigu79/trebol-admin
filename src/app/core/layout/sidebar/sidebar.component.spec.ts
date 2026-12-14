@@ -1,5 +1,5 @@
 import { importProvidersFrom, signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { TABLER_ICONS } from '@core/config/tabler-icons';
@@ -30,9 +30,27 @@ describe('navSections', () => {
   it('sin el permiso de la sección no se muestra ninguna de sus entradas', () => {
     expect(navSections(MENU, () => false).map((s) => s.caption)).toEqual(['Inicio']);
   });
+
+  it('un submenú queda solo con sus hijos visibles, y desaparece si no le queda ninguno', () => {
+    const menu: NavItem[] = [
+      { navCap: 'Página web' },
+      {
+        displayName: 'Home',
+        children: [
+          { displayName: 'Hero', route: '/site/home/hero' },
+          { displayName: 'Secreto', route: '/x', permission: 'nope' },
+        ],
+      },
+      { displayName: 'Vacío', children: [{ displayName: 'Oculto', route: '/y', permission: 'nope' }] },
+    ];
+    const [web] = navSections(menu, (p) => p !== 'nope');
+    expect(web.items.map((i) => [i.displayName, i.children?.map((c) => c.displayName)])).toEqual([['Home', ['Hero']]]);
+  });
 });
 
 describe('SidebarComponent', () => {
+  let fixture: ComponentFixture<SidebarComponent>;
+
   async function render(url: string) {
     TestBed.configureTestingModule({
       imports: [SidebarComponent],
@@ -44,7 +62,7 @@ describe('SidebarComponent', () => {
         { provide: NavBadges, useValue: { counts: signal({ products: 24 }) } },
       ],
     });
-    const fixture = TestBed.createComponent(SidebarComponent);
+    fixture = TestBed.createComponent(SidebarComponent);
     fixture.detectChanges();
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
@@ -55,6 +73,28 @@ describe('SidebarComponent', () => {
     const current = [...el.querySelectorAll('a[aria-current="page"]')].map((a) => a.textContent!.trim());
     expect(current).toHaveLength(1);
     expect(current[0]).toContain('Productos');
+  });
+
+  it('Página web › Home es un submenú: abierto si contiene la página actual, y se pliega con su botón', async () => {
+    const el = await render('/site/home/hero/123');
+    const home = [...el.querySelectorAll('nav button')].find((b) => b.textContent!.includes('Home')) as HTMLButtonElement;
+    expect(home.getAttribute('aria-expanded')).toBe('true');
+    const group = el.querySelector(`#${home.getAttribute('aria-controls')}`)!;
+    expect([...group.querySelectorAll('a')].map((a) => a.textContent!.trim())).toEqual([
+      'Hero (carrusel)',
+      'Product lines',
+      'Our Origin',
+      'Certificaciones',
+      'How to buy',
+    ]);
+    expect(group.querySelector('a[aria-current="page"]')!.textContent).toContain('Hero');
+    const legal = [...el.querySelectorAll('nav button')].find((b) => b.textContent!.includes('Legal'))!;
+    expect(legal.getAttribute('aria-expanded')).toBe('false');
+
+    home.click();
+    fixture.detectChanges();
+    expect(home.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector(`#${home.getAttribute('aria-controls')}`)).toBeNull();
   });
 
   it('muestra el contador junto a Productos y la marca', async () => {

@@ -5,10 +5,13 @@ import {
   GalleryItem,
   Product,
   ProductContent,
+  ProductPageContent,
+  SlugAvailability,
   ProductVariations,
   assertValidGallery,
   contentOf,
   normalizeProductContent,
+  normalizeProductPage,
   normalizeVariations,
 } from '../../domain/models/product';
 import { ProductRepository } from '../../domain/ports/product.repository';
@@ -37,6 +40,8 @@ export interface SaveProductInput {
   gallery: readonly GalleryItem[];
   /** Colores, longitudes y cajas. Sin ellas, se conservan las guardadas. */
   variations?: ProductVariations;
+  /** Slug, subtítulo, descripción y detalles. Sin ella, se conservan los guardados (o se generan, si es nuevo). */
+  page?: ProductPageContent;
 }
 
 export interface SaveProductResult {
@@ -52,17 +57,18 @@ export interface SaveProductResult {
 export class SaveProductUseCase {
   constructor(private readonly repository: ProductRepository) {}
 
-  async execute({ original, content, gallery, variations }: SaveProductInput): Promise<SaveProductResult> {
+  async execute({ original, content, gallery, variations, page }: SaveProductInput): Promise<SaveProductResult> {
     const normalized = normalizeProductContent(content);
     const variationsToSave = variations ? normalizeVariations(variations) : {};
+    const pageToSave = page ? normalizeProductPage(page) : {};
     assertValidGallery(gallery, normalized.isActive);
     for (const item of gallery) if (item.kind === 'new') assertValidImage(item.file);
 
-    // 1) Datos y variaciones. Si ya estaba activo y sigue activo, se mantiene; activarlo queda para el final.
+    // 1) Datos, variaciones y página. Si ya estaba activo y sigue activo, se mantiene; activarlo queda para el final.
     const keepActive = !!original?.isActive && normalized.isActive;
     let product = original
-      ? await this.repository.update(original.id, { ...normalized, ...variationsToSave, isActive: keepActive })
-      : await this.repository.create({ ...normalized, ...variationsToSave, isActive: false });
+      ? await this.repository.update(original.id, { ...normalized, ...variationsToSave, ...pageToSave, isActive: keepActive })
+      : await this.repository.create({ ...normalized, ...variationsToSave, ...pageToSave, isActive: false });
 
     try {
       // 2) Sube las fotos nuevas primero: así nunca se queda sin fotos mientras está activo.
@@ -90,7 +96,7 @@ export class SaveProductUseCase {
         product = await this.repository.reorderImages(product.id, wanted);
       }
 
-      // 5) Activar, ya con fotos (sin variaciones: ya se guardaron y omitirlas las conserva).
+      // 5) Activar, ya con fotos (sin variaciones ni página: ya se guardaron y omitirlas las conserva).
       if (normalized.isActive && !product.isActive) {
         product = await this.repository.update(product.id, normalized);
       }
@@ -111,7 +117,7 @@ export class SetProductActiveUseCase {
       throw new DomainError('Agrega al menos una foto antes de activar el producto', 'PRODUCT_ACTIVE_WITHOUT_IMAGES');
     }
     // El PUT reemplaza el contenido: se envía el resto tal cual (categoría, best seller).
-    // Las variaciones no van: omitidas, el backend las conserva.
+    // Las variaciones y la página (slug, textos, detalles) no van: omitidas, el backend las conserva.
     return this.repository.update(product.id, { ...contentOf(product), isActive });
   }
 }
@@ -122,6 +128,15 @@ export class SetProductBestSellerUseCase {
 
   execute(product: Product, isBestSeller: boolean): Promise<Product> {
     return this.repository.update(product.id, { ...contentOf(product), isBestSeller });
+  }
+}
+
+/** ¿La URL (slug) está libre? Para avisar en el editor antes de guardar. */
+export class CheckProductSlugUseCase {
+  constructor(private readonly repository: ProductRepository) {}
+
+  execute(slug: string, excludeId?: string): Promise<SlugAvailability> {
+    return this.repository.slugAvailability(slug, excludeId);
   }
 }
 
