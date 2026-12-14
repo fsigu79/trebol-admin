@@ -10,19 +10,6 @@ export interface AuthUser {
   permissions: string[];
 }
 
-export interface AuthTokens {
-  accessToken: string;
-  /** Un solo uso: el backend lo cambia por un par nuevo en cada refresh. */
-  refreshToken: string;
-  /** Vencimiento del access token (epoch ms). */
-  expiresAt: number;
-}
-
-export interface AuthSession {
-  tokens: AuthTokens;
-  user: AuthUser;
-}
-
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export interface Credentials {
@@ -40,11 +27,6 @@ export function createCredentials(input: Credentials): Credentials {
     throw new DomainError('La contraseña es obligatoria', 'AUTH_PASSWORD_REQUIRED');
   }
   return { email, password: input.password };
-}
-
-/** `expiresIn` del backend viene en segundos. */
-export function expiresAtFrom(expiresInSeconds: number, now = Date.now()): number {
-  return now + expiresInSeconds * 1000;
 }
 
 export function hasPermission(user: AuthUser, permission: string): boolean {

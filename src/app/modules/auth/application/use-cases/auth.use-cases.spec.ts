@@ -1,12 +1,13 @@
+import { signal } from '@angular/core';
 import { DomainError } from '@shared/domain/domain-error';
-import { AuthSession, AuthTokens, Credentials } from '../../domain/models/auth-session';
+import { AuthUser, Credentials } from '../../domain/models/auth-session';
 import { AuthGateway } from '../../domain/ports/auth.gateway';
 import { SessionStore } from '../../domain/ports/session.store';
 import { LoginUseCase } from './login.use-case';
 import { LogoutUseCase } from './logout.use-case';
-import { RefreshSessionUseCase } from './refresh-session.use-case';
+import { RestoreSessionUseCase } from './restore-session.use-case';
 
-const user = {
+const user: AuthUser = {
   id: 'u1',
   email: 'admin@trebol.local',
   firstName: 'Ana',
@@ -15,59 +16,49 @@ const user = {
   roles: ['SUPER_ADMIN'],
   permissions: ['site-content.update'],
 };
-const tokens = (n: number): AuthTokens => ({
-  accessToken: `access-${n}`,
-  refreshToken: `refresh-${n}`,
-  expiresAt: 0,
-});
 
 class MemoryStore extends SessionStore {
-  session: AuthSession | null = null;
+  private readonly state = signal<AuthUser | null>(null);
+  readonly user = this.state.asReadonly();
   override load() {
-    return this.session;
+    return this.state();
   }
-  override save(s: AuthSession) {
-    this.session = s;
-  }
-  override saveTokens(t: AuthTokens) {
-    if (this.session) this.session = { ...this.session, tokens: t };
+  override save(u: AuthUser) {
+    this.state.set(u);
   }
   override clear() {
-    this.session = null;
+    this.state.set(null);
   }
 }
 
 class FakeGateway extends AuthGateway {
   logins: Credentials[] = [];
-  refreshCalls: string[] = [];
-  loggedOut: string[] = [];
-  failRefresh = false;
+  logouts = 0;
+  current: AuthUser | null = user;
+  failMe = false;
   failLogout = false;
-  private issued = 1;
 
   override async login(c: Credentials) {
     this.logins.push(c);
-    return { tokens: tokens(1), user };
+    return user;
   }
-  override async refresh(refreshToken: string) {
-    this.refreshCalls.push(refreshToken);
-    await new Promise((r) => setTimeout(r, 5)); // simula la red
-    if (this.failRefresh) throw new Error('401');
-    return tokens(++this.issued);
+  override async me() {
+    if (this.failMe) throw new Error('offline');
+    return this.current;
   }
-  override async logout(refreshToken: string) {
+  override async logout() {
     if (this.failLogout) throw new Error('offline');
-    this.loggedOut.push(refreshToken);
+    this.logouts++;
   }
 }
 
 describe('LoginUseCase', () => {
-  it('normaliza el correo y guarda la sesión', async () => {
+  it('normaliza el correo y guarda el usuario', async () => {
     const gateway = new FakeGateway();
     const store = new MemoryStore();
     await new LoginUseCase(gateway, store).execute({ email: ' Admin@Trebol.Local ', password: 'x' });
     expect(gateway.logins[0].email).toBe('admin@trebol.local');
-    expect(store.session?.user.id).toBe('u1');
+    expect(store.user()?.id).toBe('u1');
   });
 
   it('no llama al backend con datos inválidos', async () => {
@@ -79,63 +70,42 @@ describe('LoginUseCase', () => {
   });
 });
 
-describe('RefreshSessionUseCase', () => {
-  it('varias llamadas simultáneas usan el refresh token una sola vez', async () => {
-    const gateway = new FakeGateway();
+describe('RestoreSessionUseCase', () => {
+  it('con cookie válida carga el usuario', async () => {
     const store = new MemoryStore();
-    store.session = { tokens: tokens(1), user };
-    const refresh = new RefreshSessionUseCase(gateway, store);
-
-    const results = await Promise.all([refresh.execute(), refresh.execute(), refresh.execute()]);
-
-    expect(gateway.refreshCalls).toEqual(['refresh-1']);
-    expect(results).toEqual(['access-2', 'access-2', 'access-2']);
-    expect(store.session?.tokens.refreshToken).toBe('refresh-2');
-    expect(store.session?.user).toEqual(user);
+    expect(await new RestoreSessionUseCase(new FakeGateway(), store).execute()).toEqual(user);
+    expect(store.user()).toEqual(user);
   });
 
-  it('una renovación posterior usa el token nuevo', async () => {
+  it('sin sesión, o sin red, arranca sin usuario', async () => {
     const gateway = new FakeGateway();
+    gateway.current = null;
     const store = new MemoryStore();
-    store.session = { tokens: tokens(1), user };
-    const refresh = new RefreshSessionUseCase(gateway, store);
-    await refresh.execute();
-    await refresh.execute();
-    expect(gateway.refreshCalls).toEqual(['refresh-1', 'refresh-2']);
-  });
+    store.save(user);
+    expect(await new RestoreSessionUseCase(gateway, store).execute()).toBeNull();
+    expect(store.user()).toBeNull();
 
-  it('si el refresh falla, borra la sesión y devuelve null', async () => {
-    const gateway = new FakeGateway();
-    gateway.failRefresh = true;
-    const store = new MemoryStore();
-    store.session = { tokens: tokens(1), user };
-    expect(await new RefreshSessionUseCase(gateway, store).execute()).toBeNull();
-    expect(store.session).toBeNull();
-  });
-
-  it('sin sesión no llama al backend', async () => {
-    const gateway = new FakeGateway();
-    expect(await new RefreshSessionUseCase(gateway, new MemoryStore()).execute()).toBeNull();
-    expect(gateway.refreshCalls).toHaveLength(0);
+    gateway.failMe = true;
+    expect(await new RestoreSessionUseCase(gateway, store).execute()).toBeNull();
   });
 });
 
 describe('LogoutUseCase', () => {
-  it('revoca el refresh token y borra la sesión', async () => {
+  it('cierra la sesión en el backend y borra el usuario', async () => {
     const gateway = new FakeGateway();
     const store = new MemoryStore();
-    store.session = { tokens: tokens(1), user };
+    store.save(user);
     await new LogoutUseCase(gateway, store).execute();
-    expect(gateway.loggedOut).toEqual(['refresh-1']);
-    expect(store.session).toBeNull();
+    expect(gateway.logouts).toBe(1);
+    expect(store.user()).toBeNull();
   });
 
-  it('borra la sesión local aunque el backend no responda', async () => {
+  it('borra el usuario aunque el backend no responda', async () => {
     const gateway = new FakeGateway();
     gateway.failLogout = true;
     const store = new MemoryStore();
-    store.session = { tokens: tokens(1), user };
+    store.save(user);
     await new LogoutUseCase(gateway, store).execute();
-    expect(store.session).toBeNull();
+    expect(store.user()).toBeNull();
   });
 });

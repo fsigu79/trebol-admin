@@ -9,10 +9,7 @@ export class LogoutUseCase {
   ) {}
 
   async execute(): Promise<void> {
-    const session = this.store.load();
     this.store.clear();
-    if (session) {
-      await this.gateway.logout(session.tokens.refreshToken).catch(() => undefined);
-    }
+    await this.gateway.logout().catch(() => undefined);
   }
 }

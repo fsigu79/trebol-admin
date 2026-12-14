@@ -62,5 +62,10 @@ export const menuItems: NavItem[] = [
     ],
   },
 
+  // Configuración: quién entra al panel y qué puede hacer.
+  { navCap: 'Configuración' },
+  { displayName: 'Usuarios', icon: 'users', route: '/settings/users', permission: 'users.read' },
+  { displayName: 'Roles y permisos', icon: 'shield-check', route: '/settings/roles', permission: 'roles.read' },
+
   ...(environment.production ? [] : UI_REFERENCE),
 ];

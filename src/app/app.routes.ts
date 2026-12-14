@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { BlankComponent } from '@core/layout/blank/blank.component';
 import { FullComponent } from '@core/layout/full/full.component';
 import { authGuard } from '@core/session/session.guards';
+import { environment } from '@env/environment';
 
 /**
  * Rutas raíz. Cada módulo expone su propio `<modulo>.routes.ts` y se carga de forma diferida.
@@ -45,7 +46,13 @@ export const routes: Routes = [
           import('@modules/quote-requests/quote-requests.routes').then((m) => m.QUOTE_REQUESTS_ROUTES),
       },
       {
+        path: 'settings',
+        loadChildren: () => import('@modules/settings/settings.routes').then((m) => m.SETTINGS_ROUTES),
+      },
+      {
+        // Catálogo de componentes del template: solo en desarrollo.
         path: 'showcase',
+        canMatch: [() => !environment.production],
         loadChildren: () =>
           import('@modules/showcase/showcase.routes').then((m) => m.SHOWCASE_ROUTES),
       },

@@ -21,4 +21,6 @@ export abstract class CurrentSession {
   abstract hasPermission(permission: string): boolean;
   /** Cierra la sesión en el backend y vuelve al login. */
   abstract logout(): Promise<void>;
+  /** Vuelve a leer el usuario (roles y permisos) del backend, p. ej. tras editar el propio rol. */
+  abstract refresh(): Promise<void>;
 }

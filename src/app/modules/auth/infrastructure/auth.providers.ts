@@ -1,15 +1,18 @@
-import { EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
+import {
+  EnvironmentProviders,
+  inject,
+  makeEnvironmentProviders,
+  provideAppInitializer,
+} from '@angular/core';
 import { CurrentSession } from '@core/session/current-session';
 import { LoginUseCase } from '../application/use-cases/login.use-case';
 import { LogoutUseCase } from '../application/use-cases/logout.use-case';
-import { RefreshSessionUseCase } from '../application/use-cases/refresh-session.use-case';
+import { RestoreSessionUseCase } from '../application/use-cases/restore-session.use-case';
 import { AuthGateway } from '../domain/ports/auth.gateway';
 import { SessionStore } from '../domain/ports/session.store';
 import { HttpAuthGateway } from './adapters/http-auth.gateway';
-import { LocalStorageSessionStore } from './adapters/local-storage-session.store';
-import { environment } from '@env/environment';
+import { MemorySessionStore } from './adapters/memory-session.store';
 import { AuthSessionFacade } from './auth-session.facade';
-import { DevBypassSession } from './dev-bypass-session';
 
 /**
  * Composition root de auth. Se registra en app.config (no en una ruta) porque la sesión,
@@ -17,8 +20,8 @@ import { DevBypassSession } from './dev-bypass-session';
  */
 export function provideAuth(): EnvironmentProviders {
   return makeEnvironmentProviders([
-    LocalStorageSessionStore,
-    { provide: SessionStore, useExisting: LocalStorageSessionStore },
+    MemorySessionStore,
+    { provide: SessionStore, useExisting: MemorySessionStore },
     { provide: AuthGateway, useClass: HttpAuthGateway },
     {
       provide: LoginUseCase,
@@ -31,12 +34,12 @@ export function provideAuth(): EnvironmentProviders {
       deps: [AuthGateway, SessionStore],
     },
     {
-      // Una sola instancia: comparte la renovación en curso entre peticiones simultáneas.
-      provide: RefreshSessionUseCase,
-      useFactory: (g: AuthGateway, s: SessionStore) => new RefreshSessionUseCase(g, s),
+      provide: RestoreSessionUseCase,
+      useFactory: (g: AuthGateway, s: SessionStore) => new RestoreSessionUseCase(g, s),
       deps: [AuthGateway, SessionStore],
     },
-    // devAuthBypass solo existe en environment.development.ts: el build de producción usa la sesión real.
-    { provide: CurrentSession, useClass: environment.devAuthBypass ? DevBypassSession : AuthSessionFacade },
+    { provide: CurrentSession, useClass: AuthSessionFacade },
+    // Antes de la primera navegación: así los guards ya saben si hay sesión.
+    provideAppInitializer(() => inject(RestoreSessionUseCase).execute()),
   ]);
 }

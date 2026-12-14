@@ -1,0 +1,111 @@
+<div class="flex flex-col gap-4">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="min-w-0">
+      <a routerLink="/settings/roles" class="inline-flex items-center gap-1 text-sm text-ink-muted no-underline hover:text-ink">
+        <i-tabler name="arrow-left" class="icon-16"></i-tabler> Roles y permisos
+      </a>
+      <h1 class="mt-1 text-xl font-bold text-ink sm:text-2xl">
+        {{ isNew() ? 'Nuevo rol' : (role()?.name ?? 'Rol') }}
+      </h1>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      @if (canDelete()) {
+        <button type="button" id="role-delete" class="ui-btn ui-btn-ghost text-danger" [disabled]="saving()" (click)="remove()">
+          <i-tabler name="trash" class="icon-16"></i-tabler> Eliminar
+        </button>
+      }
+      @if (canEditData() || canEditPermissions()) {
+        <button type="button" id="role-save" class="ui-btn ui-btn-primary" [disabled]="saving()" (click)="save()">
+          {{ saving() ? 'Guardando…' : isNew() ? 'Crear rol' : 'Guardar cambios' }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (error(); as message) {
+    <p class="m-0 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
+  }
+
+  @if (loadError(); as message) {
+    <ui-card>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span class="text-sm text-danger" role="alert">{{ message }}</span>
+        <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Reintentar</button>
+      </div>
+    </ui-card>
+  } @else if (groups(); as permissionGroups) {
+    @if (isSuperAdminRole()) {
+      <p class="m-0 flex items-start gap-2 rounded-lg bg-surface-muted px-4 py-3 text-sm text-ink-muted" role="note">
+        <i-tabler name="shield-lock" class="icon-18 shrink-0"></i-tabler>
+        SUPER_ADMIN tiene todos los permisos, también los que se agreguen en el futuro. No se edita y solo otro SUPER_ADMIN puede asignarlo.
+      </p>
+    } @else if (outOfReach()) {
+      <p class="m-0 flex items-start gap-2 rounded-lg bg-surface-muted px-4 py-3 text-sm text-ink-muted" role="note">
+        <i-tabler name="lock" class="icon-18 shrink-0"></i-tabler>
+        Este rol otorga permisos que tú no tienes: puedes verlo, pero no cambiarlo ni asignarlo.
+      </p>
+    }
+
+    <ui-card title="Datos del rol">
+      <form [formGroup]="form" (ngSubmit)="save()" class="grid gap-4 sm:grid-cols-2" novalidate>
+        <ui-field label="Nombre" for="role-name" [required]="true">
+          <input id="role-name" class="ui-input" formControlName="name" [maxlength]="limits.name" autocomplete="off"
+            placeholder="Ej.: Jefe de ventas" />
+        </ui-field>
+        <ui-field label="Código" for="role-code" [required]="true">
+          <input id="role-code" class="ui-input font-mono" formControlName="code" [maxlength]="limits.code" autocomplete="off"
+            placeholder="JEFE_VENTAS" (blur)="onCodeBlur()" aria-describedby="role-code-hint" />
+          <span uiFieldHint id="role-code-hint">
+            {{ isNew() ? 'Mayúsculas, números y _. No se puede cambiar después.' : 'No se puede cambiar.' }}
+          </span>
+        </ui-field>
+        <ui-field class="sm:col-span-2" label="Descripción" for="role-description">
+          <textarea id="role-description" class="ui-input" rows="2" formControlName="description"
+            [maxlength]="limits.description" placeholder="Para qué sirve este rol"></textarea>
+        </ui-field>
+        @if (role(); as current) {
+          <p class="m-0 text-xs text-ink-muted sm:col-span-2">
+            @switch (current.userCount) {
+              @case (0) { Ningún usuario tiene este rol. }
+              @case (1) { 1 usuario tiene este rol. }
+              @default { {{ current.userCount }} usuarios tienen este rol. }
+            }
+          </p>
+        }
+      </form>
+    </ui-card>
+
+    <section class="overflow-hidden rounded-xl border border-line bg-surface shadow-sm" aria-labelledby="permissions-title">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+        <h2 id="permissions-title" class="text-sm font-semibold text-ink">Permisos</h2>
+        <span class="font-mono text-xs text-ink-muted">{{ selectedCount() }} seleccionados</span>
+      </div>
+      <div class="grid gap-px bg-line sm:grid-cols-2 xl:grid-cols-3">
+        @for (group of permissionGroups; track group.module) {
+          @let state = groupState(group);
+          <fieldset class="m-0 min-w-0 border-0 bg-surface p-4" [id]="'permissions-' + group.module">
+            <legend class="sr-only">{{ group.label }}</legend>
+            <mat-checkbox class="font-semibold" [checked]="state === 'all'" [indeterminate]="state === 'some'"
+              [disabled]="!canToggleGroup(group)" (change)="toggleGroup(group, $event.checked)">
+              {{ group.label }}
+            </mat-checkbox>
+            <ul class="m-0 mt-1 list-none p-0 pl-6">
+              @for (permission of group.permissions; track permission.code) {
+                <li>
+                  <mat-checkbox [id]="'permission-' + permission.code" [checked]="isChecked(permission.code)"
+                    [disabled]="!canToggle(permission.code)" (change)="toggle(permission.code, $event.checked)"
+                    [matTooltip]="canEditPermissions() && !canToggle(permission.code) ? 'No tienes este permiso: no puedes otorgarlo ni quitarlo' : ''">
+                    <span class="text-sm">{{ permission.description }}</span>
+                    <span class="ml-1 font-mono text-xs text-ink-muted">{{ permission.code }}</span>
+                  </mat-checkbox>
+                </li>
+              }
+            </ul>
+          </fieldset>
+        }
+      </div>
+    </section>
+  } @else {
+    <mat-progress-bar mode="indeterminate" aria-label="Cargando"></mat-progress-bar>
+  }
+</div>

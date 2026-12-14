@@ -6,6 +6,4 @@ export const environment = {
   siteUrl: '',
   /** true = usa adaptadores en memoria (sin backend). */
   useMocks: false,
-  /** Nunca true en producción: el login es obligatorio. */
-  devAuthBypass: false,
 };

@@ -1,10 +1,11 @@
-import { AuthSession, AuthTokens } from '../models/auth-session';
+import { AuthUser } from '../models/auth-session';
 
-/** Puerto: dónde vive la sesión entre recargas de página. */
+/**
+ * Puerto: el usuario de la sesión, solo en memoria. Al recargar la página se vuelve a pedir
+ * al backend (GET /auth/me), que es quien sabe si la cookie sigue valiendo.
+ */
 export abstract class SessionStore {
-  abstract load(): AuthSession | null;
-  abstract save(session: AuthSession): void;
-  /** Reemplaza solo los tokens (tras un refresh). */
-  abstract saveTokens(tokens: AuthTokens): void;
+  abstract load(): AuthUser | null;
+  abstract save(user: AuthUser): void;
   abstract clear(): void;
 }

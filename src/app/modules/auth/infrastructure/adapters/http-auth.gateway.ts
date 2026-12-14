@@ -4,64 +4,48 @@ import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '@core/config/api.config';
 import { DomainError } from '@shared/domain/domain-error';
 import { toDomainError } from '@shared/infrastructure/http-error';
-import {
-  AuthSession,
-  AuthTokens,
-  AuthUser,
-  Credentials,
-  expiresAtFrom,
-} from '../../domain/models/auth-session';
+import { AuthUser, Credentials } from '../../domain/models/auth-session';
 import { AuthGateway } from '../../domain/ports/auth.gateway';
 
-/** Respuesta de POST /auth/refresh. */
-interface TokenPairDto {
-  accessToken: string;
-  /** Segundos. */
-  expiresIn: number;
-  refreshToken: string;
-}
-
-/** Respuesta de POST /auth/login. */
-interface LoginDto extends TokenPairDto {
-  user: AuthUser;
-}
-
-/** Adaptador HTTP del backend: POST {apiUrl}/auth/login | refresh | logout. */
+/**
+ * Adaptador HTTP del backend: {apiUrl}/auth/login | me | logout. La cookie de sesión la envía
+ * el navegador (el interceptor activa `withCredentials` para la API).
+ */
 @Injectable()
 export class HttpAuthGateway extends AuthGateway {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = inject(API_BASE_URL);
 
-  override async login(credentials: Credentials): Promise<AuthSession> {
+  override async login(credentials: Credentials): Promise<AuthUser> {
     try {
       const dto = await firstValueFrom(
-        this.http.post<LoginDto>(`${this.baseUrl}/auth/login`, credentials),
+        this.http.post<{ user: AuthUser }>(`${this.baseUrl}/auth/login`, credentials),
       );
-      return { tokens: toTokens(dto), user: dto.user };
+      return dto.user;
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 401) {
         throw new DomainError('Correo o contraseña incorrectos', 'AUTH_INVALID_CREDENTIALS');
+      }
+      if (error instanceof HttpErrorResponse && error.status === 429) {
+        throw new DomainError(
+          'Demasiados intentos. Espera unos minutos antes de volver a intentarlo.',
+          'AUTH_TOO_MANY_ATTEMPTS',
+        );
       }
       throw toDomainError(error, 'No se pudo iniciar sesión.');
     }
   }
 
-  override async refresh(refreshToken: string): Promise<AuthTokens> {
-    const dto = await firstValueFrom(
-      this.http.post<TokenPairDto>(`${this.baseUrl}/auth/refresh`, { refreshToken }),
-    );
-    return toTokens(dto);
+  override async me(): Promise<AuthUser | null> {
+    try {
+      return await firstValueFrom(this.http.get<AuthUser>(`${this.baseUrl}/auth/me`));
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 401) return null;
+      throw error;
+    }
   }
 
-  override async logout(refreshToken: string): Promise<void> {
-    await firstValueFrom(this.http.post<void>(`${this.baseUrl}/auth/logout`, { refreshToken }));
+  override async logout(): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${this.baseUrl}/auth/logout`, null));
   }
-}
-
-function toTokens(dto: TokenPairDto): AuthTokens {
-  return {
-    accessToken: dto.accessToken,
-    refreshToken: dto.refreshToken,
-    expiresAt: expiresAtFrom(dto.expiresIn),
-  };
 }

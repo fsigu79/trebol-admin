@@ -1,0 +1,83 @@
+<div class="flex flex-col gap-4">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="min-w-0">
+      <h1 class="text-xl font-bold text-ink sm:text-2xl">Roles y permisos</h1>
+      <p class="m-0 mt-1 text-sm text-ink-muted">
+        Un rol agrupa permisos; cada usuario tiene uno o varios roles. Los cambios rigen en la siguiente acción de cada usuario.
+      </p>
+    </div>
+    @if (canCreate()) {
+      <a id="new-role" class="ui-btn ui-btn-primary" routerLink="/settings/roles/new">
+        <i-tabler name="plus" class="icon-16"></i-tabler> Nuevo rol
+      </a>
+    }
+  </div>
+
+  @if (loadError(); as message) {
+    <ui-card>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span class="text-sm text-danger" role="alert">{{ message }}</span>
+        <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Reintentar</button>
+      </div>
+    </ui-card>
+  } @else if (roles(); as list) {
+    <section class="overflow-hidden rounded-xl border border-line bg-surface shadow-sm" aria-labelledby="roles-title">
+      <div class="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+        <h2 id="roles-title" class="text-sm font-semibold text-ink">Roles</h2>
+        <span class="font-mono text-xs text-ink-muted">{{ list.length }} roles</span>
+      </div>
+      <div class="relative overflow-x-auto">
+        <table class="w-full min-w-[620px] border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-line bg-surface-muted text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">
+              <th scope="col" class="px-4 py-2.5">Rol</th>
+              <th scope="col" class="px-4 py-2.5">Permisos</th>
+              <th scope="col" class="px-4 py-2.5">Usuarios</th>
+              <th scope="col" class="px-4 py-2.5 text-right"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (role of list; track role.id) {
+              <tr [id]="'role-' + role.code" class="border-b border-line last:border-b-0 hover:bg-surface-muted/60">
+                <td class="px-4 py-2.5">
+                  <a class="flex flex-col no-underline" [routerLink]="['/settings/roles', role.id]">
+                    <span class="flex items-center gap-2 font-semibold text-ink">
+                      <i-tabler [name]="role.code === superAdmin ? 'shield-lock' : 'shield-check'" class="icon-16 text-ink-muted"></i-tabler>
+                      {{ role.name }}
+                      @if (role.isSystem) { <ui-pill tone="neutral">Sistema</ui-pill> }
+                    </span>
+                    <span class="font-mono text-xs text-ink-muted">{{ role.code }}</span>
+                  </a>
+                </td>
+                <td class="px-4 py-2.5">
+                  @if (role.code === superAdmin) {
+                    <ui-pill tone="brand">Acceso total</ui-pill>
+                  } @else if (role.permissions.length === 0) {
+                    <span class="text-xs text-ink-muted">Ninguno</span>
+                  } @else {
+                    <ui-pill tone="brand">{{ role.permissions.length }} permisos</ui-pill>
+                  }
+                </td>
+                <td class="px-4 py-2.5">
+                  @switch (role.userCount) {
+                    @case (0) { <span class="text-xs text-ink-muted">Nadie</span> }
+                    @case (1) { 1 usuario }
+                    @default { {{ role.userCount }} usuarios }
+                  }
+                </td>
+                <td class="px-4 py-2.5 text-right">
+                  <a class="ui-icon-btn size-8" [routerLink]="['/settings/roles', role.id]" matTooltip="Ver y editar"
+                    [attr.aria-label]="'Ver y editar ' + role.name">
+                    <i-tabler name="pencil" class="icon-16"></i-tabler>
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  } @else {
+    <mat-progress-bar mode="indeterminate" aria-label="Cargando"></mat-progress-bar>
+  }
+</div>

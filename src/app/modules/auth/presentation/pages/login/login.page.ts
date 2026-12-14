@@ -4,12 +4,13 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { safeReturnUrl } from '@core/session/session.guards';
 import { DomainError } from '@shared/domain/domain-error';
 import { MaterialModule } from '@shared/ui/material.module';
+import { TablerIconsModule } from 'angular-tabler-icons';
 import { LoginUseCase } from '../../../application/use-cases/login.use-case';
 
 /** Inicia sesión contra POST /api/auth/login. */
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, MaterialModule],
+  imports: [ReactiveFormsModule, MaterialModule, TablerIconsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.page.html',
 })
@@ -20,6 +21,7 @@ export class LoginPage {
 
   protected readonly sending = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly showPassword = signal(false);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: ['', [Validators.required, Validators.email]],

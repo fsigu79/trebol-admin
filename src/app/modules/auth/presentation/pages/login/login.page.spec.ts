@@ -1,3 +1,6 @@
+import { importProvidersFrom } from '@angular/core';
+import { TablerIconsModule } from 'angular-tabler-icons';
+import { TABLER_ICONS } from '@core/config/tabler-icons';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { DomainError } from '@shared/domain/domain-error';
@@ -11,6 +14,7 @@ describe('LoginPage', () => {
       imports: [LoginPage],
       providers: [
         provideRouter([]),
+        importProvidersFrom(TablerIconsModule.pick(TABLER_ICONS)),
         { provide: LoginUseCase, useValue: { execute } },
         {
           provide: ActivatedRoute,
@@ -32,7 +36,7 @@ describe('LoginPage', () => {
       await fixture.whenStable();
       fixture.detectChanges();
     };
-    return { el, execute, navigate, type, submit };
+    return { el, fixture, execute, navigate, type, submit };
   }
 
   it('no llama al backend y muestra errores si el formulario está vacío', async () => {
@@ -77,5 +81,16 @@ describe('LoginPage', () => {
     await submit();
     expect(el.textContent).toContain('Correo o contraseña incorrectos');
     expect(navigate).not.toHaveBeenCalled();
+  });
+  it('muestra y oculta la contraseña sin enviar el formulario', async () => {
+    const { el, fixture, execute } = setup();
+    const input = el.querySelector<HTMLInputElement>('input[formcontrolname="password"]')!;
+    const toggle = el.querySelector<HTMLButtonElement>('button[aria-label="Mostrar contraseña"]')!;
+    expect(input.type).toBe('password');
+    toggle.click();
+    fixture.detectChanges();
+    expect(input.type).toBe('text');
+    expect(toggle.getAttribute('aria-label')).toBe('Ocultar contraseña');
+    expect(execute).not.toHaveBeenCalled();
   });
 });

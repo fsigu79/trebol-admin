@@ -1,0 +1,134 @@
+<div class="flex flex-col gap-4">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="min-w-0">
+      <h1 class="text-xl font-bold text-ink sm:text-2xl">Usuarios</h1>
+      <p class="m-0 mt-1 text-sm text-ink-muted">
+        Quién entra al panel y con qué roles. Desactivar a alguien o cambiar su contraseña cierra sus sesiones al instante.
+      </p>
+    </div>
+    @if (canCreate()) {
+      <button type="button" id="new-user" class="ui-btn ui-btn-primary" (click)="create()">
+        <i-tabler name="user-plus" class="icon-16"></i-tabler> Nuevo usuario
+      </button>
+    }
+  </div>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <label class="relative min-w-[240px] flex-1">
+      <span class="sr-only">Buscar usuarios</span>
+      <i-tabler name="search" class="icon-16 pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-muted"></i-tabler>
+      <input id="users-search" class="ui-input pl-9" type="search" placeholder="Buscar por nombre o correo"
+        [value]="searchText()" (input)="searchText.set($any($event.target).value)" />
+    </label>
+    <label class="flex items-center gap-2 text-sm text-ink-muted">
+      Estado
+      <select id="users-status" class="ui-input w-auto" [value]="status()" (change)="setStatus($any($event.target).value)">
+        <option value="all">Todos</option>
+        <option value="active">Activos</option>
+        <option value="inactive">Desactivados</option>
+      </select>
+    </label>
+  </div>
+
+  @if (errorMessage(); as message) {
+    <p class="m-0 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
+  }
+
+  @if (loadError(); as message) {
+    <ui-card>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span class="text-sm text-danger" role="alert">{{ message }}</span>
+        <button type="button" class="ui-btn ui-btn-outline" (click)="reload()">Reintentar</button>
+      </div>
+    </ui-card>
+  } @else if (page(); as result) {
+    <section class="overflow-hidden rounded-xl border border-line bg-surface shadow-sm" aria-labelledby="users-title">
+      <div class="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+        <h2 id="users-title" class="text-sm font-semibold text-ink">Lista de usuarios</h2>
+        <span class="font-mono text-xs text-ink-muted">{{ result.total }} usuarios</span>
+      </div>
+      @if (result.items.length === 0) {
+        <p class="m-0 px-4 py-10 text-center text-sm text-ink-muted">No hay usuarios con ese filtro.</p>
+      } @else {
+        <div class="relative overflow-x-auto">
+          <table class="w-full min-w-[760px] border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-line bg-surface-muted text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                <th scope="col" class="px-4 py-2.5">Usuario</th>
+                <th scope="col" class="px-4 py-2.5">Roles</th>
+                <th scope="col" class="px-4 py-2.5">Último acceso</th>
+                <th scope="col" class="px-4 py-2.5">Estado</th>
+                <th scope="col" class="px-4 py-2.5 text-right"><span class="sr-only">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (user of result.items; track user.id) {
+                @let manageable = canManage(user);
+                @let self = isSelf(user);
+                <tr [id]="'user-' + user.id" class="border-b border-line last:border-b-0 hover:bg-surface-muted/60">
+                  <td class="px-4 py-2.5">
+                    <span class="flex flex-col">
+                      <span class="font-semibold" [class]="user.isActive ? 'text-ink' : 'text-ink-muted'">
+                        {{ fullName(user) }}
+                        @if (self) { <ui-pill tone="brand">Tú</ui-pill> }
+                      </span>
+                      <span class="text-xs text-ink-muted">{{ user.email }}</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span class="flex flex-wrap gap-1">
+                      @for (role of user.roles; track role.id) {
+                        <ui-pill [tone]="role.code === 'SUPER_ADMIN' ? 'brand' : 'neutral'">{{ role.name }}</ui-pill>
+                      } @empty {
+                        <span class="text-xs text-ink-muted">Sin roles</span>
+                      }
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-xs text-ink-muted">
+                    {{ user.lastLoginAt ? (user.lastLoginAt | date: 'd MMM y, HH:mm') : 'Nunca' }}
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <mat-slide-toggle [checked]="user.isActive" [disabled]="!canUpdate() || !manageable || self || busy() !== null"
+                      (change)="toggleActive(user, $event.checked)" [attr.aria-label]="fullName(user) + ' activo'"
+                      [matTooltip]="self ? 'No puedes desactivarte a ti mismo' : !manageable ? 'Tiene permisos que tú no tienes' : ''">
+                      <span class="text-xs font-semibold" [class]="user.isActive ? 'text-positive' : 'text-ink-muted'">
+                        {{ user.isActive ? 'Activo' : 'Desactivado' }}
+                      </span>
+                    </mat-slide-toggle>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <div class="flex items-center justify-end gap-0.5">
+                      @if (canUpdate()) {
+                        <button type="button" class="ui-icon-btn size-8" (click)="edit(user)" [disabled]="!manageable || busy() !== null"
+                          [matTooltip]="manageable ? 'Editar' : 'Tiene permisos que tú no tienes'" [attr.aria-label]="'Editar ' + user.email">
+                          <i-tabler name="pencil" class="icon-16"></i-tabler>
+                        </button>
+                      }
+                      @if (canResetPassword() && !self) {
+                        <button type="button" class="ui-icon-btn size-8" (click)="changePassword(user)" [disabled]="!manageable || busy() !== null"
+                          [matTooltip]="manageable ? 'Cambiar contraseña' : 'Tiene permisos que tú no tienes'"
+                          [attr.aria-label]="'Cambiar contraseña de ' + user.email">
+                          <i-tabler name="key" class="icon-16"></i-tabler>
+                        </button>
+                      }
+                      @if (canDelete() && !self) {
+                        <button type="button" class="ui-icon-btn size-8 text-danger" (click)="remove(user)" [disabled]="!manageable || busy() !== null"
+                          [matTooltip]="manageable ? 'Eliminar' : 'Tiene permisos que tú no tienes'" [attr.aria-label]="'Eliminar ' + user.email">
+                          <i-tabler name="trash" class="icon-16"></i-tabler>
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <ui-paginator class="border-t border-line" label="Páginas de usuarios" [total]="result.total"
+        [(pageIndex)]="pageIndex" [(pageSize)]="pageSize"></ui-paginator>
+    </section>
+  } @else {
+    <mat-progress-bar mode="indeterminate" aria-label="Cargando"></mat-progress-bar>
+  }
+</div>
