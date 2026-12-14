@@ -23,6 +23,9 @@
     --ui-caution: #a35c00;
     --ui-caution-soft: #fff3dc;
     --ui-danger: #c62f3c;
+    /* Series de gráficos (validadas: banda de luminosidad, daltonismo y contraste sobre surface). */
+    --ui-series-1: #2f5fd0;
+    --ui-series-2: #d0457e;
 }
 
 html.dark-theme {
@@ -42,6 +45,8 @@ html.dark-theme {
     --ui-caution: #fbbf5a;
     --ui-caution-soft: #3a2e17;
     --ui-danger: #f87171;
+    --ui-series-1: #5b7fe8;
+    --ui-series-2: #e05790;
 }
 
 :root {
@@ -74,6 +79,8 @@ html.dark-theme {
     --color-caution: var(--ui-caution);
     --color-caution-soft: var(--ui-caution-soft);
     --color-danger: var(--ui-danger);
+    --color-series-1: var(--ui-series-1);
+    --color-series-2: var(--ui-series-2);
 }
 
 /* Colores del sitio público (trebol-web), solo para sus vistas previas en el admin: no cambian con el tema. */
@@ -239,6 +246,23 @@ html.dark-theme {
  * (tarjeta, campo con etiqueta, pastilla de estado) hay componentes en shared/ui.
  */
 @layer components {
+    /* Indicador del dashboard: icono, etiqueta y número (como enlace o como bloque). */
+    .ui-stat {
+        @apply flex items-center gap-4 rounded-xl border border-line bg-surface p-4 shadow-sm transition-colors;
+    }
+
+    a.ui-stat {
+        @apply hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand;
+    }
+
+    .ui-stat-icon {
+        @apply flex size-11 shrink-0 items-center justify-center rounded-xl;
+    }
+
+    .ui-stat-value {
+        @apply mt-0.5 block text-2xl leading-tight font-bold text-ink;
+    }
+
     .ui-btn {
         @apply inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-semibold whitespace-nowrap transition-colors;
         @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand;

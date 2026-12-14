@@ -1,21 +1,395 @@
-<div class="grid grid-cols-12 gap-6">
-  <div class="col-span-12">
-    <app-mathew-anderson></app-mathew-anderson>
+<div class="flex flex-col gap-6">
+  <!-- Encabezado -->
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="min-w-0">
+      <p class="m-0 text-sm text-ink-muted first-letter:uppercase">{{ todayLabel }}</p>
+      <h1 class="m-0 mt-1 text-xl font-bold text-ink sm:text-2xl">
+        {{ greeting }}{{ firstName() ? ', ' + firstName() : '' }}
+      </h1>
+      <p class="m-0 mt-1 text-sm text-ink-muted">Esto es lo que está pasando en Trébol Roses.</p>
+    </div>
+    @if (canReadRequests) {
+      <a routerLink="/quote-requests" class="ui-btn ui-btn-outline">
+        <i-tabler name="file-invoice" class="icon-18"></i-tabler>
+        Ver solicitudes
+      </a>
+    }
   </div>
-  <div class="col-span-12">
-    <app-top-cards></app-top-cards>
+
+  @if (!canReadRequests && !canReadProducts) {
+    <ui-card>
+      <div class="flex flex-col items-center gap-3 py-8 text-center">
+        <i-tabler name="layout-dashboard" class="icon-32 text-ink-muted"></i-tabler>
+        <p class="m-0 max-w-md text-sm text-ink-muted">
+          Tu rol todavía no tiene permisos para ver solicitudes ni productos. Usa el menú para ir a las secciones a las que sí tienes acceso.
+        </p>
+      </div>
+    </ui-card>
+  }
+
+  <!-- Indicadores -->
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    @if (canReadRequests) {
+      @switch (requests().status) {
+        @case ('ready') {
+          @let inbox = overview()!.inbox;
+          <a routerLink="/quote-requests" [queryParams]="{ status: 'new' }" class="ui-stat group">
+            <span class="ui-stat-icon bg-accent-soft text-accent"><i-tabler name="inbox" class="icon-20"></i-tabler></span>
+            <span class="min-w-0">
+              <span class="block text-sm text-ink-muted">Nuevas por atender</span>
+              <span class="ui-stat-value">{{ inbox.counts.new }}</span>
+            </span>
+            <i-tabler name="chevron-right" class="icon-18 ml-auto text-ink-muted transition-transform group-hover:translate-x-0.5"></i-tabler>
+          </a>
+          <a routerLink="/quote-requests" [queryParams]="{ status: 'in_progress' }" class="ui-stat group">
+            <span class="ui-stat-icon bg-caution-soft text-caution"><i-tabler name="clock" class="icon-20"></i-tabler></span>
+            <span class="min-w-0">
+              <span class="block text-sm text-ink-muted">En proceso</span>
+              <span class="ui-stat-value">{{ inbox.counts.in_progress }}</span>
+            </span>
+            <i-tabler name="chevron-right" class="icon-18 ml-auto text-ink-muted transition-transform group-hover:translate-x-0.5"></i-tabler>
+          </a>
+          <div class="ui-stat">
+            <span class="ui-stat-icon bg-brand-soft text-brand"><i-tabler name="file-invoice" class="icon-20"></i-tabler></span>
+            <span class="min-w-0">
+              <span class="block text-sm text-ink-muted">Recibidas este mes</span>
+              <span class="ui-stat-value">{{ trend()?.current ?? 0 }}</span>
+              @if (trend(); as t) {
+                <span class="mt-0.5 flex items-center gap-1 text-xs text-ink-muted">
+                  @if (t.diff > 0) {
+                    <i-tabler name="arrow-up-right" class="icon-14 text-positive"></i-tabler>
+                    <span><span class="font-semibold text-positive">+{{ t.diff }}</span> vs. mes anterior ({{ t.previous }})</span>
+                  } @else if (t.diff < 0) {
+                    <i-tabler name="arrow-down-right" class="icon-14 text-danger"></i-tabler>
+                    <span><span class="font-semibold text-danger">{{ t.diff }}</span> vs. mes anterior ({{ t.previous }})</span>
+                  } @else {
+                    <i-tabler name="minus" class="icon-14"></i-tabler>
+                    <span>Igual que el mes anterior</span>
+                  }
+                </span>
+              }
+            </span>
+          </div>
+        }
+        @case ('loading') {
+          @for (i of [1, 2, 3]; track i) {
+            <div class="ui-stat" aria-hidden="true">
+              <span class="ui-stat-icon animate-pulse bg-surface-muted"></span>
+              <span class="flex flex-col gap-2">
+                <span class="h-3 w-24 animate-pulse rounded bg-surface-muted"></span>
+                <span class="h-6 w-10 animate-pulse rounded bg-surface-muted"></span>
+              </span>
+            </div>
+          }
+        }
+      }
+    }
+    @if (canReadProducts) {
+      @switch (catalog().status) {
+        @case ('ready') {
+          @let health = catalogHealth()!;
+          <a routerLink="/products" class="ui-stat group">
+            <span class="ui-stat-icon bg-positive-soft text-positive"><i-tabler name="package" class="icon-20"></i-tabler></span>
+            <span class="min-w-0">
+              <span class="block text-sm text-ink-muted">Productos en el sitio</span>
+              <span class="ui-stat-value">
+                {{ health.published }}<span class="text-base font-medium text-ink-muted"> / {{ health.total }}</span>
+              </span>
+            </span>
+            <i-tabler name="chevron-right" class="icon-18 ml-auto text-ink-muted transition-transform group-hover:translate-x-0.5"></i-tabler>
+          </a>
+        }
+        @case ('loading') {
+          <div class="ui-stat" aria-hidden="true">
+            <span class="ui-stat-icon animate-pulse bg-surface-muted"></span>
+            <span class="flex flex-col gap-2">
+              <span class="h-3 w-24 animate-pulse rounded bg-surface-muted"></span>
+              <span class="h-6 w-10 animate-pulse rounded bg-surface-muted"></span>
+            </span>
+          </div>
+        }
+      }
+    }
   </div>
-  <div class="col-span-12 lg:col-span-8">
-    <app-revenue-updates></app-revenue-updates>
-  </div>
-  <div class="col-span-12 lg:col-span-4">
-    <app-yearly-breakup></app-yearly-breakup>
-    <app-monthly-earnings></app-monthly-earnings>
-  </div>
-  <div class="col-span-12 lg:col-span-4">
-    <app-recent-transactions></app-recent-transactions>
-  </div>
-  <div class="col-span-12 lg:col-span-8">
-    <app-top-projects></app-top-projects>
-  </div>
+
+  @if (canReadRequests) {
+    @switch (requests().status) {
+      @case ('error') {
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+          <span class="text-sm text-danger" role="alert">Solicitudes: {{ requestsError() }}</span>
+          <button type="button" class="ui-btn ui-btn-outline" (click)="reloadRequests()">Reintentar</button>
+        </div>
+      }
+      @case ('ready') {
+        @let data = overview()!;
+        <div class="grid grid-cols-12 gap-6">
+          <!-- Solicitudes por mes -->
+          <ui-card class="col-span-12 xl:col-span-8" title="Solicitudes por mes" subtitle="Últimos 6 meses, hora de Ecuador">
+            <div uiCardActions class="flex flex-wrap items-center gap-4 text-xs text-ink-muted" aria-hidden="true">
+              <span class="flex items-center gap-1.5">
+                <span class="size-2.5 rounded-sm bg-series-1"></span>
+                Cotizaciones <span class="font-semibold text-ink">{{ chart().quotes }}</span>
+              </span>
+              <span class="flex items-center gap-1.5">
+                <span class="size-2.5 rounded-sm bg-series-2"></span>
+                Contactos <span class="font-semibold text-ink">{{ chart().contacts }}</span>
+              </span>
+            </div>
+
+            <div class="flex gap-3" aria-hidden="true">
+              <!-- Eje Y -->
+              <div class="flex h-56 flex-col justify-between pb-6 text-right font-mono text-[11px] text-ink-muted">
+                @for (tick of chart().ticks; track $index) {
+                  <span class="-my-1.5 leading-3">{{ tick }}</span>
+                }
+              </div>
+              <div class="relative flex-1">
+                <!-- Líneas guía -->
+                <div class="pointer-events-none absolute inset-x-0 top-0 bottom-6 flex flex-col justify-between">
+                  @for (tick of chart().ticks; track $index) {
+                    <span class="h-px w-full bg-line"></span>
+                  }
+                </div>
+                <!-- Columnas -->
+                <div class="relative flex h-56 items-stretch">
+                  @for (col of chart().columns; track col.month) {
+                    <div class="group relative flex flex-1 flex-col items-center">
+                      <div class="relative flex w-full flex-1 flex-col items-center justify-end">
+                        @if (col.isCurrent && col.total > 0) {
+                          <span class="mb-1 font-mono text-xs font-semibold text-ink">{{ col.total }}</span>
+                        }
+                        <div class="flex w-6 flex-col gap-0.5">
+                          @if (col.contact > 0) {
+                            <span class="w-full rounded-t bg-series-2" [style.height.px]="col.contactHeight * 2"></span>
+                          }
+                          @if (col.quote > 0) {
+                            <span class="w-full bg-series-1" [class.rounded-t]="col.contact === 0" [style.height.px]="col.quoteHeight * 2"></span>
+                          }
+                        </div>
+                        <!-- Tooltip -->
+                        <div class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden w-max -translate-x-1/2 rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-md group-hover:block">
+                          <p class="m-0 font-semibold text-ink first-letter:uppercase">{{ col.longLabel }}</p>
+                          <p class="m-0 mt-1 flex items-center gap-1.5 text-ink-muted">
+                            <span class="size-2 rounded-sm bg-series-1"></span> Cotizaciones <span class="ml-auto pl-3 font-mono font-semibold text-ink">{{ col.quote }}</span>
+                          </p>
+                          <p class="m-0 flex items-center gap-1.5 text-ink-muted">
+                            <span class="size-2 rounded-sm bg-series-2"></span> Contactos <span class="ml-auto pl-3 font-mono font-semibold text-ink">{{ col.contact }}</span>
+                          </p>
+                        </div>
+                      </div>
+                      <span class="mt-2 h-4 text-xs leading-4" [class]="col.isCurrent ? 'font-semibold text-ink' : 'text-ink-muted'">{{ col.label }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Para lectores de pantalla -->
+            <table class="sr-only">
+              <caption>Solicitudes por mes, últimos 6 meses</caption>
+              <thead>
+                <tr><th scope="col">Mes</th><th scope="col">Cotizaciones</th><th scope="col">Contactos</th></tr>
+              </thead>
+              <tbody>
+                @for (col of chart().columns; track col.month) {
+                  <tr><th scope="row">{{ col.longLabel }}</th><td>{{ col.quote }}</td><td>{{ col.contact }}</td></tr>
+                }
+              </tbody>
+            </table>
+
+            @if (chart().quotes + chart().contacts === 0) {
+              <p class="m-0 mt-3 text-center text-sm text-ink-muted">Todavía no llegan solicitudes en estos meses.</p>
+            }
+          </ui-card>
+
+          <!-- Países -->
+          <ui-card class="col-span-12 md:col-span-6 xl:col-span-4" title="De dónde escriben" subtitle="Últimos 6 meses">
+            @if (topCountries().length === 0) {
+              <p class="m-0 py-6 text-center text-sm text-ink-muted">Sin solicitudes en este periodo.</p>
+            } @else {
+              <ol class="m-0 flex list-none flex-col gap-3 p-0">
+                @for (row of topCountries(); track row.country) {
+                  <li>
+                    <div class="mb-1 flex items-center justify-between gap-3 text-sm">
+                      <span class="truncate text-ink">{{ countryName(row.country) }}</span>
+                      <span class="font-mono text-xs font-semibold text-ink">{{ row.requests }}</span>
+                    </div>
+                    <div class="h-1.5 rounded-full bg-surface-muted">
+                      <div class="h-full rounded-full bg-series-1" [style.width.%]="row.width"></div>
+                    </div>
+                  </li>
+                }
+              </ol>
+            }
+            @if (importers(); as imp) {
+              @if (imp.total > 0) {
+                <div class="mt-5 flex items-center gap-3 rounded-lg bg-surface-muted px-3 py-2.5">
+                  <i-tabler name="world" class="icon-20 shrink-0 text-brand"></i-tabler>
+                  <p class="m-0 text-sm text-ink-muted">
+                    <span class="font-semibold text-ink">{{ imp.percent }}%</span>
+                    ya importa flores de Ecuador ({{ imp.yes }} de {{ imp.total }}).
+                  </p>
+                </div>
+              }
+            }
+          </ui-card>
+
+          <!-- Últimas solicitudes -->
+          <ui-card class="col-span-12 xl:col-span-8" title="Últimas solicitudes">
+            <a uiCardActions routerLink="/quote-requests" class="flex items-center gap-1 text-sm font-semibold text-brand hover:underline">
+              Ver todas <i-tabler name="arrow-right" class="icon-16"></i-tabler>
+            </a>
+            @if (data.inbox.recent.length === 0) {
+              <div class="flex flex-col items-center gap-3 py-8 text-center">
+                <i-tabler name="inbox" class="icon-32 text-ink-muted"></i-tabler>
+                <p class="m-0 text-sm text-ink-muted">Aún no hay solicitudes. Llegarán desde los formularios del sitio.</p>
+              </div>
+            } @else {
+              <ul class="-mx-4 m-0 list-none divide-y divide-line p-0 sm:-mx-5">
+                @for (req of data.inbox.recent; track req.id) {
+                  <li>
+                    <a [routerLink]="['/quote-requests', req.id]" class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-surface-muted sm:px-5">
+                      <span class="w-20 shrink-0 font-mono text-xs text-ink-muted">{{ req.reference }}</span>
+                      <span class="min-w-0 flex-1">
+                        <span class="block truncate text-sm font-semibold text-ink">{{ req.firstName }} {{ req.lastName }}</span>
+                        <span class="block truncate text-xs text-ink-muted">
+                          {{ req.company ? req.company + ' · ' : '' }}{{ countryName(req.country) }}
+                          @if (req.itemCount > 0) {
+                            · {{ req.itemCount }} {{ req.itemCount === 1 ? 'producto' : 'productos' }}
+                          }
+                        </span>
+                      </span>
+                      <ui-pill [tone]="typeTones[req.type]">{{ typeLabels[req.type] }}</ui-pill>
+                      <ui-pill [tone]="statusTones[req.status]" [dot]="true">{{ statusLabels[req.status] }}</ui-pill>
+                      <time class="w-28 shrink-0 text-right text-xs text-ink-muted" [attr.datetime]="req.createdAt.toISOString()" [title]="absoluteDate(req.createdAt)">
+                        {{ relativeTime(req.createdAt) }}
+                      </time>
+                    </a>
+                  </li>
+                }
+              </ul>
+            }
+          </ui-card>
+
+          <!-- Productos más cotizados -->
+          <ui-card class="col-span-12 md:col-span-6 xl:col-span-4" title="Productos más cotizados" subtitle="En cuántas cotizaciones aparecen, últimos 6 meses">
+            @if (topProducts().length === 0) {
+              <p class="m-0 py-6 text-center text-sm text-ink-muted">Sin cotizaciones en este periodo.</p>
+            } @else {
+              <ol class="m-0 flex list-none flex-col gap-3 p-0">
+                @for (row of topProducts(); track row.productId; let i = $index) {
+                  <li class="flex items-center gap-3">
+                    <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-muted font-mono text-xs font-semibold text-ink-muted">{{ i + 1 }}</span>
+                    <div class="min-w-0 flex-1">
+                      <div class="mb-1 flex items-center justify-between gap-3 text-sm">
+                        <span class="truncate text-ink">{{ row.name }}</span>
+                        <span class="font-mono text-xs font-semibold text-ink">{{ row.requests }}</span>
+                      </div>
+                      <div class="h-1.5 rounded-full bg-surface-muted">
+                        <div class="h-full rounded-full bg-series-1" [style.width.%]="row.width"></div>
+                      </div>
+                    </div>
+                  </li>
+                }
+              </ol>
+            }
+          </ui-card>
+        </div>
+      }
+      @case ('loading') {
+        <div class="grid grid-cols-12 gap-6" aria-busy="true" aria-label="Cargando solicitudes">
+          <div class="col-span-12 h-80 animate-pulse rounded-xl border border-line bg-surface xl:col-span-8"></div>
+          <div class="col-span-12 h-80 animate-pulse rounded-xl border border-line bg-surface xl:col-span-4"></div>
+        </div>
+      }
+    }
+  }
+
+  <!-- Catálogo -->
+  @if (canReadProducts) {
+    @switch (catalog().status) {
+      @case ('error') {
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+          <span class="text-sm text-danger" role="alert">Catálogo: {{ catalogError() }}</span>
+          <button type="button" class="ui-btn ui-btn-outline" (click)="reloadCatalog()">Reintentar</button>
+        </div>
+      }
+      @case ('ready') {
+        @let health = catalogHealth()!;
+        <ui-card title="Estado del catálogo" subtitle="Lo que ve el sitio público">
+          <a uiCardActions routerLink="/products" class="flex items-center gap-1 text-sm font-semibold text-brand hover:underline">
+            Ir a productos <i-tabler name="arrow-right" class="icon-16"></i-tabler>
+          </a>
+          <div class="grid grid-cols-12 gap-6">
+            <dl class="col-span-12 m-0 grid grid-cols-2 gap-3 sm:grid-cols-3" [class]="canReadCategories ? 'lg:col-span-7' : ''">
+              <div class="rounded-lg border border-line p-3">
+                <dt class="text-xs text-ink-muted">Publicados</dt>
+                <dd class="m-0 mt-1 text-xl font-bold text-ink">{{ health.published }}</dd>
+                <dd class="m-0 text-xs text-ink-muted">{{ percentOf(health.published, health.total) }}% del catálogo</dd>
+              </div>
+              <div class="rounded-lg border border-line p-3">
+                <dt class="text-xs text-ink-muted">Ocultos</dt>
+                <dd class="m-0 mt-1 text-xl font-bold text-ink">{{ health.hidden }}</dd>
+                <dd class="m-0 text-xs text-ink-muted">Guardados sin publicar</dd>
+              </div>
+              <div class="rounded-lg border border-line p-3">
+                <dt class="flex items-center gap-1 text-xs text-ink-muted"><i-tabler name="star" class="icon-14"></i-tabler> Best Sellers</dt>
+                <dd class="m-0 mt-1 text-xl font-bold text-ink">{{ health.bestSellers }}</dd>
+                <dd class="m-0 text-xs text-ink-muted">En el home del sitio</dd>
+              </div>
+              <div class="rounded-lg border p-3" [class]="health.withoutPhoto > 0 ? 'border-caution bg-caution-soft' : 'border-line'">
+                <dt class="flex items-center gap-1 text-xs" [class]="health.withoutPhoto > 0 ? 'text-caution' : 'text-ink-muted'">
+                  @if (health.withoutPhoto > 0) { <i-tabler name="alert-triangle" class="icon-14"></i-tabler> }
+                  Sin foto
+                </dt>
+                <dd class="m-0 mt-1 text-xl font-bold text-ink">{{ health.withoutPhoto }}</dd>
+                <dd class="m-0 text-xs text-ink-muted">{{ health.withoutPhoto > 0 ? 'No se pueden publicar' : 'Todos tienen foto' }}</dd>
+              </div>
+              <div class="rounded-lg border p-3" [class]="health.withoutCategory > 0 ? 'border-caution bg-caution-soft' : 'border-line'">
+                <dt class="flex items-center gap-1 text-xs" [class]="health.withoutCategory > 0 ? 'text-caution' : 'text-ink-muted'">
+                  @if (health.withoutCategory > 0) { <i-tabler name="alert-triangle" class="icon-14"></i-tabler> }
+                  Sin categoría
+                </dt>
+                <dd class="m-0 mt-1 text-xl font-bold text-ink">{{ health.withoutCategory }}</dd>
+                <dd class="m-0 text-xs text-ink-muted">{{ health.withoutCategory > 0 ? 'No aparecen en los filtros' : 'Todos clasificados' }}</dd>
+              </div>
+              @if (canReadCategories) {
+                <div class="rounded-lg border border-line p-3">
+                  <dt class="flex items-center gap-1 text-xs text-ink-muted"><i-tabler name="tag" class="icon-14"></i-tabler> Categorías activas</dt>
+                  <dd class="m-0 mt-1 text-xl font-bold text-ink">
+                    {{ health.activeCategories }}<span class="text-sm font-medium text-ink-muted"> / {{ health.totalCategories }}</span>
+                  </dd>
+                  <dd class="m-0 text-xs text-ink-muted">Las inactivas no salen en el sitio</dd>
+                </div>
+              }
+            </dl>
+
+            @if (canReadCategories) {
+              <div class="col-span-12 lg:col-span-5">
+                <h3 class="m-0 mb-3 text-sm font-semibold text-ink">Productos por categoría</h3>
+                @if (categoryBars().length === 0) {
+                  <p class="m-0 text-sm text-ink-muted">Todavía no hay productos.</p>
+                } @else {
+                  <ul class="m-0 flex list-none flex-col gap-2.5 p-0">
+                    @for (row of categoryBars(); track row.id ?? 'none') {
+                      <li class="grid grid-cols-[minmax(0,9rem)_1fr_2rem] items-center gap-3 text-sm">
+                        <span class="truncate" [class]="row.id ? 'text-ink' : 'italic text-ink-muted'">{{ row.name }}</span>
+                        <div class="h-1.5 rounded-full bg-surface-muted">
+                          <div class="h-full rounded-full" [class]="row.id ? 'bg-series-1' : 'bg-ink-muted'" [style.width.%]="row.width"></div>
+                        </div>
+                        <span class="text-right font-mono text-xs font-semibold text-ink">{{ row.products }}</span>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            }
+          </div>
+        </ui-card>
+      }
+      @case ('loading') {
+        <div class="h-56 animate-pulse rounded-xl border border-line bg-surface" aria-busy="true" aria-label="Cargando catálogo"></div>
+      }
+    }
+  }
 </div>
