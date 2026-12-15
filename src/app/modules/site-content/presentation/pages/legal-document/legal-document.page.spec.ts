@@ -4,13 +4,13 @@ import { TestBed } from '@angular/core/testing';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { TABLER_ICONS } from '@core/config/tabler-icons';
 import { GetLegalDocumentUseCase, SaveLegalDocumentUseCase } from '../../../application/use-cases/legal-documents.use-cases';
-import { LegalDocument } from '../../../domain/models/legal-document';
+import { LegalDocument, todayIsoDate } from '../../../domain/models/legal-document';
 import { LegalDocumentPage } from './legal-document.page';
 
 const current: LegalDocument = {
   title: 'Privacy Policy',
   subtitle: 'How we protect it.',
-  lastUpdated: '[date]',
+  lastUpdated: null,
   sections: [
     { title: 'Who We Are', body: 'Trébol Roses, at [registered address].' },
     { title: 'Your Rights', body: 'You can:\n\n- Access\n- Correct\n\nSee our [Contact page](/contact).' },
@@ -50,7 +50,7 @@ describe('LegalDocumentPage', () => {
     const { el } = await setup();
     expect(el.querySelector('h1')!.textContent).toContain('Privacy Policy');
     expect(el.querySelector('#legal-count')!.textContent!.trim()).toBe('2 de 40');
-    expect([...el.querySelectorAll('#legal-placeholders li')].map((li) => li.textContent)).toEqual(['[date]', '[registered address]']);
+    expect([...el.querySelectorAll('#legal-placeholders li')].map((li) => li.textContent)).toEqual(['[registered address]']);
     const preview = el.querySelector('#legal-preview')!;
     expect(preview.querySelectorAll('li')).toHaveLength(2);
     expect(preview.querySelector('[title="/contact"]')!.textContent).toBe('Contact page');
@@ -74,7 +74,7 @@ describe('LegalDocumentPage', () => {
     expect(kind).toBe('privacy-policy');
     expect(sent.sections.map((s) => s.title)).toEqual(['Your Rights', 'Who We Are']);
     expect(sent.sections[1].body).toBe('Trébol Roses, at Av. Siempre Viva 123.');
-    expect(sent.lastUpdated).toMatch(/^[A-Z][a-z]+ \d{1,2}, \d{4}$/);
+    expect(sent.lastUpdated).toBe(todayIsoDate());
     expect(el.querySelector('#legal-status')!.textContent).toContain('Publicado');
     expect(el.querySelector('#legal-placeholders-done')).not.toBeNull();
   });
@@ -91,5 +91,34 @@ describe('LegalDocumentPage', () => {
     await settle();
     expect(save).not.toHaveBeenCalled();
     expect(el.querySelector('#section-body-hint-1')!.textContent).toContain('enlace no es válido');
+  });
+  it('la fecha se elige en un calendario: en español en el campo, en inglés en el sitio, sin días futuros', async () => {
+    const { el, button, settle, save } = await setup();
+    const input = el.querySelector<HTMLInputElement>('#legal-last-updated')!;
+    expect(input.readOnly).toBe(true);
+
+    button('Hoy').click();
+    await settle();
+    const today = new Date();
+    expect(input.value).toBe(today.toLocaleDateString('es', { year: 'numeric', month: 'long', day: 'numeric' }));
+    const shown = today.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    expect(el.querySelector('#legal-last-updated-hint')!.textContent).toContain(`Last updated: ${shown}`);
+    expect(el.querySelector('#legal-preview')!.textContent).toContain(shown);
+
+    (el.querySelector('[aria-label="Abrir calendario"]') as HTMLButtonElement).click();
+    await settle();
+    const calendar = document.querySelector('mat-calendar.ui-datepicker')!;
+    expect(calendar).not.toBeNull();
+    // Mañana (si cae en este mes) está deshabilitado: no se aceptan fechas futuras.
+    const cells = [...calendar.querySelectorAll<HTMLButtonElement>('.mat-calendar-body-cell')];
+    const tomorrow = cells.find((c) => Number(c.textContent!.trim()) === today.getDate() + 1);
+    if (tomorrow) expect(tomorrow.getAttribute('aria-disabled')).toBe('true');
+    // Elige el día 1 del mes.
+    cells.find((c) => c.textContent!.trim() === '1')!.click();
+    await settle();
+    const first = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
+    button('Publicar cambios').click();
+    await settle();
+    expect(save.mock.calls[0][1].lastUpdated).toBe(first);
   });
 });

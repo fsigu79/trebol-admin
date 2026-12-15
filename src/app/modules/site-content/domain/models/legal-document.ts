@@ -24,8 +24,11 @@ export interface LegalDocumentContent {
   /** Título y subtítulo del banner. */
   title: string;
   subtitle: string;
-  /** Texto tal cual se muestra tras "Last updated:" (p. ej. "December 14, 2026"). */
-  lastUpdated: string;
+  /**
+   * Fecha de la última actualización, 'YYYY-MM-DD'. El sitio la muestra en inglés tras
+   * "Last updated:" ("December 14, 2026"). null: todavía no se eligió.
+   */
+  lastUpdated: string | null;
   sections: LegalSection[];
 }
 
@@ -39,7 +42,6 @@ export const MAX_LEGAL_SECTIONS = 40;
 export const LEGAL_LIMITS = {
   title: 80,
   subtitle: 200,
-  lastUpdated: 60,
   sectionTitle: 120,
   sectionBody: 8000,
 } as const;
@@ -52,22 +54,50 @@ export function unsafeLegalLinks(body: string): string[] {
 }
 
 /** Textos entre corchetes que no son enlaces ("[privacy email]"): datos que faltan completar. */
-export function legalPlaceholders(content: Pick<LegalDocumentContent, 'lastUpdated' | 'sections'>): string[] {
-  const texts = [content.lastUpdated, ...content.sections.map((s) => s.body)].map((t) => t.replace(LINK, ''));
+export function legalPlaceholders(content: Pick<LegalDocumentContent, 'sections'>): string[] {
+  const texts = content.sections.map((s) => s.body.replace(LINK, ''));
   return [...new Set(texts.flatMap((t) => t.match(/\[[^\]\n]+\]/g) ?? []))];
 }
 
-/** Fecha como la muestra el sitio (en inglés): "December 14, 2026". */
-export function formatLegalDate(date: Date): string {
-  return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+/** Fecha más antigua que acepta el backend. */
+export const MIN_LEGAL_DATE = '2000-01-01';
+
+/** True si es una fecha real en formato 'YYYY-MM-DD' (rechaza, p. ej., 2026-02-30). */
+export function isIsoDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const [year, month, day] = match.slice(1).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+/** Hoy en la zona horaria de quien edita, 'YYYY-MM-DD' (lo que espera un <input type="date">). */
+export function todayIsoDate(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/** 'YYYY-MM-DD' como la muestra el sitio (en inglés): "December 14, 2026". Inválida: ''. */
+export function formatLegalDate(iso: string | null): string {
+  if (!iso || !isIsoDate(iso)) return '';
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 }
 
 export function normalizeLegalContent(content: LegalDocumentContent): LegalDocumentContent {
   const title = content.title.trim();
   const subtitle = content.subtitle.trim();
-  const lastUpdated = content.lastUpdated.trim();
+  const lastUpdated = content.lastUpdated?.trim() ?? '';
   if (!title || !lastUpdated) {
     throw new DomainError('Completa el título y la fecha de actualización', 'LEGAL_REQUIRED');
+  }
+  if (!isIsoDate(lastUpdated) || lastUpdated < MIN_LEGAL_DATE) {
+    throw new DomainError('La fecha de actualización no es válida', 'LEGAL_INVALID_DATE');
   }
   if (content.sections.length === 0) throw new DomainError('Agrega al menos una sección', 'LEGAL_EMPTY');
   if (content.sections.length > MAX_LEGAL_SECTIONS) {

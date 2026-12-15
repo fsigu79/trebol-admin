@@ -67,14 +67,30 @@
 
             <ui-field label="Última actualización" for="legal-last-updated" [required]="true">
               <div class="flex gap-2">
-                <input id="legal-last-updated" class="ui-input" formControlName="lastUpdated" [maxlength]="limits.lastUpdated"
-                  placeholder="December 14, 2026" autocomplete="off" aria-describedby="legal-last-updated-hint"
-                  [attr.aria-invalid]="form.controls.lastUpdated.touched && form.controls.lastUpdated.invalid" />
+                <div class="relative min-w-0 flex-1">
+                  <input id="legal-last-updated" class="ui-input cursor-pointer pr-10" readonly placeholder="Elige una fecha"
+                    [matDatepicker]="lastUpdatedPicker" [value]="lastUpdatedDate()" [min]="minDate" [max]="maxDate"
+                    [disabled]="saving()" (dateChange)="pickLastUpdated($event.value)" (click)="lastUpdatedPicker.open()"
+                    aria-describedby="legal-last-updated-hint"
+                    [attr.aria-invalid]="form.controls.lastUpdated.touched && form.controls.lastUpdated.invalid" />
+                  <button type="button" class="ui-icon-btn absolute top-1/2 right-0.5 size-8 -translate-y-1/2"
+                    aria-label="Abrir calendario" [disabled]="saving()" (click)="lastUpdatedPicker.open()">
+                    <i-tabler name="calendar" class="icon-18"></i-tabler>
+                  </button>
+                  <mat-datepicker #lastUpdatedPicker panelClass="ui-datepicker"
+                    (closed)="form.controls.lastUpdated.markAsTouched()" />
+                </div>
                 <button type="button" class="ui-btn ui-btn-outline shrink-0" (click)="setToday()" [disabled]="saving()">Hoy</button>
               </div>
               <span uiFieldHint id="legal-last-updated-hint">
                 @if (form.controls.lastUpdated.touched && form.controls.lastUpdated.hasError('required')) {
-                  <span class="text-danger">La fecha es obligatoria</span>
+                  <span class="text-danger">Elige una fecha válida</span>
+                } @else if (form.controls.lastUpdated.hasError('futureDate')) {
+                  <span class="text-danger">No puede ser una fecha futura</span>
+                } @else if (form.controls.lastUpdated.hasError('invalidDate')) {
+                  <span class="text-danger">La fecha no es válida</span>
+                } @else if (formatLegalDate(draft().lastUpdated); as shown) {
+                  El sitio mostrará "Last updated: {{ shown }}". Cámbiala si el cambio es de fondo.
                 } @else {
                   Se muestra tras "Last updated:". Cámbiala si el cambio es de fondo.
                 }
@@ -215,7 +231,7 @@
         @if (draft().subtitle) {
           <p class="m-0 mt-1 text-ink-muted">{{ draft().subtitle }}</p>
         }
-        <p class="m-0 mt-5"><span class="font-semibold">Last updated:</span> {{ draft().lastUpdated }}</p>
+        <p class="m-0 mt-5"><span class="font-semibold">Last updated:</span> {{ formatLegalDate(draft().lastUpdated) || '—' }}</p>
         @for (section of preview(); track $index; let i = $index) {
           <section class="mt-5">
             <h3 class="m-0 text-base font-semibold">{{ i + 1 }}. {{ section.title }}</h3>

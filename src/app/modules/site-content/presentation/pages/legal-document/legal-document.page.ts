@@ -8,6 +8,7 @@ import { map, startWith } from 'rxjs/operators';
 import { environment } from '@env/environment';
 import { DomainError } from '@shared/domain/domain-error';
 import { UiCardComponent } from '@shared/ui/card.component';
+import { isoToLocalDate, localDateToIso, provideSpanishDatepicker } from '@shared/ui/date-picker';
 import { UiFieldComponent } from '@shared/ui/field.component';
 import { MaterialModule } from '@shared/ui/material.module';
 import { PillTone, UiPillComponent } from '@shared/ui/pill.component';
@@ -19,8 +20,11 @@ import {
   LegalDocumentKind,
   LegalSection,
   MAX_LEGAL_SECTIONS,
+  MIN_LEGAL_DATE,
   formatLegalDate,
+  isIsoDate,
   legalPlaceholders,
+  todayIsoDate,
   previewLegalBody,
   unsafeLegalLinks,
 } from '../../../domain/models/legal-document';
@@ -31,12 +35,21 @@ function safeLinks(control: AbstractControl<string>): ValidationErrors | null {
   return unsafeLegalLinks(control.value ?? '').length ? { unsafeLink: true } : null;
 }
 
+/** Fecha real ('YYYY-MM-DD'), desde el año 2000 y no futura. Vacía la reporta `required`. */
+function legalDateValidator(control: AbstractControl<string>): ValidationErrors | null {
+  const value = control.value ?? '';
+  if (!value) return null;
+  if (!isIsoDate(value) || value < MIN_LEGAL_DATE) return { invalidDate: true };
+  return value > todayIsoDate() ? { futureDate: true } : null;
+}
+
 /** Página web › Legal › Privacy Policy / Terms of Use: banner, fecha y secciones del documento. */
 @Component({
   selector: 'app-legal-document-page',
   imports: [ReactiveFormsModule, MaterialModule, DatePipe, NgTemplateOutlet, TablerIconsModule, UiCardComponent, UiFieldComponent, UiPillComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './legal-document.page.html',
+  providers: [provideSpanishDatepicker()],
 })
 export class LegalDocumentPage {
   private readonly getDocument = inject(GetLegalDocumentUseCase);
@@ -48,6 +61,10 @@ export class LegalDocumentPage {
   readonly kind = input.required<LegalDocumentKind>();
 
   protected readonly limits = LEGAL_LIMITS;
+  /** Límites del calendario: desde el año 2000 hasta hoy. */
+  protected readonly minDate = isoToLocalDate(MIN_LEGAL_DATE);
+  protected readonly maxDate = isoToLocalDate(todayIsoDate());
+  protected readonly formatLegalDate = formatLegalDate;
   protected readonly max = MAX_LEGAL_SECTIONS;
   protected readonly label = computed(() => LEGAL_DOCUMENTS[this.kind()].label);
   protected readonly siteLink = computed(() => {
@@ -63,7 +80,7 @@ export class LegalDocumentPage {
   protected readonly form = this.fb.group({
     title: ['', [Validators.required, Validators.maxLength(LEGAL_LIMITS.title)]],
     subtitle: ['', [Validators.maxLength(LEGAL_LIMITS.subtitle)]],
-    lastUpdated: ['', [Validators.required, Validators.maxLength(LEGAL_LIMITS.lastUpdated)]],
+    lastUpdated: ['', [Validators.required, legalDateValidator]],
     sections: this.fb.array<FormGroup<SectionControls>>([]),
   });
 
@@ -118,8 +135,19 @@ export class LegalDocumentPage {
     this.openIndex.update((open) => (open === index ? null : index));
   }
 
+  /** La fecha del formulario ('YYYY-MM-DD') como `Date` para el calendario. */
+  protected readonly lastUpdatedDate = computed(() => isoToLocalDate(this.draft().lastUpdated));
+
+  protected pickLastUpdated(date: Date | null): void {
+    const control = this.form.controls.lastUpdated;
+    control.setValue(date ? localDateToIso(date) : '');
+    control.markAsTouched();
+    this.form.markAsDirty();
+  }
+
   protected setToday(): void {
-    this.form.controls.lastUpdated.setValue(formatLegalDate(new Date()));
+    this.form.controls.lastUpdated.setValue(todayIsoDate());
+    this.form.controls.lastUpdated.markAsTouched();
     this.form.markAsDirty();
   }
 
@@ -205,7 +233,7 @@ export class LegalDocumentPage {
     this.form.reset({
       title: document.title,
       subtitle: document.subtitle,
-      lastUpdated: document.lastUpdated,
+      lastUpdated: document.lastUpdated ?? '',
       sections: document.sections,
     });
   }

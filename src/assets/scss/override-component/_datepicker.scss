@@ -1,11 +1,45 @@
 @use "sass:map";
 @use "@angular/material" as mat;
 
+// Calendario de Material con los tokens del admin (globals.css): funciona igual en tema claro y oscuro.
 @include mat.datepicker-overrides(
   (
-    calendar-container-background-color:
-      var(--mat-card-elevated-container-color),
-    calendar-container-touch-elevation-shadow: var(--mat-sys-level1),
-    calendar-container-elevation-shadow: var(--mat-sys-level1),
+    calendar-container-background-color: var(--ui-surface),
+    calendar-container-text-color: var(--ui-ink),
+    calendar-container-shape: 12px,
+    calendar-container-touch-elevation-shadow: 0 12px 32px rgb(15 23 42 / 0.14),
+    calendar-container-elevation-shadow: 0 12px 32px rgb(15 23 42 / 0.14),
+    calendar-header-text-color: var(--ui-ink-muted),
+    calendar-header-text-weight: 600,
+    calendar-header-divider-color: var(--ui-line),
+    calendar-body-label-text-color: var(--ui-ink-muted),
+    calendar-period-button-text-color: var(--ui-ink),
+    calendar-period-button-icon-color: var(--ui-ink-muted),
+    calendar-navigation-button-icon-color: var(--ui-ink-muted),
+    calendar-date-text-color: var(--ui-ink),
+    calendar-date-disabled-state-text-color: color-mix(in srgb, var(--ui-ink-muted) 45%, transparent),
+    calendar-date-today-outline-color: var(--ui-brand),
+    calendar-date-today-disabled-state-outline-color: var(--ui-line),
+    calendar-date-today-selected-state-outline-color: var(--ui-surface),
+    calendar-date-selected-state-text-color: var(--ui-surface),
+    calendar-date-selected-state-background-color: var(--ui-brand),
+    calendar-date-hover-state-background-color: var(--ui-brand-soft),
+    calendar-date-focus-state-background-color: var(--ui-brand-soft),
+    calendar-date-outline-color: transparent,
   )
 );
+
+// Borde del popup (cualquier datepicker del admin): separa el calendario del fondo.
+.mat-datepicker-popup .mat-datepicker-content {
+  border: 1px solid var(--ui-line);
+}
+
+// <mat-datepicker panelClass="ui-datepicker">: Material pone la clase en el propio <mat-calendar>.
+.ui-datepicker .mat-calendar-period-button {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.ui-datepicker .mat-calendar-body-label {
+  visibility: hidden; // el nombre del mes ya está en el encabezado
+}
