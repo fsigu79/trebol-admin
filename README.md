@@ -41,7 +41,6 @@ src/
         ├── product-options/      # "Catálogo › Colores / Longitudes / Cajas": las opciones de las variaciones
         ├── quote-requests/       # "Ventas › Cotizaciones": buzón de solicitudes del formulario "Get your quote" (filtro por estado, detalle, cambio de estado y borrado)
         ├── site-content/         # "Sitio web › Home": hero (slides del carrusel), product lines (título, descripción y 4 tarjetas), Our Origin, certificaciones y How to buy
-        ├── showcase/             # catálogo de componentes del template, solo referencia
         └── <modulo>/
             ├── domain/
             │   ├── models/       # entidades con sus reglas

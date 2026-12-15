@@ -1,23 +1,4 @@
-import { environment } from '@env/environment';
 import { NavItem } from './nav-item.model';
-
-/** Páginas de referencia de la plantilla: solo en desarrollo. */
-const UI_REFERENCE: NavItem[] = [
-  { navCap: 'Componentes UI (referencia)' },
-  ...(
-    [
-      ['Badge', 'badge'],
-      ['Chips', 'chips'],
-      ['Lists', 'lists'],
-      ['Menu', 'menu'],
-      ['Tooltips', 'tooltips'],
-      ['Forms', 'forms'],
-      ['Tables', 'tables'],
-      ['Icons', 'icons'],
-      ['Sample Page', 'sample-page'],
-    ] as const
-  ).map(([displayName, path]) => ({ displayName, icon: 'components', route: `/showcase/${path}` })),
-];
 
 /**
  * Menú lateral. Al programar un módulo nuevo (usuarios, roles…) se añade aquí su entrada
@@ -67,5 +48,4 @@ export const menuItems: NavItem[] = [
   { displayName: 'Usuarios', icon: 'users', route: '/settings/users', permission: 'users.read' },
   { displayName: 'Roles y permisos', icon: 'shield-check', route: '/settings/roles', permission: 'roles.read' },
 
-  ...(environment.production ? [] : UI_REFERENCE),
 ];
