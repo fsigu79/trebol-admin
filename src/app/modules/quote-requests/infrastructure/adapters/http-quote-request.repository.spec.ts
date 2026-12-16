@@ -89,14 +89,40 @@ describe('HttpQuoteRequestRepository', () => {
       dto({
         itemCount: undefined,
         items: [
-          { productId: 'p1', productName: 'Freedom', productSlug: 'freedom', categoryName: 'Rosas' },
-          { productId: null, productName: 'Vieja', productSlug: 'vieja', categoryName: null },
+          {
+            productId: 'p1',
+            productName: 'Freedom',
+            productSlug: 'freedom',
+            categoryName: 'Rosas',
+            product: {
+              id: 'p1',
+              isPublished: true,
+              imageUrl: 'https://cdn/p1.png',
+              colors: [{ name: 'Rojo', hex: '#B91C1C' }],
+              stemLengths: [{ label: '60 cm' }],
+              boxes: [{ name: 'QB', stemsPerBox: 100 }],
+              specs: [{ label: 'Head size', value: '5.5 cm' }],
+            },
+          },
+          { productId: null, productName: 'Vieja', productSlug: 'vieja', categoryName: null, product: null },
+          // Un backend anterior no manda la ficha.
+          { productId: 'p2', productName: 'Mix', productSlug: 'mix', categoryName: null },
         ],
       }),
     );
     const request = await pending;
-    expect(request.items.map((i) => i.productId)).toEqual(['p1', null]);
-    expect(request.itemCount).toBe(2);
+    expect(request.items.map((i) => i.productId)).toEqual(['p1', null, 'p2']);
+    expect(request.items[0].product).toEqual({
+      id: 'p1',
+      isPublished: true,
+      imageUrl: 'https://cdn/p1.png',
+      colors: [{ name: 'Rojo', hex: '#B91C1C' }],
+      stemLengths: [{ label: '60 cm', detail: null }],
+      boxes: [{ name: 'QB', detail: null, stemsPerBox: 100 }],
+      specs: [{ label: 'Head size', value: '5.5 cm' }],
+    });
+    expect(request.items.map((i) => i.product === null)).toEqual([false, true, true]);
+    expect(request.itemCount).toBe(3);
     expect(request).toMatchObject({ number: 4, reference: 'TR-00004' });
     expect(request.message).toBe('Hola\nNecesito precios');
   });

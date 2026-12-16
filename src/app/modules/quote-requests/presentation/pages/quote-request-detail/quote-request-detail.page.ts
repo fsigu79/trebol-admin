@@ -73,6 +73,8 @@ export class QuoteRequestDetailPage implements OnInit {
   protected readonly request = signal<QuoteRequest | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
+  /** Productos con el detalle desplegado (por posición). Empiezan todos cerrados. */
+  private readonly expandedItems = signal<ReadonlySet<number>>(new Set());
   /** 'status' o 'delete' mientras se guarda. */
   protected readonly busy = signal<'status' | 'delete' | null>(null);
 
@@ -139,6 +141,18 @@ export class QuoteRequestDetailPage implements OnInit {
     } finally {
       this.busy.set(null);
     }
+  }
+
+  protected isExpanded(index: number): boolean {
+    return this.expandedItems().has(index);
+  }
+
+  protected toggleItem(index: number): void {
+    this.expandedItems.update((open) => {
+      const next = new Set(open);
+      if (!next.delete(index)) next.add(index);
+      return next;
+    });
   }
 
   protected telHref(phone: string): string {

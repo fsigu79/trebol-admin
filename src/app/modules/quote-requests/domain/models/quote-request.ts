@@ -57,12 +57,31 @@ export interface QuoteRequestSummary {
   itemCount: number;
 }
 
-/** Un producto pedido. `productId` null: el producto se borró del catálogo después. */
+/**
+ * Ficha actual del producto en el catálogo (no se guarda en la solicitud): foto, las opciones
+ * que hoy ofrece (solo activas) y su ficha técnica.
+ */
+export interface QuoteProductReference {
+  id: string;
+  /** Activo y con foto: hoy se ve en el sitio. */
+  isPublished: boolean;
+  imageUrl: string | null;
+  colors: { name: string; hex: string }[];
+  stemLengths: { label: string; detail: string | null }[];
+  boxes: { name: string; detail: string | null; stemsPerBox: number }[];
+  specs: { label: string; value: string }[];
+}
+
+/**
+ * Un producto pedido: la copia que se guardó al enviarla (nombre, slug, categoría) y la ficha actual.
+ * `productId` null: el producto se borró del catálogo después (y `product` también es null).
+ */
 export interface QuoteRequestItem {
   productId: string | null;
   productName: string;
   productSlug: string;
   categoryName: string | null;
+  product: QuoteProductReference | null;
 }
 
 /** La solicitud completa, con los productos en el orden en que el cliente los eligió. */

@@ -4,6 +4,7 @@ import { Observable, firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '@core/config/api.config';
 import { toDomainError } from '@shared/infrastructure/http-error';
 import {
+  QuoteProductReference,
   QuoteRequest,
   QuoteRequestCounts,
   QuoteRequestItem,
@@ -38,9 +39,12 @@ interface QuoteRequestSummaryDto {
   itemCount: number;
 }
 
+/** Un backend anterior no manda `product`. */
+type QuoteRequestItemDto = Omit<QuoteRequestItem, 'product'> & { product?: QuoteProductReference | null };
+
 interface QuoteRequestDto extends Omit<QuoteRequestSummaryDto, 'itemCount'> {
   itemCount?: number;
-  items: QuoteRequestItem[];
+  items: QuoteRequestItemDto[];
 }
 
 interface QuoteRequestPageDto {
@@ -126,11 +130,26 @@ function toSummary(dto: QuoteRequestSummaryDto): QuoteRequestSummary {
 }
 
 function toQuoteRequest(dto: QuoteRequestDto): QuoteRequest {
-  const items = (dto.items ?? []).map((item) => ({
-    productId: item.productId ?? null,
-    productName: item.productName,
-    productSlug: item.productSlug,
-    categoryName: item.categoryName ?? null,
-  }));
+  const items = (dto.items ?? []).map(
+    (item): QuoteRequestItem => ({
+      productId: item.productId ?? null,
+      productName: item.productName,
+      productSlug: item.productSlug,
+      categoryName: item.categoryName ?? null,
+      product: item.product ? toProductReference(item.product) : null,
+    }),
+  );
   return { ...toSummary({ ...dto, itemCount: dto.itemCount ?? items.length }), items };
+}
+
+function toProductReference(dto: QuoteProductReference): QuoteProductReference {
+  return {
+    id: dto.id,
+    isPublished: dto.isPublished,
+    imageUrl: dto.imageUrl ?? null,
+    colors: dto.colors ?? [],
+    stemLengths: (dto.stemLengths ?? []).map(({ label, detail }) => ({ label, detail: detail ?? null })),
+    boxes: (dto.boxes ?? []).map(({ name, detail, stemsPerBox }) => ({ name, detail: detail ?? null, stemsPerBox })),
+    specs: dto.specs ?? [],
+  };
 }

@@ -33,8 +33,22 @@ const REQUEST: QuoteRequest = {
   updatedAt: new Date('2026-12-10T10:00:00Z'),
   itemCount: 2,
   items: [
-    { productId: 'p1', productName: 'Freedom', productSlug: 'freedom', categoryName: 'Rosas' },
-    { productId: null, productName: 'Vieja variedad', productSlug: 'vieja', categoryName: null },
+    {
+      productId: 'p1',
+      productName: 'Freedom',
+      productSlug: 'freedom',
+      categoryName: 'Rosas',
+      product: {
+        id: 'p1',
+        isPublished: true,
+        imageUrl: 'https://cdn/freedom.png',
+        colors: [{ name: 'Rojo intenso', hex: '#B91C1C' }],
+        stemLengths: [{ label: '60 cm', detail: null }],
+        boxes: [{ name: 'QB', detail: 'Quarter box', stemsPerBox: 100 }],
+        specs: [{ label: 'Tamaño de cabeza', value: '5.5 - 6.0 cm' }],
+      },
+    },
+    { productId: null, productName: 'Vieja variedad', productSlug: 'vieja', categoryName: null, product: null },
   ],
 };
 
@@ -78,7 +92,7 @@ describe('QuoteRequestDetailPage', () => {
       [...el.querySelectorAll<HTMLButtonElement>('#quote-request-status-control button')].find(
         (b) => b.textContent!.trim() === label,
       )!;
-    return { el, settle, get, change, remove, snack, navigate, statusButton };
+    return { el, fixture, settle, get, change, remove, snack, navigate, statusButton };
   }
 
   it('muestra el contacto con enlaces mailto: y tel:, el país en español y si importa de Ecuador', async () => {
@@ -121,6 +135,47 @@ describe('QuoteRequestDetailPage', () => {
     expect(items[1].querySelector('.item-deleted')!.textContent!.trim()).toBe('Producto eliminado');
     expect(items[1].querySelector('.item-category')!.textContent!.trim()).toBe('Sin categoría');
     expect(el.querySelector('#quote-request-type')!.textContent!.trim()).toBe('Cotización');
+  });
+
+  it('muestra la ficha actual de cada producto: foto, colores, largos, cajas y ficha técnica', async () => {
+    const { el, fixture } = await setup();
+    const [freedom, deleted] = [...el.querySelectorAll('.quote-request-item')];
+    // Cerrado: solo el encabezado y la flecha; el eliminado no tiene detalle que desplegar.
+    const toggle = freedom.querySelector<HTMLButtonElement>('button.item-toggle')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(freedom.querySelector('.item-options')).toBeNull();
+    expect(deleted.querySelector('button.item-toggle')).toBeNull();
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(freedom.querySelector('.item-options')!.id).toBe(toggle.getAttribute('aria-controls'));
+    expect(freedom.querySelector('img.item-image')!.getAttribute('src')).toBe('https://cdn/freedom.png');
+    expect(freedom.querySelector('img.item-image')!.getAttribute('alt')).toBe('Freedom');
+    const text = (selector: string) => freedom.querySelector(`${selector} > dd`)!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(text('.item-colors')).toBe('Rojo intenso');
+    expect(text('.item-lengths')).toBe('60 cm');
+    expect(text('.item-boxes')).toBe('QB · 100 tallos');
+    expect(text('.item-specs')).toBe('Tamaño de cabeza5.5 - 6.0 cm');
+    expect(freedom.querySelector('.item-unpublished')).toBeNull();
+    expect(deleted.querySelector('img, .item-options')).toBeNull();
+    toggle.click();
+    fixture.detectChanges();
+    expect(freedom.querySelector('.item-options')).toBeNull();
+  });
+
+  it('un producto sin publicar ni opciones lo indica', async () => {
+    const bare = {
+      ...REQUEST.items[0],
+      product: { ...REQUEST.items[0].product!, isPublished: false, imageUrl: null, colors: [], stemLengths: [], boxes: [], specs: [] },
+    };
+    const { el, fixture } = await setup({ get: async () => ({ ...REQUEST, items: [bare] }) });
+    const item = el.querySelector('.quote-request-item')!;
+    item.querySelector<HTMLButtonElement>('button.item-toggle')!.click();
+    fixture.detectChanges();
+    expect(item.querySelector('.item-unpublished')!.textContent!.trim()).toBe('No publicado');
+    expect(item.querySelector('img')).toBeNull();
+    expect(item.querySelector('.item-colors')!.textContent).toContain('Sin configurar');
+    expect(item.querySelector('.item-specs')).toBeNull();
   });
 
   it('un mensaje de contacto muestra su tipo, el mensaje y no la tarjeta de productos', async () => {
