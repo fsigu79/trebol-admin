@@ -9,7 +9,7 @@ import {
 
 const product = (over: Partial<ProductSnapshot> = {}): ProductSnapshot => ({
   id: crypto.randomUUID(),
-  name: 'Rosa',
+  name: 'Rose',
   isActive: true,
   isBestSeller: false,
   imageCount: 1,
@@ -17,19 +17,19 @@ const product = (over: Partial<ProductSnapshot> = {}): ProductSnapshot => ({
   ...over,
 });
 
-describe('Dashboard (dominio)', () => {
-  it('resume el catálogo: publicados, ocultos, best sellers activos, sin foto y sin categoría', () => {
+describe('Dashboard (domain)', () => {
+  it('summarizes the catalog: published, hidden, active best sellers, without photo and without category', () => {
     const health = catalogHealth(
       [
         product({ isBestSeller: true }),
-        product({ isBestSeller: true, isActive: false }), // oculto: no cuenta como best seller
+        product({ isBestSeller: true, isActive: false }), // hidden: doesn't count as a best seller
         product({ isActive: false, imageCount: 0, categoryId: null }),
         product({ categoryId: 'c2' }),
       ],
       [
-        { id: 'c1', name: 'Rosas', isActive: true, productCount: 2 },
+        { id: 'c1', name: 'Roses', isActive: true, productCount: 2 },
         { id: 'c2', name: 'Bouquets', isActive: true, productCount: 1 },
-        { id: 'c3', name: 'Vacía', isActive: false, productCount: 0 },
+        { id: 'c3', name: 'Empty', isActive: false, productCount: 0 },
       ],
     );
     expect(health).toMatchObject({
@@ -43,13 +43,13 @@ describe('Dashboard (dominio)', () => {
       totalCategories: 3,
     });
     expect(health.byCategory).toEqual([
-      { id: 'c1', name: 'Rosas', products: 2 },
+      { id: 'c1', name: 'Roses', products: 2 },
       { id: 'c2', name: 'Bouquets', products: 1 },
-      { id: null, name: 'Sin categoría', products: 1 },
+      { id: null, name: 'No category', products: 1 },
     ]);
   });
 
-  it('tope del eje redondo y nunca menor que 4', () => {
+  it('round axis max, never below 4', () => {
     expect(niceMax(0)).toBe(4);
     expect(niceMax(3)).toBe(4);
     expect(niceMax(5)).toBe(6);
@@ -59,7 +59,7 @@ describe('Dashboard (dominio)', () => {
     expect(niceMax(100)).toBe(100);
   });
 
-  it('compara el mes actual con el anterior', () => {
+  it('compares the current month with the previous one', () => {
     expect(monthOverMonth([{ month: '2026-12', quote: 1, contact: 0 }])).toBeNull();
     expect(
       monthOverMonth([
@@ -69,13 +69,13 @@ describe('Dashboard (dominio)', () => {
     ).toEqual({ current: 5, previous: 3, diff: 2 });
   });
 
-  it('etiqueta el mes en español, con año solo si no es el actual', () => {
+  it('labels the month in English, with the year only if it is not the current one', () => {
     const today = new Date(2026, 11, 14);
-    expect(monthLabel('2026-12', today)).toBe('dic');
-    expect(monthLabel('2025-12', today)).toBe('dic 2025');
+    expect(monthLabel('2026-12', today)).toBe('Dec');
+    expect(monthLabel('2025-12', today)).toBe('Dec 2025');
   });
 
-  it('porcentaje entero, 0 sin total', () => {
+  it('integer percentage, 0 without a total', () => {
     expect(percentOf(1, 3)).toBe(33);
     expect(percentOf(0, 0)).toBe(0);
   });

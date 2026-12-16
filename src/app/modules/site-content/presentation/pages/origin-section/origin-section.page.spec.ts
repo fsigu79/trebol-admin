@@ -24,7 +24,7 @@ describe('OriginSectionPage', () => {
 
   async function setup() {
     const save = vi.fn(async ({ content }) => ({ section: { ...current, ...content, updatedAt: new Date() } }));
-    // MaterialModule trae su propio MatSnackBar: sin el stub, el aviso deja un temporizador de 3 s.
+    // MaterialModule brings its own MatSnackBar: without the stub, the snackbar leaves a 3 s timer behind.
     vi.spyOn(MatSnackBar.prototype, 'open').mockReturnValue({} as never);
     TestBed.configureTestingModule({
       imports: [OriginSectionPage],
@@ -39,7 +39,7 @@ describe('OriginSectionPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    const publish = () => [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Publicar'))!;
+    const publish = () => [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Publish'))!;
     const settle = async () => {
       await fixture.whenStable();
       fixture.detectChanges();
@@ -47,15 +47,15 @@ describe('OriginSectionPage', () => {
     return { el, publish, settle, save };
   }
 
-  it('carga el contenido actual y avisa que aún no se ha editado', async () => {
+  it('loads the current content and notes it has not been edited yet', async () => {
     const { el, publish } = await setup();
     expect(el.querySelector<HTMLInputElement>('input[formcontrolname=title]')!.value).toBe(current.title);
-    expect(el.textContent).toContain('aún no se ha editado');
-    expect(el.querySelector('#origin-status')!.textContent).toContain('Por defecto');
+    expect(el.textContent).toContain('not edited yet');
+    expect(el.querySelector('#origin-status')!.textContent).toContain('Default');
     expect(publish().disabled).toBe(true);
   });
 
-  it('un campo obligatorio vacío se marca y no se publica', async () => {
+  it('an empty required field is flagged and not published', async () => {
     const { el, publish, settle, save } = await setup();
     const title = el.querySelector<HTMLInputElement>('input[formcontrolname=title]')!;
     title.value = '';
@@ -63,26 +63,26 @@ describe('OriginSectionPage', () => {
     title.dispatchEvent(new Event('blur'));
     await settle();
     expect(title.getAttribute('aria-invalid')).toBe('true');
-    expect(el.querySelector('#origin-title-hint .text-danger')!.textContent).toContain('El título es obligatorio');
+    expect(el.querySelector('#origin-title-hint .text-danger')!.textContent).toContain('Title is required');
     publish().click();
     await settle();
     expect(save).not.toHaveBeenCalled();
   });
 
-  it('editar el título actualiza la vista previa y publica el contenido', async () => {
+  it('editing the title updates the preview and publishes the content', async () => {
     const { el, publish, settle, save } = await setup();
     const title = el.querySelector<HTMLInputElement>('input[formcontrolname=title]')!;
     title.value = 'Grown in the Andes';
     title.dispatchEvent(new Event('input'));
     await settle();
-    expect(el.querySelector('[aria-label="Vista previa"]')!.textContent).toContain('Grown in the Andes');
-    expect(el.querySelector('#origin-status')!.textContent).toContain('Cambios sin publicar');
+    expect(el.querySelector('[aria-label="Preview"]')!.textContent).toContain('Grown in the Andes');
+    expect(el.querySelector('#origin-status')!.textContent).toContain('Unpublished changes');
     publish().click();
     await settle();
     expect(save).toHaveBeenCalledWith({
       content: { eyebrow: current.eyebrow, title: 'Grown in the Andes', text: current.text, cta: current.cta },
       image: { kind: 'keep' },
     });
-    expect(el.querySelector('#origin-status')!.textContent).toContain('Publicado');
+    expect(el.querySelector('#origin-status')!.textContent).toContain('Published');
   });
 });

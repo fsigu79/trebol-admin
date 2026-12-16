@@ -1,7 +1,7 @@
 export const environment = {
   production: false,
   apiUrl: 'http://localhost:3000/api',
-  /** Sitio público (trebol-web): botón "Ver sitio web" de la barra superior. */
+  /** Public site (trebol-web): top bar "View website" button. */
   siteUrl: 'http://localhost:4200',
   useMocks: false,
 };

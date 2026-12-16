@@ -1,6 +1,6 @@
 /**
- * API pública del módulo de solicitudes: lo único que otros módulos pueden usar de él
- * (el dashboard muestra las solicitudes con las mismas etiquetas, colores y fechas).
+ * Public API of the requests module: the only part other modules may use
+ * (the dashboard shows requests with the same labels, colors and dates).
  */
 export {
   QUOTE_REQUEST_STATUS_LABELS,

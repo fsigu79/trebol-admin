@@ -1,21 +1,21 @@
 <div class="flex flex-col gap-4">
-  <!-- Encabezado -->
+  <!-- Header -->
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div class="min-w-0">
       <h1 class="text-xl font-bold text-ink sm:text-2xl">Product lines</h1>
       <p class="m-0 mt-1 text-sm text-ink-muted">
-        La sección "Explore Our Product Lines" del home: su título, su descripción y las tarjetas de la grilla
-        (imagen, nombre y enlace "View products").
+        The home page's "Explore Our Product Lines" section: its title, its description and the grid cards
+        (image, name and "View products" link).
       </p>
     </div>
     @if (canAdd()) {
       <a id="new-product-line" routerLink="new" class="ui-btn ui-btn-primary">
-        <i-tabler name="plus" class="icon-16"></i-tabler> Nueva línea
+        <i-tabler name="plus" class="icon-16"></i-tabler> New line
       </a>
     } @else {
-      <span [matTooltip]="'La grilla admite ' + max + ' líneas'">
+      <span [matTooltip]="'The grid holds ' + max + ' lines'">
         <button id="new-product-line" type="button" class="ui-btn ui-btn-primary" disabled>
-          <i-tabler name="plus" class="icon-16"></i-tabler> Nueva línea
+          <i-tabler name="plus" class="icon-16"></i-tabler> New line
         </button>
       </span>
     }
@@ -29,35 +29,35 @@
     <ui-card>
       <div class="flex flex-wrap items-center justify-between gap-3">
         <span class="text-sm text-danger" role="alert">{{ message }}</span>
-        <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Reintentar</button>
+        <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Retry</button>
       </div>
     </ui-card>
   } @else if (lines(); as list) {
-    <!-- Título y descripción de la sección -->
-    <ui-card title="Título y descripción de la sección" subtitle="Se muestran sobre la grilla de líneas en el home.">
+    <!-- Section title and description -->
+    <ui-card title="Section title and description" subtitle="Shown above the lines grid on the home page.">
       <form [formGroup]="header" (ngSubmit)="saveHeader()" class="flex flex-col gap-4" novalidate>
         <div class="grid gap-x-4 gap-y-3 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <ui-field label="Título" for="product-lines-title" [required]="true">
+          <ui-field label="Title" for="product-lines-title" [required]="true">
             <input id="product-lines-title" class="ui-input" formControlName="title" [maxlength]="limits.title"
               autocomplete="off" aria-describedby="product-lines-title-hint" [attr.aria-invalid]="titleError()" />
             <span uiFieldHint id="product-lines-title-hint">
               @if (titleError()) {
-                <span class="text-danger">El título es obligatorio</span>
+                <span class="text-danger">Title is required</span>
               } @else {
-                Encabezado de la sección.
+                The section's heading.
               }
             </span>
             <span uiFieldAside class="font-mono whitespace-nowrap">{{ headerDraft().title.length }} / {{ limits.title }}</span>
           </ui-field>
 
-          <ui-field label="Descripción" for="product-lines-text" [required]="true">
+          <ui-field label="Description" for="product-lines-text" [required]="true">
             <textarea id="product-lines-text" class="ui-input" formControlName="text" rows="2"
               [maxlength]="limits.text" aria-describedby="product-lines-text-hint" [attr.aria-invalid]="textError()"></textarea>
             <span uiFieldHint id="product-lines-text-hint">
               @if (textError()) {
-                <span class="text-danger">La descripción es obligatoria</span>
+                <span class="text-danger">Description is required</span>
               } @else {
-                Texto corto bajo el título.
+                Short text below the title.
               }
             </span>
             <span uiFieldAside class="font-mono whitespace-nowrap">{{ headerDraft().text.length }} / {{ limits.text }}</span>
@@ -66,7 +66,7 @@
         <div class="flex justify-end">
           <button type="submit" class="ui-btn ui-btn-primary" [disabled]="!headerDirty() || savingHeader()">
             <i-tabler name="upload" class="icon-16"></i-tabler>
-            {{ savingHeader() ? 'Publicando…' : 'Publicar título y descripción' }}
+            {{ savingHeader() ? 'Publishing…' : 'Publish title and description' }}
           </button>
         </div>
       </form>
@@ -76,25 +76,25 @@
       <ui-card>
         <div class="flex flex-col items-center gap-3 py-10 text-center">
           <i-tabler name="photo" class="icon-32 text-ink-muted"></i-tabler>
-          <p class="m-0 text-sm text-ink-muted">Aún no hay líneas. El sitio muestra sus líneas por defecto.</p>
-          <a routerLink="new" class="ui-btn ui-btn-primary">Crear la primera línea</a>
+          <p class="m-0 text-sm text-ink-muted">No lines yet. The site shows its default lines.</p>
+          <a routerLink="new" class="ui-btn ui-btn-primary">Create the first line</a>
         </div>
       </ui-card>
     } @else {
       <section class="overflow-hidden rounded-xl border border-line bg-surface shadow-sm" aria-labelledby="product-lines-table-title">
         <div class="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
-          <h2 id="product-lines-table-title" class="text-base font-semibold text-ink">Tarjetas de la grilla</h2>
+          <h2 id="product-lines-table-title" class="text-base font-semibold text-ink">Grid cards</h2>
           <span id="product-lines-count" class="ml-auto font-mono text-xs text-ink-muted">
-            {{ list.length }} de {{ max }} · {{ activeCount() }} activas
+            {{ list.length }} of {{ max }} · {{ activeCount() }} active
           </span>
         </div>
 
         @if (busy() === 'order') {
-          <mat-progress-bar mode="indeterminate" aria-label="Guardando orden"></mat-progress-bar>
+          <mat-progress-bar mode="indeterminate" aria-label="Saving order"></mat-progress-bar>
         }
         @if (activeCount() === 0) {
           <p class="m-0 border-b border-line bg-caution-soft px-4 py-2 text-xs text-caution">
-            Ninguna línea está activa: el sitio muestra sus líneas por defecto.
+            No line is active: the site shows its default lines.
           </p>
         }
 
@@ -102,12 +102,12 @@
           <table class="w-full min-w-[760px] border-collapse text-sm">
             <thead>
               <tr class="border-b border-line bg-surface-muted text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">
-                <th scope="col" class="w-14 px-3 py-2.5 text-center">Orden</th>
-                <th scope="col" class="px-3 py-2.5">Línea</th>
-                <th scope="col" class="px-3 py-2.5">Enlace</th>
-                <th scope="col" class="px-3 py-2.5">En la grilla</th>
-                <th scope="col" class="px-3 py-2.5">Estado</th>
-                <th scope="col" class="py-2.5 pr-4 pl-3 text-right"><span class="sr-only">Acciones</span></th>
+                <th scope="col" class="w-14 px-3 py-2.5 text-center">Order</th>
+                <th scope="col" class="px-3 py-2.5">Line</th>
+                <th scope="col" class="px-3 py-2.5">Link</th>
+                <th scope="col" class="px-3 py-2.5">In the grid</th>
+                <th scope="col" class="px-3 py-2.5">Status</th>
+                <th scope="col" class="py-2.5 pr-4 pl-3 text-right"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -135,7 +135,7 @@
                     @if (slotOf().get(line.id); as slot) {
                       <span class="text-ink">{{ slot }}</span>
                     } @else {
-                      <span class="text-ink-muted">Sin lugar</span>
+                      <span class="text-ink-muted">No slot</span>
                     }
                   </td>
                   <td class="px-3 py-2">
@@ -143,28 +143,28 @@
                       [checked]="line.isActive"
                       [disabled]="busy() !== null"
                       (change)="toggleActive(line, $event.checked)"
-                      [attr.aria-label]="'Mostrar la línea ' + line.name + ' en el sitio'"
+                      [attr.aria-label]="'Show the line ' + line.name + ' on the site'"
                     >
                       <span class="text-xs font-semibold" [class]="line.isActive ? 'text-positive' : 'text-ink-muted'">
-                        {{ line.isActive ? 'Activa' : 'Inactiva' }}
+                        {{ line.isActive ? 'Active' : 'Inactive' }}
                       </span>
                     </mat-slide-toggle>
                   </td>
                   <td class="py-2 pr-4 pl-3">
                     <div class="flex items-center justify-end gap-0.5">
                       <button type="button" class="ui-icon-btn size-8" (click)="move(i, i - 1)"
-                        [disabled]="first || busy() !== null" matTooltip="Subir" aria-label="Subir">
+                        [disabled]="first || busy() !== null" matTooltip="Move up" aria-label="Move up">
                         <i-tabler name="arrow-up" class="icon-16"></i-tabler>
                       </button>
                       <button type="button" class="ui-icon-btn size-8" (click)="move(i, i + 1)"
-                        [disabled]="last || busy() !== null" matTooltip="Bajar" aria-label="Bajar">
+                        [disabled]="last || busy() !== null" matTooltip="Move down" aria-label="Move down">
                         <i-tabler name="arrow-down" class="icon-16"></i-tabler>
                       </button>
-                      <a [routerLink]="line.id" class="ui-icon-btn size-8" matTooltip="Editar" aria-label="Editar">
+                      <a [routerLink]="line.id" class="ui-icon-btn size-8" matTooltip="Edit" aria-label="Edit">
                         <i-tabler name="pencil" class="icon-16"></i-tabler>
                       </a>
                       <button type="button" class="ui-icon-btn size-8 text-danger" (click)="remove(line)"
-                        [disabled]="busy() !== null" matTooltip="Borrar" aria-label="Borrar">
+                        [disabled]="busy() !== null" matTooltip="Delete" aria-label="Delete">
                         <i-tabler name="trash" class="icon-16"></i-tabler>
                       </button>
                     </div>
@@ -178,13 +178,13 @@
         <p class="m-0 flex items-start gap-2 border-t border-line bg-surface-muted px-4 py-2 text-xs text-ink-muted">
           <i-tabler name="info-circle" class="icon-16 shrink-0"></i-tabler>
           <span>
-            La grilla del sitio tiene {{ max }} espacios: izquierda (alta), centro arriba, centro abajo y derecha (alta),
-            en el orden de esta lista. Activar, ordenar y borrar se publican al instante.
+            The site grid has {{ max }} slots: left (tall), center top, center bottom and right (tall),
+            in the order of this list. Activating, reordering and deleting publish right away.
           </span>
         </p>
       </section>
     }
   } @else {
-    <mat-progress-bar mode="indeterminate" aria-label="Cargando"></mat-progress-bar>
+    <mat-progress-bar mode="indeterminate" aria-label="Loading"></mat-progress-bar>
   }
 </div>

@@ -6,13 +6,13 @@ import { catchError } from 'rxjs/operators';
 import { API_BASE_URL } from '@core/config/api.config';
 import { SessionStore } from '../domain/ports/session.store';
 
-/** Respuestas 401 que no significan "se cerró la sesión" (las maneja quien llama). */
+/** 401 responses that don't mean "signed out" (the caller handles them). */
 const AUTH_ENDPOINTS = ['/auth/login', '/auth/me', '/auth/logout'];
 
 /**
- * Para la API: envía la cookie de sesión (`withCredentials`, necesario cuando el admin y la API
- * están en orígenes distintos, como en desarrollo). Si el backend responde 401, la sesión
- * venció o la cerraron: borra el usuario y manda al login recordando dónde estaba.
+ * For the API: sends the session cookie (`withCredentials`, needed when the admin and the API
+ * are on different origins, as in development). If the backend responds 401, the session
+ * expired or was closed: clears the user and goes to login, remembering where it was.
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const baseUrl = inject(API_BASE_URL);

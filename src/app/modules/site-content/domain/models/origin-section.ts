@@ -1,9 +1,9 @@
 import { DomainError } from '@shared/domain/domain-error';
 import { isSafeHref } from './site-rules';
 
-/** "Our Origin" del home: etiqueta, título, texto, un botón y una imagen. */
+/** Home "Our Origin": eyebrow, title, text, a button and an image. */
 export interface OriginContent {
-  /** Texto pequeño sobre el título, p. ej. "Our Origin". */
+  /** Small text above the title, e.g. "Our Origin". */
   eyebrow: string;
   title: string;
   text: string;
@@ -11,13 +11,13 @@ export interface OriginContent {
 }
 
 export interface OriginSection extends OriginContent {
-  /** null = sin imagen propia: el sitio usa la suya por defecto. */
+  /** null = no custom image: the site uses its default one. */
   imageUrl: string | null;
-  /** null = nunca se editó (contenido por defecto). */
+  /** null = never edited (default content). */
   updatedAt: Date | null;
 }
 
-/** Igual que el backend. */
+/** Same as the backend. */
 export const ORIGIN_LIMITS = { eyebrow: 40, title: 120, text: 600, ctaLabel: 40, ctaHref: 500 } as const;
 
 export function normalizeOriginContent(content: OriginContent): OriginContent {
@@ -27,10 +27,10 @@ export function normalizeOriginContent(content: OriginContent): OriginContent {
   const label = content.cta.label.trim();
   const href = content.cta.href.trim();
   if (!eyebrow || !title || !text || !label || !href) {
-    throw new DomainError('Completa la etiqueta, el título, el texto y el botón', 'ORIGIN_REQUIRED');
+    throw new DomainError('Fill in the eyebrow, title, text and button', 'ORIGIN_REQUIRED');
   }
   if (!isSafeHref(href)) {
-    throw new DomainError('El enlace del botón debe empezar con #, /, http(s)://, mailto: o tel:', 'ORIGIN_UNSAFE_HREF');
+    throw new DomainError('The button link must start with #, /, http(s)://, mailto: or tel:', 'ORIGIN_UNSAFE_HREF');
   }
   return { eyebrow, title, text, cta: { label, href } };
 }

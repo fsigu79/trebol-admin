@@ -14,8 +14,8 @@ import {
 import { HeroSlide, MAX_HERO_SLIDES, canAddSlide } from '../../../domain/models/hero-slide';
 
 /**
- * Home › Hero: lista de slides del carrusel. Activar, ordenar y borrar se publican al instante;
- * textos, botones e imagen se editan en el editor de cada slide.
+ * Home › Hero: list of carousel slides. Activating, reordering and deleting publish instantly;
+ * text, buttons and image are edited in each slide's editor.
  */
 @Component({
   selector: 'app-hero-slides-page',
@@ -34,7 +34,7 @@ export class HeroSlidesPage implements OnInit {
   protected readonly slides = signal<HeroSlide[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
-  /** Id del slide con una operación en curso (o 'order' mientras se reordena). */
+  /** Id of the slide with an operation in progress (or 'order' while reordering). */
   protected readonly busy = signal<string | null>(null);
 
   protected readonly canAdd = computed(() => canAddSlide(this.slides()?.length ?? 0));
@@ -57,7 +57,7 @@ export class HeroSlidesPage implements OnInit {
     return this.run(slide.id, async () => {
       const updated = await this.setActive.execute(slide, isActive);
       this.slides.update((list) => list?.map((s) => (s.id === updated.id ? updated : s)) ?? null);
-      this.notify(isActive ? 'Slide activado: ya se muestra en el sitio' : 'Slide desactivado: ya no se muestra');
+      this.notify(isActive ? 'Slide activated: now shown on the site' : 'Slide deactivated: no longer shown');
     });
   }
 
@@ -70,13 +70,13 @@ export class HeroSlidesPage implements OnInit {
   }
 
   protected remove(slide: HeroSlide, index: number): Promise<void> {
-    if (!confirm(`¿Borrar el slide ${index + 1} "${slide.title}"? También se borra su imagen.`)) {
+    if (!confirm(`Delete slide ${index + 1} "${slide.title}"? Its image is deleted too.`)) {
       return Promise.resolve();
     }
     return this.run(slide.id, async () => {
       await this.deleteSlide.execute(slide.id);
       this.slides.update((list) => list?.filter((s) => s.id !== slide.id) ?? null);
-      this.notify('Slide borrado');
+      this.notify('Slide deleted');
     });
   }
 
@@ -87,14 +87,14 @@ export class HeroSlidesPage implements OnInit {
       await action();
     } catch (error) {
       this.errorMessage.set(this.messageOf(error));
-      await this.load(); // vuelve a lo que de verdad hay en el backend
+      await this.load(); // back to what's actually in the backend
     } finally {
       this.busy.set(null);
     }
   }
 
   private messageOf(error: unknown): string {
-    return error instanceof DomainError ? error.message : 'Ocurrió un error inesperado. Inténtalo de nuevo.';
+    return error instanceof DomainError ? error.message : 'Something went wrong. Please try again.';
   }
 
   private notify(message: string): void {

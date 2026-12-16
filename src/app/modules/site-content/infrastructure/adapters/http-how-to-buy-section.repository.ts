@@ -6,13 +6,13 @@ import { toDomainError } from '@shared/infrastructure/http-error';
 import { HowToBuyContent, HowToBuySection } from '../../domain/models/how-to-buy-section';
 import { HowToBuySectionRepository } from '../../domain/ports/how-to-buy-section.repository';
 
-/** Respuesta del backend (fechas como texto ISO). */
+/** Backend response (dates as ISO strings). */
 interface HowToBuySectionDto extends HowToBuyContent {
   imageUrl: string | null;
   updatedAt: string | null;
 }
 
-/** Adaptador HTTP: {apiUrl}/site/home/how-to-buy. Traduce errores HTTP a DomainError. */
+/** HTTP adapter: {apiUrl}/site/home/how-to-buy. Maps HTTP errors to DomainError. */
 @Injectable()
 export class HttpHowToBuySectionRepository extends HowToBuySectionRepository {
   private readonly http = inject(HttpClient);
@@ -20,13 +20,13 @@ export class HttpHowToBuySectionRepository extends HowToBuySectionRepository {
 
   override async get(): Promise<HowToBuySection> {
     return toSection(
-      await this.call(this.http.get<HowToBuySectionDto>(this.base), 'No se pudo cargar la sección.'),
+      await this.call(this.http.get<HowToBuySectionDto>(this.base), "Couldn't load the section."),
     );
   }
 
   override async save(content: HowToBuyContent): Promise<HowToBuySection> {
     return toSection(
-      await this.call(this.http.put<HowToBuySectionDto>(this.base, content), 'No se pudieron guardar los cambios.'),
+      await this.call(this.http.put<HowToBuySectionDto>(this.base, content), "Couldn't save the changes."),
     );
   }
 
@@ -34,13 +34,13 @@ export class HttpHowToBuySectionRepository extends HowToBuySectionRepository {
     const body = new FormData();
     body.append('image', image);
     return toSection(
-      await this.call(this.http.post<HowToBuySectionDto>(`${this.base}/image`, body), 'No se pudo subir la imagen.'),
+      await this.call(this.http.post<HowToBuySectionDto>(`${this.base}/image`, body), "Couldn't upload the image."),
     );
   }
 
   override async removeImage(): Promise<HowToBuySection> {
     return toSection(
-      await this.call(this.http.delete<HowToBuySectionDto>(`${this.base}/image`), 'No se pudo quitar la imagen.'),
+      await this.call(this.http.delete<HowToBuySectionDto>(`${this.base}/image`), "Couldn't remove the image."),
     );
   }
 

@@ -27,30 +27,30 @@ export class GetHeroSlideUseCase {
   }
 }
 
-/** Qué hacer con la imagen al guardar: dejarla, reemplazarla o quitarla. */
+/** What to do with the image on save: keep, replace or remove it. */
 export type ImageChange =
   | { kind: 'keep' }
   | { kind: 'replace'; file: Blob & ImageFile }
   | { kind: 'remove' };
 
 export interface SaveHeroSlideInput {
-  /** Sin id = slide nuevo (se agrega al final del carrusel). */
+  /** No id = new slide (added at the end of the carousel). */
   id?: string;
   content: HeroSlideContent;
   image: ImageChange;
-  /** Para un slide nuevo: cuántos hay, para respetar el máximo. */
+  /** For a new slide: how many there are, to respect the maximum. */
   currentCount?: number;
 }
 
 export interface SaveHeroSlideResult {
   slide: HeroSlide;
-  /** Textos guardados pero la imagen falló: el slide ya existe y se puede reintentar la imagen. */
+  /** Texts saved but the image failed: the slide already exists and the image can be retried. */
   imageError?: DomainError;
 }
 
 /**
- * Publica un slide de una vez: textos y botones, y luego la imagen (si cambió).
- * Valida todo antes de llamar al backend, para no dejar un slide a medias por un archivo inválido.
+ * Publishes a slide in one go: texts and buttons, and then the image (if it changed).
+ * Validates everything before calling the backend, so an invalid file doesn't leave a half-saved slide.
  */
 export class SaveHeroSlideUseCase {
   constructor(private readonly repository: HeroSlideRepository) {}
@@ -59,7 +59,7 @@ export class SaveHeroSlideUseCase {
     const normalized = normalizeHeroSlideContent(content);
     if (image.kind === 'replace') assertValidHeroImage(image.file);
     if (!id && !canAddSlide(currentCount)) {
-      throw new DomainError(`El hero admite hasta ${MAX_HERO_SLIDES} slides`, 'HERO_SLIDES_LIMIT');
+      throw new DomainError(`The hero allows up to ${MAX_HERO_SLIDES} slides`, 'HERO_SLIDES_LIMIT');
     }
 
     const slide = id
@@ -77,7 +77,7 @@ export class SaveHeroSlideUseCase {
   }
 }
 
-/** Activa o desactiva un slide desde la lista, sin tocar el resto. */
+/** Activates or deactivates a slide from the list, without touching the rest. */
 export class SetHeroSlideActiveUseCase {
   constructor(private readonly repository: HeroSlideRepository) {}
 
@@ -95,7 +95,7 @@ export class DeleteHeroSlideUseCase {
   }
 }
 
-/** Mueve un slide de posición `from` a `to` dentro de la lista actual. */
+/** Moves a slide from position `from` to `to` within the current list. */
 export class MoveHeroSlideUseCase {
   constructor(private readonly repository: HeroSlideRepository) {}
 

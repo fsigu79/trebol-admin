@@ -1,16 +1,16 @@
 <div class="flex flex-col gap-4">
-  <!-- Encabezado -->
+  <!-- Header -->
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div class="min-w-0">
-      <h1 class="text-xl font-bold text-ink sm:text-2xl">Hero · slides del carrusel</h1>
+      <h1 class="text-xl font-bold text-ink sm:text-2xl">Hero · carousel slides</h1>
       <p class="m-0 mt-1 text-sm text-ink-muted">
-        Cada slide tiene su imagen, título, descripción y dos botones. El sitio los muestra en este orden, rotando.
+        Each slide has its image, title, description and two buttons. The site rotates through them in this order.
       </p>
     </div>
     <a [routerLink]="canAdd() ? 'new' : null" class="ui-btn ui-btn-primary"
       [class]="canAdd() ? '' : 'pointer-events-none opacity-50'" [attr.aria-disabled]="canAdd() ? null : 'true'"
       [attr.tabindex]="canAdd() ? null : -1">
-      <i-tabler name="plus" class="icon-16"></i-tabler> Nuevo slide
+      <i-tabler name="plus" class="icon-16"></i-tabler> New slide
     </a>
   </div>
 
@@ -22,7 +22,7 @@
     <ui-card>
       <div class="flex flex-wrap items-center justify-between gap-3">
         <span class="text-sm text-danger" role="alert">{{ message }}</span>
-        <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Reintentar</button>
+        <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Retry</button>
       </div>
     </ui-card>
   } @else if (slides(); as list) {
@@ -30,30 +30,30 @@
       <ui-card>
         <div class="flex flex-col items-center gap-3 py-10 text-center">
           <i-tabler name="carousel-horizontal" class="icon-32 text-ink-muted"></i-tabler>
-          <p class="m-0 text-sm text-ink-muted">Aún no hay slides. El sitio muestra su hero por defecto.</p>
-          <a routerLink="new" class="ui-btn ui-btn-primary">Crear el primer slide</a>
+          <p class="m-0 text-sm text-ink-muted">No slides yet. The site shows its default hero.</p>
+          <a routerLink="new" class="ui-btn ui-btn-primary">Create the first slide</a>
         </div>
       </ui-card>
     } @else {
       <section class="overflow-hidden rounded-xl border border-line bg-surface shadow-sm" aria-labelledby="hero-slides-table-title">
         <div class="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
-          <h2 id="hero-slides-table-title" class="text-sm font-semibold text-ink">Slides del carrusel</h2>
+          <h2 id="hero-slides-table-title" class="text-sm font-semibold text-ink">Carousel slides</h2>
           <span id="hero-slides-count" class="ml-auto font-mono text-xs text-ink-muted">
-            {{ list.length }} de {{ max }} · {{ activeCount() }} activos
+            {{ list.length }} of {{ max }} · {{ activeCount() }} active
           </span>
         </div>
 
         @if (busy() === 'order') {
-          <mat-progress-bar mode="indeterminate" aria-label="Guardando orden"></mat-progress-bar>
+          <mat-progress-bar mode="indeterminate" aria-label="Saving order"></mat-progress-bar>
         }
         @if (activeCount() === 0) {
           <p class="m-0 border-b border-line bg-caution-soft px-4 py-2 text-xs text-caution">
-            Ningún slide está activo: el sitio muestra su hero por defecto.
+            No slide is active: the site shows its default hero.
           </p>
         }
         @if (!canAdd()) {
           <p class="m-0 border-b border-line bg-surface-muted px-4 py-2 text-xs text-ink-muted">
-            Llegaste al máximo de {{ max }} slides. Borra uno para crear otro.
+            You've reached the maximum of {{ max }} slides. Delete one to create another.
           </p>
         }
 
@@ -61,11 +61,11 @@
           <table class="w-full min-w-[760px] border-collapse text-sm">
             <thead>
               <tr class="border-b border-line bg-surface-muted text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">
-                <th scope="col" class="w-14 px-3 py-2.5 text-center">Orden</th>
+                <th scope="col" class="w-14 px-3 py-2.5 text-center">Order</th>
                 <th scope="col" class="px-3 py-2.5">Slide</th>
-                <th scope="col" class="px-3 py-2.5">Botones</th>
-                <th scope="col" class="px-3 py-2.5">Estado</th>
-                <th scope="col" class="py-2.5 pr-4 pl-3 text-right"><span class="sr-only">Acciones</span></th>
+                <th scope="col" class="px-3 py-2.5">Buttons</th>
+                <th scope="col" class="px-3 py-2.5">Status</th>
+                <th scope="col" class="py-2.5 pr-4 pl-3 text-right"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -104,28 +104,28 @@
                       [checked]="slide.isActive"
                       [disabled]="busy() !== null"
                       (change)="toggleActive(slide, $event.checked)"
-                      [attr.aria-label]="'Mostrar el slide ' + (i + 1) + ' en el sitio'"
+                      [attr.aria-label]="'Show slide ' + (i + 1) + ' on the site'"
                     >
                       <span class="text-xs font-semibold" [class]="slide.isActive ? 'text-positive' : 'text-ink-muted'">
-                        {{ slide.isActive ? 'Activo' : 'Inactivo' }}
+                        {{ slide.isActive ? 'Active' : 'Inactive' }}
                       </span>
                     </mat-slide-toggle>
                   </td>
                   <td class="py-2 pr-4 pl-3">
                     <div class="flex items-center justify-end gap-0.5">
                       <button type="button" class="ui-icon-btn size-8" (click)="move(i, i - 1)"
-                        [disabled]="first || busy() !== null" matTooltip="Subir" aria-label="Subir">
+                        [disabled]="first || busy() !== null" matTooltip="Move up" aria-label="Move up">
                         <i-tabler name="arrow-up" class="icon-16"></i-tabler>
                       </button>
                       <button type="button" class="ui-icon-btn size-8" (click)="move(i, i + 1)"
-                        [disabled]="last || busy() !== null" matTooltip="Bajar" aria-label="Bajar">
+                        [disabled]="last || busy() !== null" matTooltip="Move down" aria-label="Move down">
                         <i-tabler name="arrow-down" class="icon-16"></i-tabler>
                       </button>
-                      <a [routerLink]="slide.id" class="ui-icon-btn size-8" matTooltip="Editar" aria-label="Editar">
+                      <a [routerLink]="slide.id" class="ui-icon-btn size-8" matTooltip="Edit" aria-label="Edit">
                         <i-tabler name="pencil" class="icon-16"></i-tabler>
                       </a>
                       <button type="button" class="ui-icon-btn size-8 text-danger" (click)="remove(slide, i)"
-                        [disabled]="busy() !== null" matTooltip="Borrar" aria-label="Borrar">
+                        [disabled]="busy() !== null" matTooltip="Delete" aria-label="Delete">
                         <i-tabler name="trash" class="icon-16"></i-tabler>
                       </button>
                     </div>
@@ -137,11 +137,11 @@
         </div>
         <p class="m-0 flex items-start gap-2 border-t border-line bg-surface-muted px-4 py-2 text-xs text-ink-muted">
           <i-tabler name="info-circle" class="icon-16 shrink-0"></i-tabler>
-          <span>Activar, ordenar y borrar se publican al instante. Textos, botones e imagen se editan con el lápiz.</span>
+          <span>Activating, reordering and deleting publish instantly. Edit text, buttons and image with the pencil.</span>
         </p>
       </section>
     }
   } @else {
-    <mat-progress-bar mode="indeterminate" aria-label="Cargando"></mat-progress-bar>
+    <mat-progress-bar mode="indeterminate" aria-label="Loading"></mat-progress-bar>
   }
 </div>

@@ -25,7 +25,7 @@ function fakeRepository() {
     saveHeader: vi.fn(async (h) => h),
     list: vi.fn(),
     get: vi.fn(),
-    create: vi.fn(async (c: ProductLineContent) => line('nueva', c)),
+    create: vi.fn(async (c: ProductLineContent) => line('new', c)),
     update: vi.fn(async (id: string, c: ProductLineContent) => line(id, c)),
     remove: vi.fn(),
     reorder: vi.fn(async (ids: string[]) => ids.map((id, position) => line(id, { position }))),
@@ -36,24 +36,24 @@ function fakeRepository() {
 
 const png = { type: 'image/png', size: 10 } as Blob & { type: string; size: number };
 
-describe('Product lines (casos de uso del admin)', () => {
-  it('crea la línea normalizada y sube su imagen', async () => {
+describe('Product lines (admin use cases)', () => {
+  it('creates the normalized line and uploads its image', async () => {
     const repo = fakeRepository();
     const { line: saved } = await new SaveProductLineUseCase(repo).execute({ content, image: { kind: 'replace', file: png } });
     expect(repo.create).toHaveBeenCalledWith({ ...content, name: 'Bouquets' });
-    expect(repo.uploadImage).toHaveBeenCalledWith('nueva', png);
+    expect(repo.uploadImage).toHaveBeenCalledWith('new', png);
     expect(saved.imageUrl).toBe('http://x/l.png');
   });
 
-  it(`no crea más de ${MAX_PRODUCT_LINES} líneas`, async () => {
+  it(`does not create more than ${MAX_PRODUCT_LINES} lines`, async () => {
     const repo = fakeRepository();
     await expect(
       new SaveProductLineUseCase(repo).execute({ content, image: { kind: 'keep' }, currentCount: MAX_PRODUCT_LINES }),
-    ).rejects.toThrow(/hasta 4/);
+    ).rejects.toThrow(/up to 4/);
     expect(repo.create).not.toHaveBeenCalled();
   });
 
-  it('rechaza enlaces peligrosos antes de llamar al backend', async () => {
+  it('rejects dangerous links before calling the backend', async () => {
     const repo = fakeRepository();
     await expect(
       new SaveProductLineUseCase(repo).execute({ content: { ...content, href: 'javascript:x' }, image: { kind: 'keep' } }),
@@ -61,7 +61,7 @@ describe('Product lines (casos de uso del admin)', () => {
     expect(repo.create).not.toHaveBeenCalled();
   });
 
-  it('activar/desactivar conserva nombre y enlace', async () => {
+  it('activating/deactivating keeps the name and link', async () => {
     const repo = fakeRepository();
     await new SetProductLineActiveUseCase(repo).execute(line('a'), false);
     expect(repo.update).toHaveBeenCalledWith('a', {
@@ -72,13 +72,13 @@ describe('Product lines (casos de uso del admin)', () => {
     });
   });
 
-  it('mover envía todos los ids en el nuevo orden', async () => {
+  it('moving sends all ids in the new order', async () => {
     const repo = fakeRepository();
     await new MoveProductLineUseCase(repo).execute([line('a'), line('b'), line('c'), line('d')], 3, 0);
     expect(repo.reorder).toHaveBeenCalledWith(['d', 'a', 'b', 'c']);
   });
 
-  it('el título y la descripción se recortan y son obligatorios', async () => {
+  it('the title and description are trimmed and required', async () => {
     const repo = fakeRepository();
     await new SaveProductLinesHeaderUseCase(repo).execute({ title: ' Lines ', text: ' Text ' });
     expect(repo.saveHeader).toHaveBeenCalledWith({ title: 'Lines', text: 'Text' });

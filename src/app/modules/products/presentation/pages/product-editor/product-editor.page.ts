@@ -70,13 +70,13 @@ import { createVariationsForm, resetVariations, variationsValue } from '../../co
 
 export const PRODUCTS_URL = '/products';
 
-/** Espera tras la última tecla antes de preguntar si el slug está libre. */
+/** Wait after the last keystroke before asking whether the slug is free. */
 export const SLUG_CHECK_DELAY_MS = 300;
-export const SLUG_TAKEN_MESSAGE = 'Ese slug ya lo usa otro producto.';
+export const SLUG_TAKEN_MESSAGE = 'Another product already uses that slug.';
 
 /**
- * Crea (`/products/new`) o edita (`/products/:id`) un producto: nombre, URL, estado, página del
- * producto (subtítulo, descripción, detalles), variaciones y fotos.
+ * Creates (`/products/new`) or edits (`/products/:id`) a product: name, URL, status, product
+ * page (subtitle, description, details), variations and photos.
  */
 @Component({
   selector: 'app-product-editor-page',
@@ -105,12 +105,12 @@ export class ProductEditorPage implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly dialog = inject(MatDialog);
   private readonly injector = inject(Injector);
-  /** El botón "Nueva categoría" solo para quien puede crearlas (el backend también lo valida). */
+  /** The "New category" button only for those who can create them (the backend validates it too). */
   protected readonly canCreateCategory = inject(CurrentSession).hasPermission('categories.create');
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
 
-  /** Parámetro de ruta (withComponentInputBinding): 'new' o el id del producto. */
+  /** Route parameter (withComponentInputBinding): 'new' or the product id. */
   readonly id = input<string>('new');
 
   protected readonly listUrl = PRODUCTS_URL;
@@ -118,7 +118,7 @@ export class ProductEditorPage implements OnInit {
   protected readonly limits = PRODUCT_LIMITS;
   protected readonly maxImages = MAX_PRODUCT_IMAGES;
   protected readonly acceptedTypes = IMAGE_UPLOAD_RULES.types.join(',');
-  /** Sitio público, para "Ver en el sitio" (vacío: no se muestra el enlace). */
+  /** Public site, for "View on site" (empty: the link is hidden). */
   private readonly siteUrl = environment.siteUrl.replace(/\/+$/, '');
 
   protected readonly product = signal<Product | null>(null);
@@ -127,21 +127,21 @@ export class ProductEditorPage implements OnInit {
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 
-  /** Todas las categorías, activas o no. */
+  /** All categories, active or not. */
   private readonly categories = signal<CategoryOption[]>([]);
-  /** Opciones del desplegable: las activas, y la que ya tiene el producto aunque esté desactivada. */
+  /** Dropdown options: the active ones, plus the product's current one even if inactive. */
   protected readonly categoryOptions = computed(() => {
     const savedId = this.product()?.categoryId;
     return this.categories().filter((c) => c.isActive !== false || c.id === savedId);
   });
-  /** Si no cargan, el producto se puede editar igual: solo se avisa. */
+  /** If they don't load, the product can still be edited: it just warns. */
   protected readonly categoriesError = signal<string | null>(null);
 
-  /** Catálogos de variaciones, activas o no. */
+  /** Variation catalogs, active or not. */
   private readonly colorCatalog = signal<ProductColor[]>([]);
   private readonly stemLengthCatalog = signal<ProductStemLength[]>([]);
   private readonly boxTypeCatalog = signal<BoxTypeOption[]>([]);
-  /** Opciones de la tarjeta Variaciones: las activas, y las que el producto ya tiene aunque estén desactivadas. */
+  /** Variations card options: the active ones, plus the ones the product already has even if inactive. */
   protected readonly colorChoices = computed(() => choicesFor(this.colorCatalog(), this.product()?.colors ?? []));
   protected readonly stemLengthChoices = computed(() =>
     choicesFor(this.stemLengthCatalog(), this.product()?.stemLengths ?? []),
@@ -152,19 +152,19 @@ export class ProductEditorPage implements OnInit {
       (this.product()?.boxes ?? []).map((b) => ({ id: b.boxTypeId, name: b.name, detail: b.detail, isActive: b.isActive })),
     ),
   );
-  /** Si no cargan, se editan igual las que ya tiene: solo se avisa. */
+  /** If they don't load, the ones it already has can still be edited: it just warns. */
   protected readonly optionsError = signal<string | null>(null);
 
-  /** La galería en edición; las fotos nuevas se suben al publicar. */
+  /** The gallery being edited; new photos are uploaded on publish. */
   protected readonly gallery = signal<GalleryItem[]>([]);
 
   /**
-   * Producto nuevo: la URL sigue al nombre hasta que se escribe a mano. Uno guardado no la cambia sola
-   * (cambiarla rompe los enlaces ya compartidos).
+   * New product: the URL follows the name until it's typed by hand. A saved one doesn't change it on its own
+   * (changing it breaks links already shared).
    */
   protected readonly slugFollowsName = signal(false);
 
-  /** ¿Otro producto ya usa el slug? Espera a que se deje de escribir; su propio slug guardado no se consulta. */
+  /** Does another product already use the slug? Waits until typing stops; its own saved slug isn't checked. */
   private readonly slugAvailable: AsyncValidatorFn = (control) => {
     const slug = control.value as string;
     const product = this.product();
@@ -172,7 +172,7 @@ export class ProductEditorPage implements OnInit {
     return timer(SLUG_CHECK_DELAY_MS).pipe(
       switchMap(() => this.checkSlug.execute(slug, product?.id)),
       map((result) => (!result.valid ? { pattern: true } : result.available ? null : { taken: true })),
-      // Si no se puede consultar, no bloquea: al guardar, el backend responde 409 si está ocupado.
+      // If it can't be checked, it doesn't block: on save, the backend answers 409 if it's taken.
       catchError(() => of(null)),
     );
   };
@@ -188,9 +188,9 @@ export class ProductEditorPage implements OnInit {
     }),
     subtitle: ['', Validators.maxLength(PRODUCT_LIMITS.subtitle)],
     description: ['', Validators.maxLength(PRODUCT_LIMITS.description)],
-    /** Filas de "Detalles" (tarjeta Detalles), en orden. */
+    /** "Details" rows (Details card), in order. */
     specs: createSpecsForm(this.fb),
-    /** Colores, longitudes y cajas (tarjeta Variaciones). */
+    /** Colors, stem lengths and boxes (Variations card). */
     variations: createVariationsForm(this.fb),
   });
 
@@ -202,27 +202,27 @@ export class ProductEditorPage implements OnInit {
     { initialValue: this.form.getRawValue() },
   );
   private readonly formDirty = toSignal(this.form.events.pipe(map(() => this.form.dirty)), { initialValue: false });
-  /** Nombre vacío ya tocado: se marca el campo. */
+  /** Empty name already touched: the field is flagged. */
   protected readonly nameError = toSignal(
     this.form.events.pipe(map(() => this.form.controls.name.invalid && this.form.controls.name.touched)),
     { initialValue: false },
   );
-  /** El error de la URL, o null. Ocupada se avisa de inmediato; lo demás, al tocarla. */
+  /** The URL error, or null. Taken is reported right away; the rest, once touched. */
   protected readonly slugError = toSignal(this.form.events.pipe(map(() => this.slugErrorMessage())), {
     initialValue: null,
   });
-  /** Consultando si el slug está libre. */
+  /** Checking whether the slug is free. */
   protected readonly slugPending = toSignal(this.form.events.pipe(map(() => this.form.controls.slug.pending)), {
     initialValue: false,
   });
-  /** Mientras se consulta o si está ocupado no se puede publicar. */
+  /** Can't publish while checking or if it's taken. */
   protected readonly slugBlocksSave = computed(() => this.slugPending() || this.slugError() === SLUG_TAKEN_MESSAGE);
-  /** Producto guardado al que se le cambió la URL: los enlaces anteriores dejarán de funcionar. */
+  /** Saved product whose URL was changed: previous links will stop working. */
   protected readonly slugChanged = computed(() => {
     const saved = this.product()?.slug;
     return !!saved && this.draft().slug !== saved;
   });
-  /** La página publicada del producto guardado, si hay sitio configurado y está activo. */
+  /** The saved product's published page, if a site is configured and it's active. */
   protected readonly publicUrl = computed(() => {
     const product = this.product();
     return this.siteUrl && product?.isActive && product.slug
@@ -235,41 +235,41 @@ export class ProductEditorPage implements OnInit {
   protected readonly formDirtyOrImages = computed(() => this.formDirty() || this.imagesChanged());
   protected readonly hasChanges = computed(() => this.isNew() || this.formDirtyOrImages());
   protected readonly canAddImages = computed(() => this.gallery().length < MAX_PRODUCT_IMAGES);
-  /** Activo sin fotos: el backend no lo permite; se avisa antes de publicar. */
-  /** Saldrá en Best Sellers al publicar. */
+  /** Active without photos: the backend doesn't allow it; warn before publishing. */
+  /** Will appear in Best Sellers on publish. */
   protected readonly inBestSellers = computed(() => showsInBestSellers(this.draft()));
   protected readonly needsImage = computed(() => this.draft().isActive && this.gallery().length === 0);
-  /** La categoría guardada si no vino en la lista (p. ej. falló la carga): sin ella el desplegable se vería vacío. */
-  /** Título de la página: el nombre guardado (o el que se escribe, si es nuevo). */
+  /** The saved category if it didn't come in the list (e.g. loading failed): without it the dropdown would look empty. */
+  /** Page title: the saved name (or the one being typed, if new). */
   protected readonly title = computed(() =>
-    this.isNew() ? this.draft().name.trim() || 'Nuevo producto' : (this.product()?.name ?? ''),
+    this.isNew() ? this.draft().name.trim() || 'New product' : (this.product()?.name ?? ''),
   );
 
-  /** Estado junto al título. */
+  /** Status next to the title. */
   protected readonly status = computed<{ label: string; tone: PillTone }>(() => {
-    if (this.isNew()) return { label: 'Nuevo', tone: 'neutral' };
-    if (this.formDirtyOrImages()) return { label: 'Cambios sin publicar', tone: 'caution' };
-    return this.product()?.isActive ? { label: 'Publicado', tone: 'positive' } : { label: 'Oculto', tone: 'neutral' };
+    if (this.isNew()) return { label: 'New', tone: 'neutral' };
+    if (this.formDirtyOrImages()) return { label: 'Unpublished changes', tone: 'caution' };
+    return this.product()?.isActive ? { label: 'Published', tone: 'positive' } : { label: 'Hidden', tone: 'neutral' };
   });
 
-  /** Vista previa: hasta 3 miniaturas y "+N" con las demás. */
+  /** Preview: up to 3 thumbnails and "+N" for the rest. */
   protected readonly previewThumbs = computed(() => this.gallery().slice(0, 3));
   protected readonly hiddenThumbs = computed(() => Math.max(0, this.gallery().length - 3));
-  /** La categoría elegida en el formulario. */
+  /** The category chosen in the form. */
   private readonly selectedCategory = computed(() => {
     const id = this.draft().categoryId;
     if (!id) return null;
     return this.categories().find((c) => c.id === id) ?? (this.product()?.category?.id === id ? this.product()!.category : null);
   });
-  /** La elegida está desactivada: el sitio no mostrará su nombre. */
+  /** The chosen one is inactive: the site won't show its name. */
   protected readonly selectedCategoryInactive = computed(() => this.selectedCategory()?.isActive === false);
-  /** Lo que mostrará el sitio (nada si está desactivada). */
+  /** What the site will show (nothing if inactive). */
   protected readonly categoryName = computed(() => {
     const selected = this.selectedCategory();
     return selected && selected.isActive !== false ? selected.name : null;
   });
 
-  /** Inicio de la URL pública: sigue a la categoría elegida (`/shop-all/` sin categoría). */
+  /** Start of the public URL: follows the chosen category (`/shop-all/` without one). */
   protected readonly pagePrefix = computed(() => productPagePrefix(this.selectedCategory()?.name));
 
   protected readonly missingSavedCategory = computed(() => {
@@ -279,10 +279,10 @@ export class ProductEditorPage implements OnInit {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.revokeNew(this.gallery()));
-    // Último tramo de la ruta en la barra superior: Catálogo › Productos › <nombre>.
+    // Last breadcrumb segment in the top bar: Catalog › Products › <name>.
     const pageDetail = inject(PageDetail);
-    effect(() => pageDetail.set(this.loaded() ? (this.isNew() ? 'Nuevo producto' : (this.product()?.name ?? null)) : null));
-    // Producto nuevo: la URL se arma con el nombre mientras no se escriba a mano.
+    effect(() => pageDetail.set(this.loaded() ? (this.isNew() ? 'New product' : (this.product()?.name ?? null)) : null));
+    // New product: the URL is built from the name until it's typed by hand.
     this.form.controls.name.valueChanges.pipe(takeUntilDestroyed()).subscribe((name) => {
       if (this.slugFollowsName()) this.form.controls.slug.setValue(slugify(name));
     });
@@ -333,26 +333,26 @@ export class ProductEditorPage implements OnInit {
     }
   }
 
-  /** Crea una categoría en un modal (el mismo formulario de Catálogo › Categorías) y la elige. */
+  /** Creates a category in a modal (the same form as Catalog › Categories) and selects it. */
   protected async newCategory(): Promise<void> {
     const created = await openCategoryDialog(this.dialog, this.injector);
     if (!created) return;
     const option = { id: created.id, name: created.name, isActive: created.isActive };
     this.categories.update((list) =>
-      [...list.filter((c) => c.id !== option.id), option].sort((a, b) => a.name.localeCompare(b.name, 'es')),
+      [...list.filter((c) => c.id !== option.id), option].sort((a, b) => a.name.localeCompare(b.name, 'en')),
     );
     this.categoriesError.set(null);
     this.form.controls.categoryId.setValue(option.id);
     this.form.controls.categoryId.markAsDirty();
-    this.notify(`Categoría "${option.name}" creada y elegida`);
+    this.notify(`Category "${option.name}" created and selected`);
   }
 
-  /** Se escribió en la URL: deja de seguir al nombre (salvo que se borre toda, en un producto nuevo). */
+  /** The URL was typed in: stop following the name (unless it's cleared entirely, on a new product). */
   protected onSlugInput(): void {
     this.slugFollowsName.set(this.isNew() && this.form.controls.slug.value === '');
   }
 
-  /** Al salir del campo: sin espacios en los extremos, en minúsculas y con guiones por espacios. */
+  /** On leaving the field: trimmed, lowercase and with hyphens for spaces. */
   protected normalizeSlug(): void {
     const control = this.form.controls.slug;
     const tidy = tidySlug(control.value);
@@ -367,8 +367,8 @@ export class ProductEditorPage implements OnInit {
     if (this.form.pending) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      // El formulario avisa "touched" antes que sus campos: re-emite para que se vean los errores
-      // (también el grupo de variaciones, que avisa a la tarjeta y de ahí sube al formulario).
+      // The form reports "touched" before its fields do: re-emit so the errors show
+      // (the variations group too, which notifies the card and from there bubbles up to the form).
       this.form.controls.variations.updateValueAndValidity();
       this.form.updateValueAndValidity();
       return;
@@ -392,14 +392,14 @@ export class ProductEditorPage implements OnInit {
 
       if (imageError) {
         this.applySaved(product);
-        this.errorMessage.set(`Se guardó el producto, pero no todas las fotos: ${imageError.message}`);
+        this.errorMessage.set(`The product was saved, but not all photos: ${imageError.message}`);
         if (wasNew) void this.router.navigate([PRODUCTS_URL, product.id], { replaceUrl: true });
         return;
       }
 
       this.applySaved(product);
       this.notify(
-        wasNew ? 'Producto creado' : product.isActive ? 'Cambios publicados en el sitio' : 'Cambios guardados',
+        wasNew ? 'Product created' : product.isActive ? 'Changes published to the site' : 'Changes saved',
       );
       await this.router.navigateByUrl(PRODUCTS_URL);
     } catch (error) {
@@ -428,7 +428,7 @@ export class ProductEditorPage implements OnInit {
     const problems: string[] = [];
     for (const file of files) {
       if (added.length >= room) {
-        problems.push(`Solo se admiten ${MAX_PRODUCT_IMAGES} fotos por producto.`);
+        problems.push(`Only ${MAX_PRODUCT_IMAGES} photos per product are allowed.`);
         break;
       }
       try {
@@ -458,7 +458,7 @@ export class ProductEditorPage implements OnInit {
     this.setGallery(galleryOf(product));
   }
 
-  /** El formulario con lo guardado (o vacío, si es nuevo) y sin cambios. */
+  /** The form with the saved data (or empty, if new) and no changes. */
   private resetForm(product: Product | null): void {
     const page = pageOf(product);
     this.slugFollowsName.set(!product);
@@ -472,7 +472,7 @@ export class ProductEditorPage implements OnInit {
     resetVariations(this.form.controls.variations, this.fb, variationsOf(product));
   }
 
-  /** El backend rechazó la URL (409): se marca en el campo y se lleva el foco ahí. */
+  /** The backend rejected the URL (409): flag it on the field and move focus there. */
   private markSlugTaken(): void {
     const slug = this.form.controls.slug;
     slug.markAsTouched();
@@ -485,9 +485,9 @@ export class ProductEditorPage implements OnInit {
     const slug = this.form.controls.slug;
     if (slug.hasError('taken')) return SLUG_TAKEN_MESSAGE;
     if (!slug.touched && !slug.dirty) return null;
-    if (slug.hasError('required')) return 'La URL es obligatoria.';
-    if (slug.hasError('maxlength')) return `La URL admite hasta ${PRODUCT_LIMITS.slug} caracteres.`;
-    if (slug.hasError('pattern')) return 'Solo minúsculas, números y guiones entre palabras (sin espacios ni acentos).';
+    if (slug.hasError('required')) return 'URL is required.';
+    if (slug.hasError('maxlength')) return `URL can be up to ${PRODUCT_LIMITS.slug} characters.`;
+    if (slug.hasError('pattern')) return 'Lowercase letters, numbers and hyphens between words only (no spaces or accents).';
     return null;
   }
 
@@ -501,7 +501,7 @@ export class ProductEditorPage implements OnInit {
   }
 
   private messageOf(error: unknown): string {
-    return error instanceof DomainError ? error.message : 'Ocurrió un error inesperado. Inténtalo de nuevo.';
+    return error instanceof DomainError ? error.message : 'Something went wrong. Please try again.';
   }
 
   private notify(message: string): void {

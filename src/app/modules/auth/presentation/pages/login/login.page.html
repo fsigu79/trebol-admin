@@ -1,5 +1,5 @@
 <div class="grid min-h-screen bg-canvas lg:grid-cols-2">
-  <!-- Panel de marca (solo en pantallas grandes) -->
+  <!-- Brand panel (large screens only) -->
   <aside class="relative hidden flex-col justify-between overflow-hidden bg-accent-soft p-12 lg:flex">
     <div aria-hidden="true" class="pointer-events-none absolute -top-32 -right-32 size-96 rounded-full bg-accent/10"></div>
     <div aria-hidden="true" class="pointer-events-none absolute -bottom-40 -left-24 size-[28rem] rounded-full bg-brand/5"></div>
@@ -7,36 +7,36 @@
     <img src="./assets/images/logos/trebol-roses.png" alt="Trébol Roses" width="327" height="155" class="relative h-24 w-auto self-start" />
 
     <div class="relative max-w-md">
-      <h2 class="text-3xl font-semibold leading-tight text-ink">Panel administrativo</h2>
+      <h2 class="text-3xl font-semibold leading-tight text-ink">Admin panel</h2>
       <p class="mt-4 text-base leading-relaxed text-ink-muted">
-        Catálogo, contenido del sitio y cotizaciones de Trébol Roses en un solo lugar.
+        Trébol Roses catalog, site content and quotes in one place.
       </p>
     </div>
 
-    <p class="relative text-sm text-ink-muted">Rosas de Ecuador desde 1997</p>
+    <p class="relative text-sm text-ink-muted">Roses from Ecuador since 1997</p>
   </aside>
 
-  <!-- Formulario -->
+  <!-- Form -->
   <main class="flex items-center justify-center px-6 py-12">
     <div class="w-full max-w-sm">
       <img src="./assets/images/logos/trebol-roses.png" alt="Trébol Roses" width="327" height="155" class="mx-auto mb-10 h-20 w-auto lg:hidden" />
 
-      <h1 class="text-2xl font-semibold text-ink">Iniciar sesión</h1>
-      <p class="mt-1 text-sm text-ink-muted">Ingresa con tu cuenta de administrador.</p>
+      <h1 class="text-2xl font-semibold text-ink">Sign in</h1>
+      <p class="mt-1 text-sm text-ink-muted">Sign in with your admin account.</p>
 
       <form class="mt-8" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <label for="login-email" class="mb-2 block text-sm font-medium text-ink">Correo</label>
+        <label for="login-email" class="mb-2 block text-sm font-medium text-ink">Email</label>
         <mat-form-field appearance="outline" class="w-full" color="primary">
           <i-tabler matPrefix name="mail" class="icon-18 ml-3 mr-2 text-ink-muted"></i-tabler>
-          <input id="login-email" matInput type="email" formControlName="email" autocomplete="username" placeholder="tu@correo.com" />
+          <input id="login-email" matInput type="email" formControlName="email" autocomplete="username" placeholder="you@example.com" />
           @if (form.controls.email.hasError('required')) {
-            <mat-error>El correo es obligatorio</mat-error>
+            <mat-error>Email is required</mat-error>
           } @else if (form.controls.email.hasError('email')) {
-            <mat-error>El correo no es válido</mat-error>
+            <mat-error>The email is not valid</mat-error>
           }
         </mat-form-field>
 
-        <label for="login-password" class="mb-2 block text-sm font-medium text-ink">Contraseña</label>
+        <label for="login-password" class="mb-2 block text-sm font-medium text-ink">Password</label>
         <mat-form-field appearance="outline" class="w-full" color="primary">
           <i-tabler matPrefix name="lock" class="icon-18 ml-3 mr-2 text-ink-muted"></i-tabler>
           <input
@@ -50,14 +50,14 @@
             matSuffix
             type="button"
             class="ui-icon-btn mr-1"
-            [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
             [attr.aria-pressed]="showPassword()"
             (click)="showPassword.set(!showPassword())"
           >
             <i-tabler [name]="showPassword() ? 'eye-off' : 'eye'" class="icon-18"></i-tabler>
           </button>
           @if (form.controls.password.hasError('required')) {
-            <mat-error>La contraseña es obligatoria</mat-error>
+            <mat-error>Password is required</mat-error>
           }
         </mat-form-field>
 
@@ -69,13 +69,13 @@
         }
 
         <button type="submit" mat-flat-button color="primary" class="h-11! w-full" [disabled]="sending()">
-          {{ sending() ? 'Ingresando…' : 'Iniciar sesión' }}
+          {{ sending() ? 'Signing in…' : 'Sign in' }}
         </button>
       </form>
 
       <p class="mt-8 flex items-center justify-center gap-1.5 text-xs text-ink-muted">
         <i-tabler name="shield-lock" class="icon-14"></i-tabler>
-        Acceso restringido al personal autorizado
+        Access restricted to authorized staff
       </p>
     </div>
   </main>

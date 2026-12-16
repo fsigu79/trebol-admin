@@ -50,31 +50,31 @@ describe('ProductLineEditorPage', () => {
     return { el, button, settle, save };
   }
 
-  it('muestra el nombre, el estado publicado y fija el detalle de la ruta', async () => {
+  it('shows the name and the published status, and sets the breadcrumb detail', async () => {
     const { el, button } = await setup('a');
     expect(el.querySelector('h1')!.textContent).toContain('Fresh-Cut Roses');
-    expect(el.querySelector('#product-line-status')!.textContent).toContain('Publicada');
-    expect(button('Publicar cambios').disabled).toBe(true);
+    expect(el.querySelector('#product-line-status')!.textContent).toContain('Published');
+    expect(button('Publish changes').disabled).toBe(true);
     expect(TestBed.inject(PageDetail).label()).toBe('Fresh-Cut Roses');
   });
 
-  it('al editar marca cambios sin publicar y valida el destino', async () => {
+  it('editing flags unpublished changes and validates the link', async () => {
     const { el, button, settle } = await setup('a');
     const href = el.querySelector<HTMLInputElement>('#product-line-href')!;
     href.value = 'javascript:alert(1)';
     href.dispatchEvent(new Event('input'));
     href.dispatchEvent(new Event('blur'));
     await settle();
-    expect(el.querySelector('#product-line-status')!.textContent).toContain('Cambios sin publicar');
+    expect(el.querySelector('#product-line-status')!.textContent).toContain('Unpublished changes');
     expect(href.getAttribute('aria-invalid')).toBe('true');
-    expect(el.querySelector('#product-line-href-hint')!.textContent).toContain('Debe empezar con #');
-    expect(button('Publicar cambios').disabled).toBe(false);
+    expect(el.querySelector('#product-line-href-hint')!.textContent).toContain('Must start with #');
+    expect(button('Publish changes').disabled).toBe(false);
   });
 
-  it('una línea nueva se titula "Nueva línea"', async () => {
+  it('a new line is titled "New line"', async () => {
     const { el, button } = await setup('new');
-    expect(el.querySelector('h1')!.textContent).toContain('Nueva línea');
-    expect(el.querySelector('#product-line-status')!.textContent).toContain('Nueva');
-    expect(button('Crear y publicar')).toBeTruthy();
+    expect(el.querySelector('h1')!.textContent).toContain('New line');
+    expect(el.querySelector('#product-line-status')!.textContent).toContain('New');
+    expect(button('Create and publish')).toBeTruthy();
   });
 });

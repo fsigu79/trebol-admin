@@ -7,7 +7,7 @@ import { CategoryDialog, CategoryDialogData } from './category-dialog';
 
 const cat = (name: string): Category => ({ id: 'c1', name, isActive: true, productCount: 0, updatedAt: new Date() });
 
-describe('CategoryDialog (formulario de categoría)', () => {
+describe('CategoryDialog (category form)', () => {
   async function setup(data: CategoryDialogData, create = vi.fn(async (name: string) => cat(name.trim()))) {
     const close = vi.fn();
     const rename = vi.fn(async (c: Category, name: string) => ({ ...c, name }));
@@ -37,38 +37,38 @@ describe('CategoryDialog (formulario de categoría)', () => {
     return { el, input, type, submit, close, create, rename };
   }
 
-  it('crea y devuelve la categoría al cerrar', async () => {
+  it('creates and returns the category on close', async () => {
     const { el, type, submit, close, create } = await setup({});
-    expect(el.textContent).toContain('Nueva categoría');
+    expect(el.textContent).toContain('New category');
     type('Spray roses');
     await submit();
     expect(create).toHaveBeenCalledWith('Spray roses');
     expect(close).toHaveBeenCalledWith(expect.objectContaining({ name: 'Spray roses' }));
   });
 
-  it('sin nombre no envía y marca el campo', async () => {
+  it('without a name, does not submit and flags the field', async () => {
     const { el, input, type, submit, create } = await setup({});
     type('   ');
     await submit();
     expect(create).not.toHaveBeenCalled();
     expect(input.getAttribute('aria-invalid')).toBe('true');
-    expect(el.textContent).toContain('Escribe un nombre');
+    expect(el.textContent).toContain('Enter a name');
   });
 
-  it('si el nombre ya existe muestra el error y no cierra', async () => {
+  it('if the name already exists, shows the error and stays open', async () => {
     const duplicate = vi.fn(async () => {
-      throw new DomainError('Ya existe una categoría con ese nombre', 'CONFLICT');
+      throw new DomainError('A category with that name already exists', 'CONFLICT');
     });
     const { el, type, submit, close } = await setup({}, duplicate);
     type('Rosas');
     await submit();
-    expect(el.querySelector('[role=alert]')!.textContent).toContain('Ya existe una categoría con ese nombre');
+    expect(el.querySelector('[role=alert]')!.textContent).toContain('A category with that name already exists');
     expect(close).not.toHaveBeenCalled();
   });
 
-  it('con una categoría, renombra con su nombre ya escrito', async () => {
+  it('with a category, renames it with its name prefilled', async () => {
     const { el, input, type, submit, rename, close } = await setup({ category: cat('Rosas') });
-    expect(el.textContent).toContain('Renombrar categoría');
+    expect(el.textContent).toContain('Rename category');
     expect(input.value).toBe('Rosas');
     type('Rosas premium');
     await submit();

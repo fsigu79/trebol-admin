@@ -10,13 +10,13 @@ import { CreateCategoryUseCase, RenameCategoryUseCase } from '../../../applicati
 import { CATEGORY_LIMITS, Category } from '../../../domain/models/category';
 
 export interface CategoryDialogData {
-  /** Con categoría: renombrarla. Sin ella: crear una nueva. */
+  /** With a category: rename it. Without one: create a new one. */
   category?: Category;
 }
 
 /**
- * Formulario de categoría en un modal: crea o renombra y devuelve la categoría guardada.
- * Es el único formulario de categorías: lo usan Catálogo › Categorías y el editor de productos.
+ * Category form in a modal: creates or renames and returns the saved category.
+ * It's the only category form: used by Catalog › Categories and the product editor.
  */
 @Component({
   selector: 'app-category-dialog',
@@ -24,18 +24,18 @@ export interface CategoryDialogData {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <h2 mat-dialog-title>{{ editing ? 'Renombrar categoría' : 'Nueva categoría' }}</h2>
+      <h2 mat-dialog-title>{{ editing ? 'Rename category' : 'New category' }}</h2>
       <mat-dialog-content>
-        <p class="m-0 mb-4 text-sm text-ink-muted">Agrupa los productos, por ejemplo "Rosas" o "Mix boxes".</p>
-        <ui-field label="Nombre" for="category-name" [required]="true">
+        <p class="m-0 mb-4 text-sm text-ink-muted">Groups products, for example "Roses" or "Mix boxes".</p>
+        <ui-field label="Name" for="category-name" [required]="true">
           <input id="category-name" class="ui-input" formControlName="name" [maxlength]="limits.name"
-            autocomplete="off" placeholder="Ej.: Spray roses" [attr.aria-invalid]="nameError()"
+            autocomplete="off" placeholder="E.g. Spray roses" [attr.aria-invalid]="nameError()"
             aria-describedby="category-name-hint" />
           <span uiFieldHint id="category-name-hint">
             @if (nameError()) {
-              <span class="text-danger">Escribe un nombre</span>
+              <span class="text-danger">Enter a name</span>
             } @else {
-              No se puede repetir.
+              Must be unique.
             }
           </span>
           <span uiFieldAside class="font-mono whitespace-nowrap">{{ length() }} / {{ limits.name }}</span>
@@ -45,9 +45,9 @@ export interface CategoryDialogData {
         }
       </mat-dialog-content>
       <mat-dialog-actions align="end" class="gap-2">
-        <button type="button" class="ui-btn ui-btn-ghost" mat-dialog-close>Cancelar</button>
+        <button type="button" class="ui-btn ui-btn-ghost" mat-dialog-close>Cancel</button>
         <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving()">
-          {{ saving() ? 'Guardando…' : editing ? 'Guardar' : 'Crear categoría' }}
+          {{ saving() ? 'Saving…' : editing ? 'Save' : 'Create category' }}
         </button>
       </mat-dialog-actions>
     </form>
@@ -96,7 +96,7 @@ export class CategoryDialog {
     try {
       this.ref.close(current ? await this.renameCategory.execute(current, name) : await this.createCategory.execute(name));
     } catch (error) {
-      this.error.set(error instanceof DomainError ? error.message : 'Ocurrió un error inesperado. Inténtalo de nuevo.');
+      this.error.set(error instanceof DomainError ? error.message : 'Something went wrong. Please try again.');
     } finally {
       this.saving.set(false);
     }
@@ -104,8 +104,8 @@ export class CategoryDialog {
 }
 
 /**
- * Abre el formulario de categoría. `injector` debe ver los casos de uso de categorías
- * (provideCategories() en la ruta). Devuelve la categoría guardada, o undefined si se canceló.
+ * Opens the category form. `injector` must see the category use cases
+ * (provideCategories() on the route). Returns the saved category, or undefined if canceled.
  */
 export function openCategoryDialog(
   dialog: MatDialog,

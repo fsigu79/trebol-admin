@@ -1,79 +1,79 @@
 # trebol-admin
 
-Proyecto de administración del sitio Trebol Roses (proyecto Angular `admin-web`).
+Admin project for the Trebol Roses site (Angular project `admin-web`).
 
-Panel administrativo de Trébol. Angular 21 (standalone) + Angular Material + Tailwind CSS 4, con arquitectura hexagonal. Consume la API de `../backend`.
+Trébol admin panel. Angular 21 (standalone) + Angular Material + Tailwind CSS 4, with a hexagonal architecture. Consumes the `../backend` API.
 
-## Comandos
+## Commands
 
 ```bash
-npm start              # ng serve → http://localhost:4201 (usa environment.development.ts)
-npm test               # tests unitarios (Vitest)
-npm run check:arch     # verifica la regla de dependencias de la arquitectura
-npm run validate       # check:arch + tests + build de producción (correr antes de subir cambios)
-npm run build          # build de producción → dist/admin-web
+npm start              # ng serve → http://localhost:4201 (uses environment.development.ts)
+npm test               # unit tests (Vitest)
+npm run check:arch     # checks the architecture dependency rule
+npm run validate       # check:arch + tests + production build (run before pushing changes)
+npm run build          # production build → dist/admin-web
 ```
 
-> Usa el puerto **4201** para no chocar con `trebol-web` (4200). Agrega `http://localhost:4201` a `CORS_ORIGINS` en `backend/.env`.
+> Uses port **4201** to avoid clashing with `trebol-web` (4200). Add `http://localhost:4201` to `CORS_ORIGINS` in `backend/.env`.
 
-> **Acceso directo (temporal, solo desarrollo):** con `devAuthBypass: true` en `environment.development.ts` y `AUTH_DEV_BYPASS=true` en `backend/.env`, el panel entra sin login con todos los permisos. Para volver al login, pon ambos en `false`. El build de producción siempre exige login y el backend no arranca con el bypass en `NODE_ENV=production`.
+> **Direct access (temporary, development only):** with `devAuthBypass: true` in `environment.development.ts` and `AUTH_DEV_BYPASS=true` in `backend/.env`, the panel opens without login and with every permission. To go back to the login, set both to `false`. The production build always requires login, and the backend won't start with the bypass when `NODE_ENV=production`.
 
-## Arquitectura
+## Architecture
 
-Misma convención que `../backend` y `../trebol-web`: cada módulo tiene `domain / application / infrastructure`, más `presentation` para la UI.
+Same convention as `../backend` and `../trebol-web`: each module has `domain / application / infrastructure`, plus `presentation` for the UI.
 
 ```
 src/
 ├── environments/                 # apiUrl, useMocks (alias @env/*)
 └── app/
-    ├── core/                     # piezas de la app (una sola instancia)
-    │   ├── config/               # API_BASE_URL, ajustes visuales (tema, sidebar)
+    ├── core/                     # app-wide pieces (single instance)
+    │   ├── config/               # API_BASE_URL, visual settings (theme, sidebar)
     │   ├── layout/               # full (sidebar + header), blank (login)
-    │   ├── navigation/           # menú lateral (menu-items.ts), NavService
+    │   ├── navigation/           # side menu (menu-items.ts), NavService
     │   └── services/             # AppSettingsService
     ├── shared/
-    │   ├── domain/               # DomainError y piezas de dominio compartidas
-    │   └── ui/                   # MaterialModule y componentes genéricos
+    │   ├── domain/               # DomainError and shared domain pieces
+    │   └── ui/                   # MaterialModule and generic components
     └── modules/
-        ├── dashboard/            # página de inicio (widgets del template)
-        ├── auth/                 # login, sesión, refresh automático del token, guards
-        ├── products/             # "Catálogo › Productos": nombre, fotos (1 a 8), estado y variaciones (colores, longitudes, cajas)
-        ├── product-options/      # "Catálogo › Colores / Longitudes / Cajas": las opciones de las variaciones
-        ├── quote-requests/       # "Ventas › Cotizaciones": buzón de solicitudes del formulario "Get your quote" (filtro por estado, detalle, cambio de estado y borrado)
-        ├── site-content/         # "Sitio web › Home": hero (slides del carrusel), product lines (título, descripción y 4 tarjetas), Our Origin, certificaciones y How to buy
-        └── <modulo>/
+        ├── dashboard/            # home page (template widgets)
+        ├── auth/                 # login, session, automatic token refresh, guards
+        ├── products/             # "Catalog › Products": name, photos (1 to 8), status and variations (colors, stem lengths, boxes)
+        ├── product-options/      # "Catalog › Colors / Stem lengths / Box types": the options for the variations
+        ├── quote-requests/       # "Sales › Quotes": inbox of requests from the "Get your quote" form (filter by status, detail, status change and deletion)
+        ├── site-content/         # "Website › Home": hero (carousel slides), product lines (title, description and 4 cards), Our Origin, certifications and How to buy
+        └── <module>/
             ├── domain/
-            │   ├── models/       # entidades con sus reglas
-            │   └── ports/        # contratos (clases abstractas = tokens DI)
+            │   ├── models/       # entities with their rules
+            │   └── ports/        # contracts (abstract classes = DI tokens)
             ├── application/
-            │   └── use-cases/    # orquestan dominio + puertos (TS puro)
+            │   └── use-cases/    # orchestrate domain + ports (pure TS)
             ├── infrastructure/
-            │   ├── adapters/     # implementaciones: HTTP, en memoria…
-            │   └── <modulo>.providers.ts   # composition root: puerto → adaptador
-            ├── presentation/     # páginas y componentes Angular
-            └── <modulo>.routes.ts          # rutas del módulo + registro de sus providers
+            │   ├── adapters/     # implementations: HTTP, in-memory…
+            │   └── <module>.providers.ts   # composition root: port → adapter
+            ├── presentation/     # Angular pages and components
+            └── <module>.routes.ts          # module routes + registration of its providers
 ```
 
-### Regla de dependencias
+### Dependency rule
 
 ```
 presentation ──► application ──► domain ◄── infrastructure
 ```
 
-- `domain` y `application` **no importan Angular, RxJS, `core` ni `environment`**. Se testean con `new`.
-- Los puertos son `abstract class` para servir como token de inyección.
-- `presentation` solo habla con los casos de uso, nunca con adaptadores.
-- Un módulo no entra en `infrastructure` ni `presentation` de otro módulo.
-- `core` y `shared` no dependen de `modules`.
+- `domain` and `application` **don't import Angular, RxJS, `core` or `environment`**. They are tested with `new`.
+- Ports are `abstract class` so they can serve as injection tokens.
+- `presentation` only talks to use cases, never to adapters.
+- A module doesn't reach into another module's `infrastructure` or `presentation`.
+- `core` and `shared` don't depend on `modules`.
 
-`npm run check:arch` (`scripts/check-architecture.mjs`) revisa estas reglas en cada import y falla si alguna se rompe.
+`npm run check:arch` (`scripts/check-architecture.mjs`) checks these rules on every import and fails if any is broken.
 
-### Agregar un módulo nuevo (ej. usuarios)
+### Adding a new module (e.g. users)
 
-1. `modules/users/domain/{models,ports}`: entidad `User` y puerto `UserRepository`.
-2. `application/use-cases/list-users.use-case.ts`: recibe el puerto por constructor.
-3. `infrastructure/adapters/http-user.repository.ts` (inyecta `HttpClient` y `API_BASE_URL`) + `infrastructure/users.providers.ts`.
-4. `presentation/pages/...` y `users.routes.ts` con `providers: [provideUsers()]`.
-5. Montar la ruta en `app.routes.ts` y añadir la entrada en `core/navigation/menu-items.ts`.
+1. `modules/users/domain/{models,ports}`: `User` entity and `UserRepository` port.
+2. `application/use-cases/list-users.use-case.ts`: receives the port through the constructor.
+3. `infrastructure/adapters/http-user.repository.ts` (injects `HttpClient` and `API_BASE_URL`) + `infrastructure/users.providers.ts`.
+4. `presentation/pages/...` and `users.routes.ts` with `providers: [provideUsers()]`.
+5. Mount the route in `app.routes.ts` and add the entry in `core/navigation/menu-items.ts`.
 
-Alias de import: `@core/*`, `@shared/*`, `@modules/*`, `@env/*`.
+Import aliases: `@core/*`, `@shared/*`, `@modules/*`, `@env/*`.

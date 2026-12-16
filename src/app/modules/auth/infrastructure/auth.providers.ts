@@ -15,8 +15,8 @@ import { MemorySessionStore } from './adapters/memory-session.store';
 import { AuthSessionFacade } from './auth-session.facade';
 
 /**
- * Composition root de auth. Se registra en app.config (no en una ruta) porque la sesión,
- * el interceptor y los guards se usan en toda la app.
+ * Auth composition root. Registered in app.config (not in a route) because the session,
+ * the interceptor and the guards are used across the whole app.
  */
 export function provideAuth(): EnvironmentProviders {
   return makeEnvironmentProviders([
@@ -39,7 +39,7 @@ export function provideAuth(): EnvironmentProviders {
       deps: [AuthGateway, SessionStore],
     },
     { provide: CurrentSession, useClass: AuthSessionFacade },
-    // Antes de la primera navegación: así los guards ya saben si hay sesión.
+    // Before the first navigation: so the guards already know whether there is a session.
     provideAppInitializer(() => inject(RestoreSessionUseCase).execute()),
   ]);
 }

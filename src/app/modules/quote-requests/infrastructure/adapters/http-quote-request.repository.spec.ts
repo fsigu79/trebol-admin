@@ -20,7 +20,7 @@ const dto = (extra: object = {}) => ({
   country: 'US',
   phone: '+15551234567',
   importsFromEcuador: true,
-  message: 'Hola\nNecesito precios',
+  message: 'Hello\nI need prices',
   status: 'new',
   createdAt: '2026-12-10T10:00:00Z',
   updatedAt: '2026-12-10T11:00:00Z',
@@ -47,7 +47,7 @@ describe('HttpQuoteRequestRepository', () => {
 
   afterEach(() => http.verify());
 
-  it('lista con estado, tipo, página y tamaño en la query, y convierte las fechas', async () => {
+  it('lists with status, type, page and size in the query, and converts the dates', async () => {
     const pending = repo.list({ status: 'in_progress', type: 'contact', page: 2, pageSize: 20 });
     const req = http.expectOne((r) => r.url === `${API}/quote-requests`);
     expect(req.request.params.get('status')).toBe('in_progress');
@@ -72,7 +72,7 @@ describe('HttpQuoteRequestRepository', () => {
     expect(page.total).toBe(21);
   });
 
-  it('sin estado ni tipo no envía los filtros; sin typeCounts ni type usa 0 y "quote"', async () => {
+  it('without status or type sends no filters; without typeCounts or type uses 0 and "quote"', async () => {
     const pending = repo.list({ page: 1, pageSize: 20 });
     const req = http.expectOne((r) => r.url === `${API}/quote-requests`);
     expect(req.request.params.has('status')).toBe(false);
@@ -83,7 +83,7 @@ describe('HttpQuoteRequestRepository', () => {
     expect(page.typeCounts).toEqual({ quote: 0, contact: 0 });
   });
 
-  it('el detalle trae los productos en orden, con los borrados (productId null)', async () => {
+  it('the detail brings products in order, including deleted ones (productId null)', async () => {
     const pending = repo.get('q1');
     http.expectOne(`${API}/quote-requests/q1`).flush(
       dto({
@@ -93,19 +93,19 @@ describe('HttpQuoteRequestRepository', () => {
             productId: 'p1',
             productName: 'Freedom',
             productSlug: 'freedom',
-            categoryName: 'Rosas',
+            categoryName: 'Roses',
             product: {
               id: 'p1',
               isPublished: true,
               imageUrl: 'https://cdn/p1.png',
-              colors: [{ name: 'Rojo', hex: '#B91C1C' }],
+              colors: [{ name: 'Red', hex: '#B91C1C' }],
               stemLengths: [{ label: '60 cm' }],
               boxes: [{ name: 'QB', stemsPerBox: 100 }],
               specs: [{ label: 'Head size', value: '5.5 cm' }],
             },
           },
-          { productId: null, productName: 'Vieja', productSlug: 'vieja', categoryName: null, product: null },
-          // Un backend anterior no manda la ficha.
+          { productId: null, productName: 'Old', productSlug: 'old', categoryName: null, product: null },
+          // An older backend doesn't send the product data.
           { productId: 'p2', productName: 'Mix', productSlug: 'mix', categoryName: null },
         ],
       }),
@@ -116,7 +116,7 @@ describe('HttpQuoteRequestRepository', () => {
       id: 'p1',
       isPublished: true,
       imageUrl: 'https://cdn/p1.png',
-      colors: [{ name: 'Rojo', hex: '#B91C1C' }],
+      colors: [{ name: 'Red', hex: '#B91C1C' }],
       stemLengths: [{ label: '60 cm', detail: null }],
       boxes: [{ name: 'QB', detail: null, stemsPerBox: 100 }],
       specs: [{ label: 'Head size', value: '5.5 cm' }],
@@ -124,10 +124,10 @@ describe('HttpQuoteRequestRepository', () => {
     expect(request.items.map((i) => i.product === null)).toEqual([false, true, true]);
     expect(request.itemCount).toBe(3);
     expect(request).toMatchObject({ number: 4, reference: 'TR-00004' });
-    expect(request.message).toBe('Hola\nNecesito precios');
+    expect(request.message).toBe('Hello\nI need prices');
   });
 
-  it('cambia el estado con PATCH y borra con DELETE', async () => {
+  it('changes the status with PATCH and deletes with DELETE', async () => {
     const patched = repo.setStatus('q1', 'closed');
     const patch = http.expectOne(`${API}/quote-requests/q1`);
     expect(patch.request.method).toBe('PATCH');
@@ -142,7 +142,7 @@ describe('HttpQuoteRequestRepository', () => {
     await expect(removed).resolves.toBeUndefined();
   });
 
-  it('un 404 llega como DomainError con el mensaje del backend', async () => {
+  it('a 404 arrives as a DomainError with the backend message', async () => {
     const pending = repo.get('nope');
     http
       .expectOne(`${API}/quote-requests/nope`)

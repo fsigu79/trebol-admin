@@ -2,14 +2,14 @@
   <ui-card>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <span class="text-sm text-danger" role="alert">{{ message }}</span>
-      <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Reintentar</button>
+      <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Retry</button>
     </div>
   </ui-card>
 } @else if (!document()) {
-  <mat-progress-bar mode="indeterminate" aria-label="Cargando"></mat-progress-bar>
+  <mat-progress-bar mode="indeterminate" aria-label="Loading"></mat-progress-bar>
 } @else {
   <div class="flex flex-col gap-4">
-    <!-- Encabezado fijo bajo la barra superior: nombre, estado y acciones siempre a mano -->
+    <!-- Header pinned under the top bar: name, status and actions always at hand -->
     <div id="legal-actions-bar"
       class="sticky top-16 z-10 -mx-6 -mt-6 flex flex-wrap items-center gap-3 border-b border-line bg-canvas/90 px-6 py-2.5 backdrop-blur">
       <div class="flex min-w-0 flex-1 basis-48 flex-wrap items-center gap-x-3 gap-y-1">
@@ -19,24 +19,24 @@
       <div class="ml-auto flex items-center gap-2">
         @if (siteLink(); as href) {
           <a class="ui-btn ui-btn-ghost" [href]="href" target="_blank" rel="noopener">
-            <i-tabler name="external-link" class="icon-16"></i-tabler> Ver en el sitio
+            <i-tabler name="external-link" class="icon-16"></i-tabler> View on site
           </a>
         }
         <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!hasChanges() || saving()">
-          Descartar
+          Discard
         </button>
         <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="!hasChanges() || saving()">
           <i-tabler name="upload" class="icon-16"></i-tabler>
-          {{ saving() ? 'Publicando…' : 'Publicar cambios' }}
+          {{ saving() ? 'Publishing…' : 'Publish changes' }}
         </button>
       </div>
     </div>
 
     <p id="legal-updated" class="m-0 text-xs text-ink-muted">
       @if (document()?.updatedAt; as updatedAt) {
-        Última publicación: {{ updatedAt | date: 'medium' }}
+        Last published: {{ updatedAt | date: 'medium' }}
       } @else {
-        Texto por defecto del sitio (aún no se ha editado)
+        Site's default text (not edited yet)
       }
     </p>
 
@@ -44,70 +44,70 @@
       <p class="m-0 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
     }
     @if (saving()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Publicando"></mat-progress-bar>
+      <mat-progress-bar mode="indeterminate" aria-label="Publishing"></mat-progress-bar>
     }
 
     <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
       <form [formGroup]="form" (ngSubmit)="save()" class="flex min-w-0 flex-col gap-4" novalidate>
-        <!-- Banner y fecha -->
-        <ui-card title="Encabezado" subtitle="El banner de la página y la fecha de la última actualización.">
+        <!-- Banner and date -->
+        <ui-card title="Header" subtitle="The page banner and the last updated date.">
           <div class="grid gap-x-4 gap-y-3 md:grid-cols-2">
-            <ui-field label="Título" for="legal-title" [required]="true">
+            <ui-field label="Title" for="legal-title" [required]="true">
               <input id="legal-title" class="ui-input" formControlName="title" [maxlength]="limits.title" autocomplete="off"
                 aria-describedby="legal-title-hint" [attr.aria-invalid]="form.controls.title.touched && form.controls.title.invalid" />
               <span uiFieldHint id="legal-title-hint">
                 @if (form.controls.title.touched && form.controls.title.hasError('required')) {
-                  <span class="text-danger">El título es obligatorio</span>
+                  <span class="text-danger">Title is required</span>
                 } @else {
-                  Va en el banner.
+                  Shown in the banner.
                 }
               </span>
               <span uiFieldAside class="font-mono whitespace-nowrap">{{ draft().title.length }} / {{ limits.title }}</span>
             </ui-field>
 
-            <ui-field label="Última actualización" for="legal-last-updated" [required]="true">
+            <ui-field label="Last updated" for="legal-last-updated" [required]="true">
               <div class="flex gap-2">
                 <div class="relative min-w-0 flex-1">
-                  <input id="legal-last-updated" class="ui-input cursor-pointer pr-10" readonly placeholder="Elige una fecha"
+                  <input id="legal-last-updated" class="ui-input cursor-pointer pr-10" readonly placeholder="Pick a date"
                     [matDatepicker]="lastUpdatedPicker" [value]="lastUpdatedDate()" [min]="minDate" [max]="maxDate"
                     [disabled]="saving()" (dateChange)="pickLastUpdated($event.value)" (click)="lastUpdatedPicker.open()"
                     aria-describedby="legal-last-updated-hint"
                     [attr.aria-invalid]="form.controls.lastUpdated.touched && form.controls.lastUpdated.invalid" />
                   <button type="button" class="ui-icon-btn absolute top-1/2 right-0.5 size-8 -translate-y-1/2"
-                    aria-label="Abrir calendario" [disabled]="saving()" (click)="lastUpdatedPicker.open()">
+                    aria-label="Open calendar" [disabled]="saving()" (click)="lastUpdatedPicker.open()">
                     <i-tabler name="calendar" class="icon-18"></i-tabler>
                   </button>
                   <mat-datepicker #lastUpdatedPicker panelClass="ui-datepicker"
                     (closed)="form.controls.lastUpdated.markAsTouched()" />
                 </div>
-                <button type="button" class="ui-btn ui-btn-outline shrink-0" (click)="setToday()" [disabled]="saving()">Hoy</button>
+                <button type="button" class="ui-btn ui-btn-outline shrink-0" (click)="setToday()" [disabled]="saving()">Today</button>
               </div>
               <span uiFieldHint id="legal-last-updated-hint">
                 @if (form.controls.lastUpdated.touched && form.controls.lastUpdated.hasError('required')) {
-                  <span class="text-danger">Elige una fecha válida</span>
+                  <span class="text-danger">Pick a valid date</span>
                 } @else if (form.controls.lastUpdated.hasError('futureDate')) {
-                  <span class="text-danger">No puede ser una fecha futura</span>
+                  <span class="text-danger">Can't be a future date</span>
                 } @else if (form.controls.lastUpdated.hasError('invalidDate')) {
-                  <span class="text-danger">La fecha no es válida</span>
+                  <span class="text-danger">The date is invalid</span>
                 } @else if (formatLegalDate(draft().lastUpdated); as shown) {
-                  El sitio mostrará "Last updated: {{ shown }}". Cámbiala si el cambio es de fondo.
+                  The site will show "Last updated: {{ shown }}". Change it if the change is substantive.
                 } @else {
-                  Se muestra tras "Last updated:". Cámbiala si el cambio es de fondo.
+                  Shown after "Last updated:". Change it if the change is substantive.
                 }
               </span>
             </ui-field>
 
-            <ui-field class="md:col-span-2" label="Subtítulo" for="legal-subtitle">
+            <ui-field class="md:col-span-2" label="Subtitle" for="legal-subtitle">
               <input id="legal-subtitle" class="ui-input" formControlName="subtitle" [maxlength]="limits.subtitle" autocomplete="off" />
               <span uiFieldAside class="font-mono whitespace-nowrap">{{ draft().subtitle.length }} / {{ limits.subtitle }}</span>
             </ui-field>
           </div>
         </ui-card>
 
-        <!-- Secciones -->
-        <ui-card title="Secciones" subtitle="El sitio las numera en este orden. Haz clic en una para editarla.">
+        <!-- Sections -->
+        <ui-card title="Sections" subtitle="The site numbers them in this order. Click one to edit it.">
           <ui-pill uiCardActions id="legal-count" tone="neutral">
-            <span class="font-mono">{{ sections.length }} de {{ max }}</span>
+            <span class="font-mono">{{ sections.length }} of {{ max }}</span>
           </ui-pill>
           <ol class="m-0 flex list-none flex-col gap-2 p-0" formArrayName="sections">
             @for (section of sections.controls; track section; let i = $index, first = $first, last = $last) {
@@ -121,7 +121,7 @@
                     <i-tabler name="chevron-down" class="icon-16 shrink-0 text-ink-muted transition-transform" [class.-rotate-90]="!open"></i-tabler>
                     <span class="font-mono text-xs text-ink-muted">{{ i + 1 }}.</span>
                     <span class="min-w-0 flex-1">
-                      <span class="block truncate text-sm font-semibold text-ink">{{ section.controls.title.value || 'Sin título' }}</span>
+                      <span class="block truncate text-sm font-semibold text-ink">{{ section.controls.title.value || 'Untitled' }}</span>
                       @if (!open) {
                         <span class="block truncate text-xs text-ink-muted">{{ excerpt(section.controls.body.value) }}</span>
                       }
@@ -129,37 +129,37 @@
                   </button>
                   <div class="flex shrink-0 items-center">
                     <button type="button" class="ui-icon-btn size-8" (click)="moveSection(i, i - 1)"
-                      [disabled]="first || saving()" matTooltip="Subir" aria-label="Subir">
+                      [disabled]="first || saving()" matTooltip="Move up" aria-label="Move up">
                       <i-tabler name="arrow-up" class="icon-16"></i-tabler>
                     </button>
                     <button type="button" class="ui-icon-btn size-8" (click)="moveSection(i, i + 1)"
-                      [disabled]="last || saving()" matTooltip="Bajar" aria-label="Bajar">
+                      [disabled]="last || saving()" matTooltip="Move down" aria-label="Move down">
                       <i-tabler name="arrow-down" class="icon-16"></i-tabler>
                     </button>
                     <button type="button" class="ui-icon-btn size-8 text-danger" (click)="removeSection(i)"
                       [disabled]="sections.length <= 1 || saving()"
-                      [matTooltip]="sections.length <= 1 ? 'Debe quedar al menos una' : 'Quitar'" aria-label="Quitar">
+                      [matTooltip]="sections.length <= 1 ? 'At least one is required' : 'Remove'" aria-label="Remove">
                       <i-tabler name="trash" class="icon-16"></i-tabler>
                     </button>
                   </div>
                 </div>
                 @if (open) {
                   <div [id]="'legal-section-' + i" class="flex flex-col gap-3 border-t border-line p-3">
-                    <ui-field label="Título" [for]="'section-title-' + i" [required]="true">
+                    <ui-field label="Title" [for]="'section-title-' + i" [required]="true">
                       <input [id]="'section-title-' + i" class="ui-input" formControlName="title" [maxlength]="limits.sectionTitle"
                         autocomplete="off" [attr.aria-describedby]="'section-title-hint-' + i" [attr.aria-invalid]="!!error?.title" />
                       <span uiFieldHint [id]="'section-title-hint-' + i">
                         @if (error?.title) {
-                          <span class="text-danger">El título es obligatorio</span>
+                          <span class="text-danger">Title is required</span>
                         } @else {
-                          Sin número: el sitio lo agrega.
+                          No number: the site adds it.
                         }
                       </span>
                       <span uiFieldAside class="font-mono whitespace-nowrap">
                         {{ section.controls.title.value.length }} / {{ limits.sectionTitle }}
                       </span>
                     </ui-field>
-                    <ui-field label="Texto" [for]="'section-body-' + i" [required]="true">
+                    <ui-field label="Text" [for]="'section-body-' + i" [required]="true">
                       <textarea [id]="'section-body-' + i" class="ui-input font-mono text-[13px] leading-5" formControlName="body"
                         rows="10" [maxlength]="limits.sectionBody" [attr.aria-describedby]="'section-body-hint-' + i"
                         [attr.aria-invalid]="!!error?.body"></textarea>
@@ -167,7 +167,7 @@
                         @if (error?.body; as message) {
                           <span class="text-danger">{{ message }}</span>
                         } @else {
-                          Línea en blanco = párrafo nuevo · "- " al inicio = viñeta · [texto](/ruta) = enlace
+                          Blank line = new paragraph · "- " at the start = bullet · [text](/path) = link
                         }
                       </span>
                       <span uiFieldAside class="font-mono whitespace-nowrap">
@@ -181,15 +181,15 @@
           </ol>
           <div class="mt-3">
             <button type="button" class="ui-btn ui-btn-outline" (click)="addSection()" [disabled]="sections.length >= max || saving()">
-              <i-tabler name="plus" class="icon-18"></i-tabler> Agregar sección
+              <i-tabler name="plus" class="icon-18"></i-tabler> Add section
             </button>
           </div>
         </ui-card>
       </form>
 
       <div class="flex flex-col gap-4 lg:sticky lg:top-32">
-        <!-- Datos pendientes -->
-        <ui-card title="Datos por completar" [subtitle]="placeholders().length ? 'Textos entre corchetes que siguen en el documento.' : ''">
+        <!-- Pending details -->
+        <ui-card title="Details to fill in" [subtitle]="placeholders().length ? 'Bracketed text still in the document.' : ''">
           @if (placeholders().length) {
             <ui-pill uiCardActions tone="caution">{{ placeholders().length }}</ui-pill>
           }
@@ -201,31 +201,31 @@
             </ul>
             <p class="m-0 mt-3 flex gap-2 text-xs text-ink-muted">
               <i-tabler name="alert-triangle" class="icon-16 shrink-0 text-caution"></i-tabler>
-              Se publican tal cual: reemplázalos con los datos reales antes de publicar.
+              They're published as is: replace them with the real details before publishing.
             </p>
           } @else {
             <p id="legal-placeholders-done" class="m-0 flex items-center gap-2 text-sm text-ink-muted">
-              <i-tabler name="check" class="icon-16 text-positive"></i-tabler> No queda ningún [dato] por completar.
+              <i-tabler name="check" class="icon-16 text-positive"></i-tabler> No [details] left to fill in.
             </p>
           }
         </ui-card>
 
-        <!-- Formato -->
-        <ui-card title="Cómo dar formato" subtitle="El texto de cada sección admite:">
+        <!-- Formatting -->
+        <ui-card title="Formatting" subtitle="Each section's text supports:">
           <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-xs">
-            <dt class="font-mono text-ink">(línea en blanco)</dt><dd class="m-0 text-ink-muted">Párrafo nuevo</dd>
-            <dt class="font-mono text-ink">Enter</dt><dd class="m-0 text-ink-muted">Salto de línea en el mismo párrafo</dd>
-            <dt class="font-mono text-ink">- Texto</dt><dd class="m-0 text-ink-muted">Viñeta (todas las líneas del bloque)</dd>
-            <dt class="font-mono text-ink">[Contact page](/contact)</dt><dd class="m-0 text-ink-muted">Enlace a una página del sitio</dd>
-            <dt class="font-mono text-ink">[email](mailto:a&#64;b.com)</dt><dd class="m-0 text-ink-muted">Enlace de correo (o https://, tel:)</dd>
+            <dt class="font-mono text-ink">(blank line)</dt><dd class="m-0 text-ink-muted">New paragraph</dd>
+            <dt class="font-mono text-ink">Enter</dt><dd class="m-0 text-ink-muted">Line break within the paragraph</dd>
+            <dt class="font-mono text-ink">- Text</dt><dd class="m-0 text-ink-muted">Bullet (every line in the block)</dd>
+            <dt class="font-mono text-ink">[Contact page](/contact)</dt><dd class="m-0 text-ink-muted">Link to a site page</dd>
+            <dt class="font-mono text-ink">[email](mailto:a&#64;b.com)</dt><dd class="m-0 text-ink-muted">Email link (or https://, tel:)</dd>
           </dl>
         </ui-card>
       </div>
     </div>
 
-    <!-- Vista previa -->
-    <ui-card title="Vista previa en el sitio" subtitle="Así se leerá el documento (sin los estilos del sitio).">
-      <ui-pill uiCardActions tone="neutral">En vivo</ui-pill>
+    <!-- Preview -->
+    <ui-card title="Site preview" subtitle="How the document will read (without the site's styles).">
+      <ui-pill uiCardActions tone="neutral">Live</ui-pill>
       <article id="legal-preview" class="max-h-[560px] overflow-y-auto rounded-xl border border-line bg-white px-6 py-5 text-sm leading-5 text-black">
         <h2 class="m-0 text-2xl font-normal">{{ draft().title }}</h2>
         @if (draft().subtitle) {
@@ -258,7 +258,7 @@
   </div>
 }
 
-<!-- Una línea de la vista previa: texto y enlaces (con su destino al pasar el mouse) -->
+<!-- One preview line: text and links (with their target on hover) -->
 <ng-template #text let-line>
   @for (part of line; track $index) {
     @if (part.href) {<span class="text-accent underline" [title]="part.href">{{ part.text }}</span>} @else {{{ part.text }}}

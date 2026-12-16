@@ -1,6 +1,6 @@
 import { DomainError } from '@shared/domain/domain-error';
 
-/** El rol con acceso total: sus permisos no se editan y solo otro SUPER_ADMIN lo asigna. */
+/** The full-access role: its permissions can't be edited and only another SUPER_ADMIN can assign it. */
 export const SUPER_ADMIN_ROLE = 'SUPER_ADMIN';
 export const PASSWORD_MIN_LENGTH = 8;
 export const ROLE_LIMITS = { code: 50, name: 100, description: 500 } as const;
@@ -52,24 +52,24 @@ export interface UserQuery {
   isActive?: boolean;
 }
 
-/** Quien usa el panel, con lo que necesita la regla de alcance. */
+/** Whoever is using the panel, with what the scope rule needs. */
 export interface Grantor {
   id: string;
   roles: readonly string[];
   permissions: readonly string[];
 }
 
-// ---- Permisos agrupados por módulo, para la matriz del editor de roles ----
+// ---- Permissions grouped by module, for the role editor matrix ----
 
 const MODULE_LABELS: Record<string, string> = {
-  users: 'Usuarios',
+  users: 'Users',
   roles: 'Roles',
-  permissions: 'Permisos',
-  products: 'Productos',
-  categories: 'Categorías',
-  'product-options': 'Opciones de producto',
-  'quote-requests': 'Solicitudes',
-  'site-content': 'Página web',
+  permissions: 'Permissions',
+  products: 'Products',
+  categories: 'Categories',
+  'product-options': 'Product options',
+  'quote-requests': 'Requests',
+  'site-content': 'Website',
 };
 const MODULE_ORDER = Object.keys(MODULE_LABELS);
 
@@ -93,24 +93,24 @@ export function groupPermissions(permissions: readonly Permission[]): Permission
     .map(([module, list]) => ({ module, label: MODULE_LABELS[module] ?? module, permissions: list }));
 }
 
-// ---- Regla de alcance (la misma que aplica el backend; aquí solo guía la pantalla) ----
+// ---- Scope rule (the same one the backend enforces; here it only guides the screen) ----
 
 export function isSuperAdmin(grantor: Pick<Grantor, 'roles'>): boolean {
   return grantor.roles.includes(SUPER_ADMIN_ROLE);
 }
 
-/** Puede otorgar (o quitar) un permiso solo quien lo tiene. */
+/** Only someone who has a permission can grant (or revoke) it. */
 export function canGrant(grantor: Grantor, permission: string): boolean {
   return isSuperAdmin(grantor) || grantor.permissions.includes(permission);
 }
 
-/** Puede asignar o quitar un rol, o editarlo, quien tiene todos sus permisos (SUPER_ADMIN: solo otro SUPER_ADMIN). */
+/** Someone with all of a role's permissions can assign, remove or edit it (SUPER_ADMIN: only another SUPER_ADMIN). */
 export function canManageRole(grantor: Grantor, role: Pick<Role, 'code' | 'permissions'>): boolean {
   if (isSuperAdmin(grantor)) return true;
   return role.code !== SUPER_ADMIN_ROLE && role.permissions.every((p) => grantor.permissions.includes(p));
 }
 
-/** Puede editar, desactivar o borrar a un usuario quien tiene alcance sobre todos sus roles. */
+/** Someone with scope over all of a user's roles can edit, deactivate or delete them. */
 export function canManageUser(grantor: Grantor, user: AdminUser, roles: readonly Role[]): boolean {
   if (isSuperAdmin(grantor)) return true;
   return user.roles.every((ref) => {
@@ -119,12 +119,12 @@ export function canManageUser(grantor: Grantor, user: AdminUser, roles: readonly
   });
 }
 
-// ---- Validaciones antes de enviar ----
+// ---- Validation before sending ----
 
 const ROLE_CODE = /^[A-Z][A-Z0-9_]{1,49}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** "jefe ventas" → "JEFE_VENTAS". */
+/** "sales manager" → "SALES_MANAGER". */
 export function normalizeRoleCode(code: string): string {
   return code.trim().toUpperCase().replace(/[\s-]+/g, '_');
 }
@@ -132,7 +132,7 @@ export function normalizeRoleCode(code: string): string {
 export function assertValidRoleCode(code: string): void {
   if (!ROLE_CODE.test(code)) {
     throw new DomainError(
-      'El código va en mayúsculas, empieza con letra y solo lleva letras, números y _ (p. ej. JEFE_VENTAS).',
+      'The code is uppercase, starts with a letter and only contains letters, numbers and _ (e.g. SALES_MANAGER).',
       'ROLE_INVALID_CODE',
     );
   }
@@ -140,13 +140,13 @@ export function assertValidRoleCode(code: string): void {
 
 export function assertValidPassword(password: string): void {
   if (password.length < PASSWORD_MIN_LENGTH) {
-    throw new DomainError(`La contraseña necesita al menos ${PASSWORD_MIN_LENGTH} caracteres.`, 'USER_WEAK_PASSWORD');
+    throw new DomainError(`The password needs at least ${PASSWORD_MIN_LENGTH} characters.`, 'USER_WEAK_PASSWORD');
   }
 }
 
 export function normalizeEmail(email: string): string {
   const normalized = email.trim().toLowerCase();
-  if (!EMAIL.test(normalized)) throw new DomainError('El correo no es válido.', 'USER_INVALID_EMAIL');
+  if (!EMAIL.test(normalized)) throw new DomainError('The email is not valid.', 'USER_INVALID_EMAIL');
   return normalized;
 }
 
@@ -154,7 +154,7 @@ export function fullName(user: Pick<AdminUser, 'firstName' | 'lastName'>): strin
   return `${user.firstName} ${user.lastName}`.trim();
 }
 
-/** Lo que cambió entre dos listas (para enviar solo si hace falta). */
+/** Whether two lists hold the same items (to send only when needed). */
 export function sameSet(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((x) => b.includes(x));
 }

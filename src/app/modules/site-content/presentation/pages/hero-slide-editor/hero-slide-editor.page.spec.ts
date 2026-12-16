@@ -25,7 +25,7 @@ const SLIDE: HeroSlide = {
   imageUrl: null,
   updatedAt: new Date('2026-12-08'),
 };
-const UPLOADED = 'http://localhost:3000/media/site/home/hero/nueva.png';
+const UPLOADED = 'http://localhost:3000/media/site/home/hero/new.png';
 
 describe('HeroSlideEditorPage', () => {
   async function setup(id: string, slide: HeroSlide = SLIDE) {
@@ -33,12 +33,12 @@ describe('HeroSlideEditorPage', () => {
       slide: {
         ...slide,
         ...input.content,
-        id: input.id ?? 'creado',
+        id: input.id ?? 'created',
         imageUrl: input.image.kind === 'replace' ? UPLOADED : input.image.kind === 'remove' ? null : slide.imageUrl,
       },
     }));
     vi.spyOn(MatSnackBar.prototype, 'open').mockReturnValue(undefined as never);
-    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:vista-previa');
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:preview');
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
     TestBed.configureTestingModule({
       imports: [HeroSlideEditorPage],
@@ -81,29 +81,29 @@ describe('HeroSlideEditorPage', () => {
 
   const png = () => new File([new Uint8Array(10)], 'hero.png', { type: 'image/png' });
 
-  describe('editar', () => {
-    it('sin cambios, "Publicar cambios" está deshabilitado', async () => {
+  describe('edit', () => {
+    it('with no changes, "Publish changes" is disabled', async () => {
       const { el, button } = await setup('slide-1');
-      expect(el.textContent).toContain('Editar slide 1');
-      expect(el.querySelector('#hero-slide-status')?.textContent).toContain('Publicado');
-      expect(button('Publicar cambios').disabled).toBe(true);
+      expect(el.textContent).toContain('Edit slide 1');
+      expect(el.querySelector('#hero-slide-status')?.textContent).toContain('Published');
+      expect(button('Publish changes').disabled).toBe(true);
     });
 
-    it('elegir solo una imagen la deja pendiente y habilita publicar', async () => {
+    it('choosing only an image leaves it pending and enables publishing', async () => {
       const { el, button, chooseImage, save } = await setup('slide-1');
       await chooseImage(png());
-      expect(button('Publicar cambios').disabled).toBe(false);
-      expect(el.textContent).toContain('Pendiente de publicar');
-      expect(el.querySelector('#hero-slide-status')?.textContent).toContain('Cambios sin publicar');
-      expect(el.querySelector('app-hero-preview img')?.getAttribute('src')).toBe('blob:vista-previa');
+      expect(button('Publish changes').disabled).toBe(false);
+      expect(el.textContent).toContain('Pending publish');
+      expect(el.querySelector('#hero-slide-status')?.textContent).toContain('Unpublished changes');
+      expect(el.querySelector('app-hero-preview img')?.getAttribute('src')).toBe('blob:preview');
       expect(save).not.toHaveBeenCalled();
     });
 
-    it('"Publicar cambios" envía textos e imagen y vuelve a la lista', async () => {
+    it('"Publish changes" sends text and image and goes back to the list', async () => {
       const { button, settle, chooseImage, save, navigate } = await setup('slide-1');
       const file = png();
       await chooseImage(file);
-      button('Publicar cambios').click();
+      button('Publish changes').click();
       await settle();
       expect(save).toHaveBeenCalledWith(
         expect.objectContaining({ id: 'slide-1', image: { kind: 'replace', file } }),
@@ -111,36 +111,36 @@ describe('HeroSlideEditorPage', () => {
       expect(navigate).toHaveBeenCalledWith('/site/home/hero');
     });
 
-    it('un archivo que no es imagen se rechaza al elegirlo', async () => {
+    it('a non-image file is rejected when chosen', async () => {
       const { el, button, chooseImage } = await setup('slide-1');
-      await chooseImage(new File(['hola'], 'nota.txt', { type: 'text/plain' }));
-      expect(el.textContent).toContain('La imagen debe ser JPG, PNG, WebP o AVIF');
-      expect(button('Publicar cambios').disabled).toBe(true);
+      await chooseImage(new File(['hello'], 'note.txt', { type: 'text/plain' }));
+      expect(el.textContent).toContain('The image must be JPG, PNG, WebP or AVIF');
+      expect(button('Publish changes').disabled).toBe(true);
     });
 
-    it('"Descartar" deshace la imagen elegida', async () => {
+    it('"Discard" undoes the chosen image', async () => {
       const { el, button, settle, chooseImage } = await setup('slide-1');
       await chooseImage(png());
-      button('Descartar').click();
+      button('Discard').click();
       await settle();
-      expect(el.textContent).not.toContain('Pendiente de publicar');
-      expect(button('Publicar cambios').disabled).toBe(true);
+      expect(el.textContent).not.toContain('Pending publish');
+      expect(button('Publish changes').disabled).toBe(true);
     });
 
-    it('"Quitar imagen" queda pendiente y se envía al publicar', async () => {
+    it('"Remove image" stays pending and is sent on publish', async () => {
       const { button, settle, save } = await setup('slide-1', { ...SLIDE, imageUrl: UPLOADED });
-      button('Quitar imagen').click();
+      button('Remove image').click();
       await settle();
-      button('Publicar cambios').click();
+      button('Publish changes').click();
       await settle();
       expect(save).toHaveBeenCalledWith(expect.objectContaining({ image: { kind: 'remove' } }));
     });
 
-    it('el interruptor de activo forma parte de lo que se publica', async () => {
+    it('the active toggle is part of what gets published', async () => {
       const { el, button, settle, save } = await setup('slide-1');
       el.querySelector<HTMLButtonElement>('mat-slide-toggle button')!.click();
       await settle();
-      button('Publicar cambios').click();
+      button('Publish changes').click();
       await settle();
       expect(save).toHaveBeenCalledWith(
         expect.objectContaining({ content: expect.objectContaining({ isActive: false }) }),
@@ -148,16 +148,16 @@ describe('HeroSlideEditorPage', () => {
     });
   });
 
-  describe('crear', () => {
-    it('parte vacío y "Crear y publicar" crea el slide con su imagen', async () => {
+  describe('create', () => {
+    it('starts empty and "Create and publish" creates the slide with its image', async () => {
       const { el, button, settle, type, chooseImage, save, navigate } = await setup('new');
-      expect(el.textContent).toContain('Nuevo slide');
-      await type('input[formcontrolname=title]', 'Rosas tinturadas');
-      await type('textarea[formcontrolname=text]', 'Colores para cada ocasión.');
+      expect(el.textContent).toContain('New slide');
+      await type('input[formcontrolname=title]', 'Tinted roses');
+      await type('textarea[formcontrolname=text]', 'Colors for every occasion.');
       const file = png();
       await chooseImage(file);
 
-      button('Crear y publicar').click();
+      button('Create and publish').click();
       await settle();
 
       expect(save).toHaveBeenCalledWith(
@@ -165,34 +165,34 @@ describe('HeroSlideEditorPage', () => {
           id: undefined,
           currentCount: 1,
           image: { kind: 'replace', file },
-          content: expect.objectContaining({ title: 'Rosas tinturadas', isActive: true }),
+          content: expect.objectContaining({ title: 'Tinted roses', isActive: true }),
         }),
       );
       expect(navigate).toHaveBeenCalledWith('/site/home/hero');
     });
 
-    it('sin título no llama al backend', async () => {
+    it("without a title it doesn't call the backend", async () => {
       const { el, button, settle, save } = await setup('new');
-      button('Crear y publicar').click();
+      button('Create and publish').click();
       await settle();
       expect(save).not.toHaveBeenCalled();
-      expect(el.textContent).toContain('El título es obligatorio');
+      expect(el.textContent).toContain('Title is required');
       expect(el.querySelector('#hero-slide-title')?.getAttribute('aria-invalid')).toBe('true');
     });
 
-    it('si la imagen falla, avisa que los textos sí se guardaron', async () => {
+    it('if the image fails, says the text was still saved', async () => {
       const { el, button, settle, type, chooseImage, save } = await setup('new');
       save.mockImplementationOnce(async (input) => ({
-        slide: { ...SLIDE, ...input.content, id: 'creado' },
-        imageError: new DomainError('No se pudo subir la imagen.', 'X'),
+        slide: { ...SLIDE, ...input.content, id: 'created' },
+        imageError: new DomainError("Couldn't upload the image.", 'X'),
       }));
-      await type('input[formcontrolname=title]', 'Rosas');
-      await type('textarea[formcontrolname=text]', 'Texto');
+      await type('input[formcontrolname=title]', 'Roses');
+      await type('textarea[formcontrolname=text]', 'Text');
       await chooseImage(png());
-      button('Crear y publicar').click();
+      button('Create and publish').click();
       await settle();
-      expect(el.textContent).toContain('Se guardaron los textos, pero no la imagen');
-      expect(el.textContent).toContain('Pendiente de publicar'); // la imagen sigue lista para reintentar
+      expect(el.textContent).toContain("The text was saved, but the image wasn't");
+      expect(el.textContent).toContain('Pending publish'); // the image is still ready to retry
     });
   });
 });

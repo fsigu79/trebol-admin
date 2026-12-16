@@ -15,9 +15,9 @@ import { Category } from '../../../domain/models/category';
 import { openCategoryDialog } from '../../components/category-dialog/category-dialog';
 
 /**
- * Catálogo › Categorías: la lista con cuántos productos usa cada una. Crear y renombrar abren el
- * formulario de categoría (el mismo que usa el editor de productos). Una categoría en uso no se borra,
- * pero se puede desactivar: deja de ofrecerse al asignar y el sitio no muestra su nombre.
+ * Catalog › Categories: the list with how many products use each one. Create and rename open the
+ * category form (the same one the product editor uses). A category in use can't be deleted,
+ * but it can be deactivated: it's no longer offered when assigning and the site hides its name.
  */
 @Component({
   selector: 'app-categories-page',
@@ -36,7 +36,7 @@ export class CategoriesPage implements OnInit {
   protected readonly categories = signal<Category[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
-  /** Id de la categoría que se está borrando o activando. */
+  /** Id of the category being deleted or toggled. */
   protected readonly busy = signal<string | null>(null);
 
   protected readonly activeCount = computed(() => this.categories()?.filter((c) => c.isActive).length ?? 0);
@@ -59,14 +59,14 @@ export class CategoriesPage implements OnInit {
     const created = await openCategoryDialog(this.dialog, this.injector);
     if (!created) return;
     this.categories.update((list) => sortByName([...(list ?? []), created]));
-    this.notify(`Categoría "${created.name}" creada`);
+    this.notify(`Category "${created.name}" created`);
   }
 
   protected async rename(category: Category): Promise<void> {
     const renamed = await openCategoryDialog(this.dialog, this.injector, { category });
     if (!renamed || renamed.name === category.name) return;
     this.categories.update((list) => sortByName((list ?? []).map((c) => (c.id === renamed.id ? renamed : c))));
-    this.notify('Categoría renombrada');
+    this.notify('Category renamed');
   }
 
   protected async toggleActive(category: Category, isActive: boolean): Promise<void> {
@@ -75,10 +75,10 @@ export class CategoriesPage implements OnInit {
     try {
       const saved = await this.setCategoryActive.execute(category, isActive);
       this.categories.update((list) => list?.map((c) => (c.id === saved.id ? saved : c)) ?? null);
-      this.notify(isActive ? `"${saved.name}" activada` : `"${saved.name}" desactivada`);
+      this.notify(isActive ? `"${saved.name}" activated` : `"${saved.name}" deactivated`);
     } catch (error) {
       this.errorMessage.set(this.messageOf(error));
-      // El switch ya cambió en pantalla: se vuelve a dibujar con el estado guardado.
+      // The switch already flipped on screen: redraw it with the saved state.
       this.categories.update((list) => (list ? [...list] : list));
     } finally {
       this.busy.set(null);
@@ -86,13 +86,13 @@ export class CategoriesPage implements OnInit {
   }
 
   protected async remove(category: Category): Promise<void> {
-    if (category.productCount === 0 && !confirm(`¿Borrar la categoría "${category.name}"?`)) return;
+    if (category.productCount === 0 && !confirm(`Delete the category "${category.name}"?`)) return;
     this.busy.set(category.id);
     this.errorMessage.set(null);
     try {
       await this.deleteCategory.execute(category);
       this.categories.update((list) => list?.filter((c) => c.id !== category.id) ?? null);
-      this.notify('Categoría borrada');
+      this.notify('Category deleted');
     } catch (error) {
       this.errorMessage.set(this.messageOf(error));
     } finally {
@@ -101,7 +101,7 @@ export class CategoriesPage implements OnInit {
   }
 
   private messageOf(error: unknown): string {
-    return error instanceof DomainError ? error.message : 'Ocurrió un error inesperado. Inténtalo de nuevo.';
+    return error instanceof DomainError ? error.message : 'Something went wrong. Please try again.';
   }
 
   private notify(message: string): void {
@@ -110,5 +110,5 @@ export class CategoriesPage implements OnInit {
 }
 
 function sortByName(list: Category[]): Category[] {
-  return [...list].sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
+  return [...list].sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
 }

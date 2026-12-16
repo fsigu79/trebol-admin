@@ -45,21 +45,21 @@ export class GetProductLineUseCase {
 }
 
 export interface SaveProductLineInput {
-  /** Sin id = línea nueva (al final de la grilla). */
+  /** No id = new line (at the end of the grid). */
   id?: string;
   content: ProductLineContent;
   image: ImageChange;
-  /** Para una línea nueva: cuántas hay, para respetar el máximo. */
+  /** For a new line: how many there are, to respect the maximum. */
   currentCount?: number;
 }
 
 export interface SaveProductLineResult {
   line: ProductLine;
-  /** Datos guardados pero la imagen falló: se puede reintentar la imagen. */
+  /** Data saved but the image failed: the image can be retried. */
   imageError?: DomainError;
 }
 
-/** Publica una línea de una vez: datos y luego la imagen (si cambió). */
+/** Publishes a line in one go: data and then the image (if it changed). */
 export class SaveProductLineUseCase {
   constructor(private readonly repository: ProductLineRepository) {}
 
@@ -67,7 +67,7 @@ export class SaveProductLineUseCase {
     const normalized = normalizeProductLineContent(content);
     if (image.kind === 'replace') assertValidSiteImage(image.file);
     if (!id && !canAddProductLine(currentCount)) {
-      throw new DomainError(`La grilla admite hasta ${MAX_PRODUCT_LINES} líneas`, 'PRODUCT_LINES_LIMIT');
+      throw new DomainError(`The grid allows up to ${MAX_PRODUCT_LINES} product lines`, 'PRODUCT_LINES_LIMIT');
     }
 
     const line = id ? await this.repository.update(id, normalized) : await this.repository.create(normalized);

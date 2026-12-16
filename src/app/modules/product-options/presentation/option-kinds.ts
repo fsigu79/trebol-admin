@@ -19,68 +19,68 @@ export type AnyOption = Color | StemLength | BoxType;
 export type AnyOptionInput = ColorInput | StemLengthInput | BoxTypeInput;
 export type AnyOptionCatalog = OptionCatalogUseCase<AnyOption, AnyOptionInput>;
 
-/** Rutas de las páginas (montadas en /product-options): también las enlaza el editor de productos. */
+/** Page routes (mounted at /product-options): the product editor links to them too. */
 export const PRODUCT_OPTIONS_URLS: Record<OptionKind, string> = {
   colors: '/product-options/colors',
   'stem-lengths': '/product-options/stem-lengths',
   'box-types': '/product-options/box-types',
 };
 
-/** Textos y columnas de cada catálogo: la página y el formulario son los mismos para los tres. */
+/** Texts and columns for each catalog: the page and the form are the same for all three. */
 export interface OptionKindUi {
   title: string;
   description: string;
   icon: string;
-  /** "Nuevo color", "Nueva caja". */
+  /** "New color", "New box". */
   newLabel: string;
   editLabel: string;
-  /** Encabezados de las dos primeras columnas de la lista. */
+  /** Headers of the list's first two columns. */
   columns: [string, string];
-  /** Columna y campo principal ("Color", "Longitud", "Caja"). */
+  /** Main column and field ("Color", "Stem length", "Box"). */
   main: { label: string; placeholder: string; hint: string; required: string };
-  /** Segunda columna y campo opcional (no en colores: ahí va el hex). */
+  /** Second column and optional field (not for colors: the hex goes there). */
   detail: { label: string; placeholder: string; hint: string } | null;
   emptyText: string;
 }
 
 export const OPTION_KIND_UI: Record<OptionKind, OptionKindUi> = {
   colors: {
-    title: 'Colores',
-    description: 'Los colores en que se ofrece un producto. Se eligen en la tarjeta "Variaciones" del editor de productos.',
+    title: 'Colors',
+    description: 'The colors a product is offered in. Chosen in the "Variations" card of the product editor.',
     icon: 'palette',
-    newLabel: 'Nuevo color',
-    editLabel: 'Editar color',
-    columns: ['Color', 'Código'],
-    main: { label: 'Nombre', placeholder: 'Ej.: Rojo', hint: 'No se puede repetir.', required: 'Escribe un nombre' },
+    newLabel: 'New color',
+    editLabel: 'Edit color',
+    columns: ['Color', 'Code'],
+    main: { label: 'Name', placeholder: 'E.g. Red', hint: 'Must be unique.', required: 'Enter a name' },
     detail: null,
-    emptyText: 'Aún no hay colores.',
+    emptyText: 'No colors yet.',
   },
   'stem-lengths': {
-    title: 'Longitudes',
-    description: 'Longitudes de tallo en que se ofrece un producto. Se eligen en la tarjeta "Variaciones" del editor de productos.',
+    title: 'Stem lengths',
+    description: 'The stem lengths a product is offered in. Chosen in the "Variations" card of the product editor.',
     icon: 'ruler-2',
-    newLabel: 'Nueva longitud',
-    editLabel: 'Editar longitud',
-    columns: ['Longitud', 'Detalle'],
+    newLabel: 'New stem length',
+    editLabel: 'Edit stem length',
+    columns: ['Stem length', 'Detail'],
     main: {
-      label: 'Longitud',
-      placeholder: 'Ej.: 50 CM',
-      hint: 'Puede ser un rango, p. ej. 50-60 CM',
-      required: 'Escribe la longitud',
+      label: 'Stem length',
+      placeholder: 'E.g. 50 CM',
+      hint: 'Can be a range, e.g. 50-60 CM',
+      required: 'Enter the stem length',
     },
-    detail: { label: 'Detalle', placeholder: 'Ej.: 16 inches', hint: 'Opcional.' },
-    emptyText: 'Aún no hay longitudes.',
+    detail: { label: 'Detail', placeholder: 'E.g. 16 inches', hint: 'Optional.' },
+    emptyText: 'No stem lengths yet.',
   },
   'box-types': {
-    title: 'Cajas',
-    description: 'Tipos de caja en que se despacha un producto. En el editor de productos se indica cuántos tallos lleva cada una.',
+    title: 'Boxes',
+    description: 'The box types a product ships in. The product editor sets how many stems each one holds.',
     icon: 'box',
-    newLabel: 'Nueva caja',
-    editLabel: 'Editar caja',
-    columns: ['Caja', 'Descripción'],
-    main: { label: 'Caja', placeholder: 'Ej.: EB 90CM', hint: 'No se puede repetir.', required: 'Escribe el nombre de la caja' },
-    detail: { label: 'Descripción', placeholder: 'Ej.: Eight box', hint: 'Opcional.' },
-    emptyText: 'Aún no hay cajas.',
+    newLabel: 'New box',
+    editLabel: 'Edit box',
+    columns: ['Box', 'Description'],
+    main: { label: 'Box', placeholder: 'E.g. EB 90CM', hint: 'Must be unique.', required: 'Enter the box name' },
+    detail: { label: 'Description', placeholder: 'E.g. Eight box', hint: 'Optional.' },
+    emptyText: 'No boxes yet.',
   },
 };
 
@@ -90,17 +90,17 @@ const USE_CASES: Record<OptionKind, Type<AnyOptionCatalog>> = {
   'box-types': BoxTypesUseCase as Type<AnyOptionCatalog>,
 };
 
-/** Los casos de uso del catálogo (provideProductOptions() debe estar en la ruta). */
+/** The catalog's use cases (provideProductOptions() must be on the route). */
 export function catalogOf(injector: Injector, kind: OptionKind): AnyOptionCatalog {
   return injector.get(USE_CASES[kind]);
 }
 
-/** Para mostrar una opción de cualquier catálogo en una fila. */
+/** To show an option from any catalog in a row. */
 export interface OptionView {
   title: string;
-  /** Hex (colores) o detalle (longitudes y cajas). */
+  /** Hex (colors) or detail (stem lengths and boxes). */
   secondary: string | null;
-  /** Solo colores: la muestra. */
+  /** Colors only: the swatch. */
   hex: string | null;
 }
 

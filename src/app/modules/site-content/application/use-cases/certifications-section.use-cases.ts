@@ -23,11 +23,11 @@ export interface SaveCertificationsSectionInput {
 
 export interface SaveCertificationsSectionResult {
   section: CertificationsSection;
-  /** El contenido se guardó pero la imagen falló: se puede reintentar la imagen. */
+  /** The content was saved but the image failed: the image can be retried. */
   imageError?: DomainError;
 }
 
-/** Publica la sección de una vez: el contenido (con la lista) y luego la imagen (si cambió). */
+/** Publishes the section in one go: the content (with the list) and then the image (if it changed). */
 export class SaveCertificationsSectionUseCase {
   constructor(private readonly repository: CertificationsSectionRepository) {}
 

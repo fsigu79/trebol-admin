@@ -1,6 +1,6 @@
 import { CertificationsContent, CertificationsSection } from '../models/certifications-section';
 
-/** Puerto hacia donde vive la sección de certificaciones (backend /site/home/certifications). */
+/** Port to where the certifications section lives (backend /site/home/certifications). */
 export abstract class CertificationsSectionRepository {
   abstract get(): Promise<CertificationsSection>;
   abstract save(content: CertificationsContent): Promise<CertificationsSection>;

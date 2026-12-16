@@ -15,12 +15,12 @@ import { Permission, Role } from '../../../domain/models/access';
 import { RoleEditorPage } from './role-editor.page';
 
 const PERMISSIONS: Permission[] = [
-  { code: 'products.read', module: 'products', description: 'Ver productos' },
-  { code: 'products.delete', module: 'products', description: 'Eliminar productos' },
-  { code: 'roles.assign-permissions', module: 'roles', description: 'Asignar permisos' },
+  { code: 'products.read', module: 'products', description: 'View products' },
+  { code: 'products.delete', module: 'products', description: 'Delete products' },
+  { code: 'roles.assign-permissions', module: 'roles', description: 'Assign permissions' },
 ];
 const ROLE: Role = {
-  id: 'r1', code: 'LECTOR', name: 'Lector', description: null, isSystem: false, permissions: ['products.read'], userCount: 1,
+  id: 'r1', code: 'READER', name: 'Reader', description: null, isSystem: false, permissions: ['products.read'], userCount: 1,
 };
 
 describe('RoleEditorPage', () => {
@@ -61,7 +61,7 @@ describe('RoleEditorPage', () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  it('solo deja marcar los permisos que uno tiene', async () => {
+  it('only allows checking the permissions you have', async () => {
     const { box } = await setup(
       { roles: ['EDITOR'], permissions: ['roles.read', 'roles.update', 'roles.assign-permissions', 'products.read'] },
       { ...ROLE, permissions: [] },
@@ -71,19 +71,19 @@ describe('RoleEditorPage', () => {
     expect(box('products.delete').disabled).toBe(true);
   });
 
-  it('un rol con permisos que uno no tiene es de solo lectura', async () => {
+  it('a role with permissions you do not have is read-only', async () => {
     const { el, box } = await setup(
       { roles: ['EDITOR'], permissions: ['roles.read', 'roles.update', 'roles.assign-permissions'] },
-      ROLE, // otorga products.read, que el editor no tiene
+      ROLE, // grants products.read, which the editor does not have
     );
-    expect(el.textContent).toContain('otorga permisos que tú no tienes');
+    expect(el.textContent).toContain("grants permissions you don't have");
     expect(box('products.read').checked).toBe(true);
     expect(box('products.read').disabled).toBe(true);
     expect(el.querySelector('#role-save')).toBeNull();
     expect(el.querySelector<HTMLInputElement>('#role-name')!.disabled).toBe(true);
   });
 
-  it('SUPER_ADMIN guarda los permisos marcados', async () => {
+  it('SUPER_ADMIN saves the checked permissions', async () => {
     const { el, box, save, fixture } = await setup({ roles: ['SUPER_ADMIN'] }, ROLE);
     box('products.delete').click();
     fixture.detectChanges();

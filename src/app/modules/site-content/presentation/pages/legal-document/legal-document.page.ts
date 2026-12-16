@@ -35,7 +35,7 @@ function safeLinks(control: AbstractControl<string>): ValidationErrors | null {
   return unsafeLegalLinks(control.value ?? '').length ? { unsafeLink: true } : null;
 }
 
-/** Fecha real ('YYYY-MM-DD'), desde el año 2000 y no futura. Vacía la reporta `required`. */
+/** A real date ('YYYY-MM-DD'), from 2000 on and not in the future. Empty is reported by `required`. */
 function legalDateValidator(control: AbstractControl<string>): ValidationErrors | null {
   const value = control.value ?? '';
   if (!value) return null;
@@ -43,7 +43,7 @@ function legalDateValidator(control: AbstractControl<string>): ValidationErrors 
   return value > todayIsoDate() ? { futureDate: true } : null;
 }
 
-/** Página web › Legal › Privacy Policy / Terms of Use: banner, fecha y secciones del documento. */
+/** Website › Legal › Privacy Policy / Terms of Use: the document's banner, date and sections. */
 @Component({
   selector: 'app-legal-document-page',
   imports: [ReactiveFormsModule, MaterialModule, DatePipe, NgTemplateOutlet, TablerIconsModule, UiCardComponent, UiFieldComponent, UiPillComponent],
@@ -57,11 +57,11 @@ export class LegalDocumentPage {
   private readonly snackBar = inject(MatSnackBar);
   private readonly fb = inject(NonNullableFormBuilder);
 
-  /** De la ruta (data.kind). */
+  /** From the route (data.kind). */
   readonly kind = input.required<LegalDocumentKind>();
 
   protected readonly limits = LEGAL_LIMITS;
-  /** Límites del calendario: desde el año 2000 hasta hoy. */
+  /** Calendar bounds: from 2000 to today. */
   protected readonly minDate = isoToLocalDate(MIN_LEGAL_DATE);
   protected readonly maxDate = isoToLocalDate(todayIsoDate());
   protected readonly formatLegalDate = formatLegalDate;
@@ -88,7 +88,7 @@ export class LegalDocumentPage {
     return this.form.controls.sections;
   }
 
-  /** Valores del formulario en vivo, para la vista previa y los avisos. */
+  /** Live form values, for the preview and the notices. */
   protected readonly draft = toSignal(
     this.form.valueChanges.pipe(
       startWith(null),
@@ -99,7 +99,7 @@ export class LegalDocumentPage {
   private readonly formDirty = toSignal(this.form.events.pipe(map(() => this.form.dirty)), { initialValue: false });
   protected readonly hasChanges = computed(() => this.formDirty());
 
-  /** Datos entre corchetes que faltan completar ("[privacy email]"). */
+  /** Bracketed details still to fill in ("[privacy email]"). */
   protected readonly placeholders = computed(() => legalPlaceholders(this.draft()));
 
   protected readonly preview = computed(() =>
@@ -107,11 +107,11 @@ export class LegalDocumentPage {
   );
 
   protected readonly status = computed<{ label: string; tone: PillTone }>(() => {
-    if (this.hasChanges()) return { label: 'Cambios sin publicar', tone: 'caution' };
-    return this.document()?.updatedAt ? { label: 'Publicado', tone: 'positive' } : { label: 'Por defecto', tone: 'neutral' };
+    if (this.hasChanges()) return { label: 'Unpublished changes', tone: 'caution' };
+    return this.document()?.updatedAt ? { label: 'Published', tone: 'positive' } : { label: 'Default', tone: 'neutral' };
   });
 
-  /** Sección abierta para editar (las demás se ven resumidas). */
+  /** Section open for editing (the rest show collapsed). */
   protected readonly openIndex = signal<number | null>(null);
 
   constructor() {
@@ -135,7 +135,7 @@ export class LegalDocumentPage {
     this.openIndex.update((open) => (open === index ? null : index));
   }
 
-  /** La fecha del formulario ('YYYY-MM-DD') como `Date` para el calendario. */
+  /** The form date ('YYYY-MM-DD') as a `Date` for the calendar. */
   protected readonly lastUpdatedDate = computed(() => isoToLocalDate(this.draft().lastUpdated));
 
   protected pickLastUpdated(date: Date | null): void {
@@ -192,7 +192,7 @@ export class LegalDocumentPage {
         sections: value.sections.map((s) => ({ title: s.title, body: s.body })),
       });
       this.applySaved(saved);
-      this.snackBar.open('Cambios publicados en el sitio', 'OK', { duration: 3000 });
+      this.snackBar.open('Changes published to the site', 'OK', { duration: 3000 });
     } catch (error) {
       this.errorMessage.set(this.messageOf(error));
     } finally {
@@ -206,7 +206,7 @@ export class LegalDocumentPage {
     this.errorMessage.set(null);
   }
 
-  /** Primera línea del cuerpo, para el resumen de una sección cerrada. */
+  /** First line of the body, for a collapsed section's summary. */
   protected excerpt(body: string): string {
     return body.replace(/\[([^\]\n]+)\]\([^)\s]*\)/g, '$1').replace(/^- /gm, '').replace(/\s+/g, ' ').trim();
   }
@@ -219,9 +219,9 @@ export class LegalDocumentPage {
       title: title.touched && title.hasError('required'),
       body:
         body.touched && body.hasError('required')
-          ? 'El texto es obligatorio'
+          ? 'Text is required'
           : body.hasError('unsafeLink')
-            ? 'Un enlace no es válido: usa /ruta, https://, mailto: o tel:'
+            ? 'A link is invalid: use /path, https://, mailto: or tel:'
             : null,
     };
   }
@@ -246,6 +246,6 @@ export class LegalDocumentPage {
   }
 
   private messageOf(error: unknown): string {
-    return error instanceof DomainError ? error.message : 'Ocurrió un error inesperado. Inténtalo de nuevo.';
+    return error instanceof DomainError ? error.message : 'Something went wrong. Please try again.';
   }
 }

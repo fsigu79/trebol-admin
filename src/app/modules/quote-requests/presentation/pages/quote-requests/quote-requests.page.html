@@ -1,18 +1,18 @@
 <div class="flex flex-col gap-4">
-  <!-- Encabezado -->
+  <!-- Header -->
   <div class="min-w-0">
-    <h1 class="text-xl font-bold text-ink sm:text-2xl">Solicitudes</h1>
+    <h1 class="text-xl font-bold text-ink sm:text-2xl">Requests</h1>
     <p class="m-0 mt-1 text-sm text-ink-muted">
-      Cotizaciones ("Get your quote") y mensajes de contacto ("Contact us") del sitio, las más nuevas primero.
-      Abrir una no cambia su estado.
+      Quotes ("Get your quote") and contact messages ("Contact us") from the site, newest first.
+      Opening one doesn't change its status.
     </p>
   </div>
 
   <section class="overflow-hidden rounded-xl border border-line bg-surface shadow-sm" aria-labelledby="quote-requests-title">
-    <!-- Filtros por estado y por tipo -->
+    <!-- Filters by status and by type -->
     <div class="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
-      <h2 id="quote-requests-title" class="sr-only">Lista de solicitudes</h2>
-      <div class="flex flex-wrap rounded-lg border border-line p-0.5" role="group" aria-label="Estado">
+      <h2 id="quote-requests-title" class="sr-only">Request list</h2>
+      <div class="flex flex-wrap rounded-lg border border-line p-0.5" role="group" aria-label="Status">
         @for (tab of tabs(); track tab.value) {
           @let selected = state().filter === tab.value;
           <button type="button" [id]="'quote-requests-filter-' + tab.value"
@@ -29,7 +29,7 @@
           </button>
         }
       </div>
-      <div class="flex flex-wrap rounded-lg border border-line p-0.5" role="group" aria-label="Tipo">
+      <div class="flex flex-wrap rounded-lg border border-line p-0.5" role="group" aria-label="Type">
         @for (tab of typeTabs(); track tab.value) {
           @let selected = state().type === tab.value;
           <button type="button" [id]="'quote-requests-type-' + tab.value"
@@ -48,19 +48,19 @@
       </div>
       @if (result(); as page) {
         <span class="ml-auto font-mono text-xs text-ink-muted">
-          {{ page.total }} {{ page.total === 1 ? 'solicitud' : 'solicitudes' }}
+          {{ page.total }} {{ page.total === 1 ? 'request' : 'requests' }}
         </span>
       }
     </div>
 
     @if (loading()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Cargando"></mat-progress-bar>
+      <mat-progress-bar mode="indeterminate" aria-label="Loading"></mat-progress-bar>
     }
 
     @if (loadError(); as message) {
       <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
         <span class="text-sm text-danger" role="alert">{{ message }}</span>
-        <button type="button" class="ui-btn ui-btn-outline" (click)="reload()">Reintentar</button>
+        <button type="button" class="ui-btn ui-btn-outline" (click)="reload()">Retry</button>
       </div>
     } @else if (result(); as page) {
       @if (page.items.length === 0) {
@@ -68,7 +68,7 @@
           <i-tabler name="inbox" class="icon-32 text-ink-muted"></i-tabler>
           <p id="quote-requests-empty" class="m-0 text-sm text-ink-muted">{{ emptyMessage() }}</p>
           @if (filtered() && totalOf(page.counts) > 0) {
-            <button type="button" class="ui-btn ui-btn-outline" (click)="clearFilters()">Ver todas</button>
+            <button type="button" class="ui-btn ui-btn-outline" (click)="clearFilters()">Show all</button>
           }
         </div>
       } @else {
@@ -76,16 +76,16 @@
           <table class="w-full min-w-[1040px] border-collapse text-sm">
             <thead>
               <tr class="border-b border-line bg-surface-muted text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">
-                <th scope="col" class="px-4 py-2.5">N.º</th>
-                <th scope="col" class="px-3 py-2.5">Recibida</th>
-                <th scope="col" class="px-3 py-2.5">Tipo</th>
-                <th scope="col" class="px-3 py-2.5">Nombre</th>
-                <th scope="col" class="px-3 py-2.5">Empresa</th>
+                <th scope="col" class="px-4 py-2.5">No.</th>
+                <th scope="col" class="px-3 py-2.5">Received</th>
+                <th scope="col" class="px-3 py-2.5">Type</th>
+                <th scope="col" class="px-3 py-2.5">Name</th>
+                <th scope="col" class="px-3 py-2.5">Company</th>
                 <th scope="col" class="px-3 py-2.5">Email</th>
-                <th scope="col" class="px-3 py-2.5">País</th>
-                <th scope="col" class="px-3 py-2.5">Productos</th>
-                <th scope="col" class="px-3 py-2.5">Estado</th>
-                <th scope="col" class="py-2.5 pr-4 pl-3 text-right"><span class="sr-only">Acciones</span></th>
+                <th scope="col" class="px-3 py-2.5">Country</th>
+                <th scope="col" class="px-3 py-2.5">Products</th>
+                <th scope="col" class="px-3 py-2.5">Status</th>
+                <th scope="col" class="py-2.5 pr-4 pl-3 text-right"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -129,7 +129,7 @@
                   </td>
                   <td class="quote-request-products px-3 py-2 font-mono text-xs text-ink-muted">
                     @if (request.type === 'contact') {
-                      <span matTooltip="Mensaje de contacto: sin productos">—</span>
+                      <span matTooltip="Contact message: no products">—</span>
                     } @else {
                       {{ request.itemCount }}
                     }
@@ -142,7 +142,7 @@
                   <td class="py-2 pr-4 pl-3">
                     <div class="flex items-center justify-end">
                       <a [routerLink]="request.id" queryParamsHandling="preserve" class="ui-icon-btn size-8"
-                        matTooltip="Ver solicitud" [attr.aria-label]="'Ver la solicitud de ' + name">
+                        matTooltip="View request" [attr.aria-label]="'View the request from ' + name">
                         <i-tabler name="chevron-right" class="icon-16"></i-tabler>
                       </a>
                     </div>
@@ -154,7 +154,7 @@
         </div>
       }
       @if (page.total > 0) {
-        <ui-paginator class="border-t border-line" label="Páginas de solicitudes" [total]="page.total"
+        <ui-paginator class="border-t border-line" label="Request pages" [total]="page.total"
           [pageSizes]="pageSizes" [pageIndex]="pageIndex()" (pageIndexChange)="setPageIndex($event)"
           [pageSize]="state().pageSize" (pageSizeChange)="setPageSize($event)"></ui-paginator>
       }

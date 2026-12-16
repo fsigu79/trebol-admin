@@ -53,7 +53,7 @@ describe('QuoteRequestsPage', () => {
     list = vi.fn(async (query: QuoteRequestQuery) =>
       pageOf(
         [
-          summary('a', 'Ana', 'new', { company: 'Flores SA' }),
+          summary('a', 'Ana', 'new', { company: 'Flores LLC' }),
           summary('b', 'Luis', 'in_progress', { type: 'contact', itemCount: 0 }),
         ],
         query,
@@ -85,47 +85,47 @@ describe('QuoteRequestsPage', () => {
     return { fixture, el, settle, rows, tab, typeTab, list, navigate };
   }
 
-  it('título "Solicitudes" con subtítulo que menciona cotizaciones y mensajes de contacto', async () => {
+  it('"Requests" title with a subtitle mentioning quotes and contact messages', async () => {
     const { el } = await setup();
-    expect(el.querySelector('h1')!.textContent!.trim()).toBe('Solicitudes');
+    expect(el.querySelector('h1')!.textContent!.trim()).toBe('Requests');
     const subtitle = el.querySelector('h1 + p')!.textContent!;
-    expect(subtitle).toContain('Cotizaciones');
-    expect(subtitle).toContain('mensajes de contacto');
+    expect(subtitle).toContain('Quotes');
+    expect(subtitle).toContain('contact messages');
   });
 
-  it('muestra una fila por solicitud con referencia, fecha relativa, tipo, nombre, empresa, país, productos y estado', async () => {
+  it('shows one row per request with reference, relative date, type, name, company, country, products and status', async () => {
     const { el, rows, list } = await setup();
     expect(list).toHaveBeenCalledWith({ status: undefined, type: undefined, page: 1, pageSize: 20 });
     expect([...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim())).toEqual([
-      'N.º', 'Recibida', 'Tipo', 'Nombre', 'Empresa', 'Email', 'País', 'Productos', 'Estado', 'Acciones',
+      'No.', 'Received', 'Type', 'Name', 'Company', 'Email', 'Country', 'Products', 'Status', 'Actions',
     ]);
-    expect(rows().map((r) => r.querySelector('.quote-request-type')!.textContent!.trim())).toEqual(['Cotización', 'Contacto']);
-    // Un mensaje de contacto no tiene productos: "—" en lugar de 0.
+    expect(rows().map((r) => r.querySelector('.quote-request-type')!.textContent!.trim())).toEqual(['Quote', 'Contact']);
+    // A contact message has no products: "—" instead of 0.
     expect(rows().map((r) => r.querySelector('.quote-request-products')!.textContent!.trim())).toEqual(['2', '—']);
     const first = rows()[0];
     expect(first.id).toBe('quote-request-a');
     expect(rows().map((r) => r.querySelector('.quote-request-reference')!.textContent!.trim())).toEqual(['TR-00004', 'TR-00003']);
     expect(first.querySelector('.quote-request-reference')!.getAttribute('href')).toBe('/a');
-    expect(first.querySelector('.quote-request-date')!.textContent!.trim()).toBe('hace 5 minutos');
+    expect(first.querySelector('.quote-request-date')!.textContent!.trim()).toBe('5 minutes ago');
     expect(first.querySelector('.quote-request-name')!.textContent!.trim()).toBe('Ana Pérez');
     expect(first.querySelector('.quote-request-name')!.getAttribute('href')).toBe('/a');
-    expect(first.textContent).toContain('Flores SA');
+    expect(first.textContent).toContain('Flores LLC');
     expect(first.textContent).toContain('Ecuador');
-    expect(rows().map((r) => r.querySelector('.quote-request-status')!.textContent!.trim())).toEqual(['Nueva', 'En proceso']);
+    expect(rows().map((r) => r.querySelector('.quote-request-status')!.textContent!.trim())).toEqual(['New', 'In progress']);
   });
 
-  it('las pestañas muestran los totales globales y marcan el filtro de la URL', async () => {
+  it('the tabs show global totals and mark the filter from the URL', async () => {
     const { tab, list } = await setup({ status: 'new' });
     expect(list).toHaveBeenCalledWith({ status: 'new', type: undefined, page: 1, pageSize: 20 });
-    expect(tab('all').textContent!.replace(/\s+/g, ' ').trim()).toBe('Todas 3');
-    expect(tab('new').textContent!.replace(/\s+/g, ' ').trim()).toBe('Nuevas 2');
-    expect(tab('in_progress').textContent!.replace(/\s+/g, ' ').trim()).toBe('En proceso 1');
-    expect(tab('closed').textContent!.replace(/\s+/g, ' ').trim()).toBe('Cerradas 0');
+    expect(tab('all').textContent!.replace(/\s+/g, ' ').trim()).toBe('All 3');
+    expect(tab('new').textContent!.replace(/\s+/g, ' ').trim()).toBe('New 2');
+    expect(tab('in_progress').textContent!.replace(/\s+/g, ' ').trim()).toBe('In progress 1');
+    expect(tab('closed').textContent!.replace(/\s+/g, ' ').trim()).toBe('Closed 0');
     expect(tab('new').getAttribute('aria-pressed')).toBe('true');
     expect(tab('all').getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('elegir un estado lo pone en la URL y vuelve a la primera página', async () => {
+  it('choosing a status puts it in the URL and goes back to the first page', async () => {
     const { tab, settle, navigate } = await setup({ page: '2' });
     tab('in_progress').click();
     await settle();
@@ -134,43 +134,43 @@ describe('QuoteRequestsPage', () => {
     }));
   });
 
-  it('el filtro por tipo muestra los totales globales por tipo y marca el de la URL', async () => {
+  it('the type filter shows global totals per type and marks the one from the URL', async () => {
     const { typeTab, list } = await setup({ type: 'contact', status: 'new' });
     expect(list).toHaveBeenCalledWith({ status: 'new', type: 'contact', page: 1, pageSize: 20 });
-    expect(typeTab('all').textContent!.replace(/\s+/g, ' ').trim()).toBe('Todas 3');
-    expect(typeTab('quote').textContent!.replace(/\s+/g, ' ').trim()).toBe('Cotizaciones 2');
-    expect(typeTab('contact').textContent!.replace(/\s+/g, ' ').trim()).toBe('Mensajes de contacto 1');
+    expect(typeTab('all').textContent!.replace(/\s+/g, ' ').trim()).toBe('All 3');
+    expect(typeTab('quote').textContent!.replace(/\s+/g, ' ').trim()).toBe('Quotes 2');
+    expect(typeTab('contact').textContent!.replace(/\s+/g, ' ').trim()).toBe('Contact messages 1');
     expect(typeTab('contact').getAttribute('aria-pressed')).toBe('true');
     expect(typeTab('all').getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('elegir un tipo lo pone en la URL (conservando el estado) y vuelve a la primera página', async () => {
+  it('choosing a type puts it in the URL (keeping the status) and goes back to the first page', async () => {
     const { typeTab, settle, navigate } = await setup({ status: 'closed', page: '3' });
     typeTab('contact').click();
     await settle();
     expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({
       queryParams: { status: 'closed', type: 'contact', page: null, pageSize: null },
     }));
-    // El tipo ya elegido (la URL de la prueba no cambia: "Todas") no vuelve a navegar.
+    // The already selected type (the test URL doesn't change: "All") doesn't navigate again.
     navigate.mockClear();
     typeTab('all').click();
     await settle();
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('cambiar de página la pone en la URL (desde 1)', async () => {
+  it('changing the page puts it in the URL (1-based)', async () => {
     const list = vi.fn(async (query: QuoteRequestQuery) =>
-      pageOf(Array.from({ length: 10 }, (_, i) => summary(`q${i}`, `Cliente ${i}`, 'new')), query, 25),
+      pageOf(Array.from({ length: 10 }, (_, i) => summary(`q${i}`, `Customer ${i}`, 'new')), query, 25),
     );
     const { el, settle, navigate } = await setup({ pageSize: '10' }, list);
-    el.querySelector<HTMLButtonElement>('button[aria-label="Página siguiente"]')!.click();
+    el.querySelector<HTMLButtonElement>('button[aria-label="Next page"]')!.click();
     await settle();
     expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({
       queryParams: { status: null, type: null, page: 2, pageSize: 10 },
     }));
   });
 
-  it('una página que ya no existe lleva a la última', async () => {
+  it('a page that no longer exists leads to the last one', async () => {
     const list = vi.fn(async (query: QuoteRequestQuery) => pageOf([], query, 3));
     const { settle, navigate } = await setup({ page: '9' }, list);
     await settle();
@@ -180,34 +180,34 @@ describe('QuoteRequestsPage', () => {
     }));
   });
 
-  it('sin solicitudes en el filtro muestra el estado vacío y "Ver todas" quita ambos filtros', async () => {
+  it('with no requests in the filter shows the empty state and "Show all" clears both filters', async () => {
     const list = vi.fn(async (query: QuoteRequestQuery) => pageOf([], query));
     const { el, settle, navigate } = await setup({ status: 'closed' }, list);
-    expect(el.querySelector('#quote-requests-empty')!.textContent!.trim()).toBe('No hay solicitudes cerradas.');
+    expect(el.querySelector('#quote-requests-empty')!.textContent!.trim()).toBe('No closed requests.');
     expect(el.querySelector('table')).toBeNull();
-    [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Ver todas'))!.click();
+    [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Show all'))!.click();
     await settle();
     expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({
       queryParams: { status: null, type: null, page: null, pageSize: null },
     }));
   });
 
-  it('el estado vacío nombra el tipo filtrado', async () => {
+  it('the empty state names the filtered type', async () => {
     const list = vi.fn(async (query: QuoteRequestQuery) => pageOf([], query));
     const { el } = await setup({ status: 'new', type: 'contact' }, list);
-    expect(el.querySelector('#quote-requests-empty')!.textContent!.trim()).toBe('No hay mensajes de contacto nuevos.');
+    expect(el.querySelector('#quote-requests-empty')!.textContent!.trim()).toBe('No new contact messages.');
   });
 
-  it('si falla la carga muestra el error y permite reintentar', async () => {
+  it('if loading fails shows the error and allows retrying', async () => {
     let fail = true;
     const list = vi.fn(async (query: QuoteRequestQuery) => {
-      if (fail) throw new DomainError('No hay conexión con el servidor.', 'NETWORK');
+      if (fail) throw new DomainError("Can't reach the server.", 'NETWORK');
       return pageOf([summary('a', 'Ana', 'new')], query);
     });
     const { el, settle, rows } = await setup({}, list);
-    expect(el.querySelector('[role=alert]')!.textContent).toContain('No hay conexión con el servidor.');
+    expect(el.querySelector('[role=alert]')!.textContent).toContain("Can't reach the server.");
     fail = false;
-    [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Reintentar'))!.click();
+    [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Retry'))!.click();
     await settle();
     expect(el.querySelector('[role=alert]')).toBeNull();
     expect(rows()).toHaveLength(1);

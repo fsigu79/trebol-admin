@@ -1,50 +1,50 @@
-<ui-card title="Variaciones" subtitle="Colores, longitudes de tallo y cajas en que se ofrece este producto.">
+<ui-card title="Variations" subtitle="Colors, stem lengths and boxes this product is offered in.">
   @if (loadError(); as message) {
     <p class="m-0 mb-4 rounded-lg bg-accent-soft px-3 py-2 text-xs text-danger" role="alert">
       {{ message }}
-      <button type="button" class="ml-1 cursor-pointer font-semibold text-brand underline" (click)="retry.emit()">Reintentar</button>
+      <button type="button" class="ml-1 cursor-pointer font-semibold text-brand underline" (click)="retry.emit()">Retry</button>
     </p>
   }
 
   <div class="flex flex-col gap-5">
-    <!-- Colores: los del producto, en el orden en que se agregan -->
+    <!-- Colors: the product's, in the order they're added -->
     <section class="flex flex-col gap-2" aria-labelledby="variation-colors-title">
       <h3 id="variation-colors-title" class="m-0 text-sm font-semibold text-ink">
-        Colores <span class="font-normal text-xs text-ink-muted">· en el orden en que se agregan</span>
+        Colors <span class="font-normal text-xs text-ink-muted">· in the order they're added</span>
       </h3>
       @if (addedColors().length) {
         <ul id="variation-colors" class="m-0 flex list-none flex-wrap gap-2 p-0">
           @for (color of addedColors(); track color.id; let i = $index) {
             <li class="added-option" [class]="chipOn">
-              <span class="rounded-full bg-brand px-1.5 font-mono text-surface" [attr.aria-label]="'posición ' + (i + 1)">{{ i + 1 }}</span>
-              <!-- Muestra del color: viene del catálogo, por eso va enlazada y no en una clase -->
+              <span class="rounded-full bg-brand px-1.5 font-mono text-surface" [attr.aria-label]="'position ' + (i + 1)">{{ i + 1 }}</span>
+              <!-- Color swatch: comes from the catalog, so it's bound rather than set via a class -->
               <span class="size-3.5 shrink-0 rounded-full border border-line" [style.background-color]="color.hex" aria-hidden="true"></span>
               <span class="chip-label">{{ color.name }}</span>
               @if (!color.isActive) {
-                <span class="font-normal text-ink-muted">(inactivo)</span>
+                <span class="font-normal text-ink-muted">(inactive)</span>
               }
               <button type="button" class="-mr-1 grid size-5 cursor-pointer place-items-center rounded-full hover:bg-brand hover:text-surface"
-                [attr.aria-label]="'Quitar ' + color.name" (click)="removeColor(color.id)">
+                [attr.aria-label]="'Remove ' + color.name" (click)="removeColor(color.id)">
                 <i-tabler name="x" class="icon-14"></i-tabler>
               </button>
             </li>
           }
         </ul>
       } @else {
-        <p class="m-0 text-xs text-ink-muted">Este producto aún no tiene colores.</p>
+        <p class="m-0 text-xs text-ink-muted">This product has no colors yet.</p>
       }
       @if (colors().length === 0) {
-        <p class="m-0 text-xs text-ink-muted">Aún no hay colores activos.</p>
+        <p class="m-0 text-xs text-ink-muted">No active colors yet.</p>
       } @else {
         <button type="button" id="add-color" class="ui-btn ui-btn-outline self-start" [attr.aria-expanded]="picker() === 'colors'"
           aria-controls="variation-colors-options" (click)="togglePicker('colors')">
-          <i-tabler [name]="picker() === 'colors' ? 'chevron-up' : 'plus'" class="icon-16"></i-tabler> Agregar color
+          <i-tabler [name]="picker() === 'colors' ? 'chevron-up' : 'plus'" class="icon-16"></i-tabler> Add color
         </button>
         @if (picker() === 'colors') {
           <div id="variation-colors-options" class="flex flex-col gap-2 rounded-lg border border-line bg-surface-muted p-3">
             @if (availableColors().length) {
-              <p class="m-0 text-xs text-ink-muted">Del catálogo general · toca para agregar</p>
-              <div class="flex flex-wrap gap-2" role="group" aria-label="Colores para agregar">
+              <p class="m-0 text-xs text-ink-muted">From the general catalog · tap to add</p>
+              <div class="flex flex-wrap gap-2" role="group" aria-label="Colors to add">
                 @for (color of availableColors(); track color.id) {
                   <button type="button" [class]="chipOff" (click)="addColor(color.id)">
                     <i-tabler name="plus" class="icon-14"></i-tabler>
@@ -54,16 +54,16 @@
                 }
               </div>
             } @else {
-              <p class="m-0 text-xs text-ink-muted">Ya tiene todos los colores activos.</p>
+              <p class="m-0 text-xs text-ink-muted">It already has all active colors.</p>
             }
           </div>
         }
       }
     </section>
 
-    <!-- Longitudes: las del producto, en el orden del catálogo -->
+    <!-- Stem lengths: the product's, in catalog order -->
     <section class="flex flex-col gap-2" aria-labelledby="variation-stem-lengths-title">
-      <h3 id="variation-stem-lengths-title" class="m-0 text-sm font-semibold text-ink">Longitudes de tallo</h3>
+      <h3 id="variation-stem-lengths-title" class="m-0 text-sm font-semibold text-ink">Stem lengths</h3>
       @if (addedStemLengths().length) {
         <ul id="variation-stem-lengths" class="m-0 flex list-none flex-wrap gap-2 p-0">
           @for (stem of addedStemLengths(); track stem.id) {
@@ -73,30 +73,30 @@
                 <span class="font-normal text-ink-muted">· {{ stem.detail }}</span>
               }
               @if (!stem.isActive) {
-                <span class="font-normal text-ink-muted">(inactiva)</span>
+                <span class="font-normal text-ink-muted">(inactive)</span>
               }
               <button type="button" class="-mr-1 grid size-5 cursor-pointer place-items-center rounded-full hover:bg-brand hover:text-surface"
-                [attr.aria-label]="'Quitar ' + stem.label" (click)="removeStemLength(stem.id)">
+                [attr.aria-label]="'Remove ' + stem.label" (click)="removeStemLength(stem.id)">
                 <i-tabler name="x" class="icon-14"></i-tabler>
               </button>
             </li>
           }
         </ul>
       } @else {
-        <p class="m-0 text-xs text-ink-muted">Este producto aún no tiene longitudes.</p>
+        <p class="m-0 text-xs text-ink-muted">This product has no stem lengths yet.</p>
       }
       @if (stemLengths().length === 0) {
-        <p class="m-0 text-xs text-ink-muted">Aún no hay longitudes activas.</p>
+        <p class="m-0 text-xs text-ink-muted">No active stem lengths yet.</p>
       } @else {
         <button type="button" id="add-stem-length" class="ui-btn ui-btn-outline self-start" [attr.aria-expanded]="picker() === 'stemLengths'"
           aria-controls="variation-stem-lengths-options" (click)="togglePicker('stemLengths')">
-          <i-tabler [name]="picker() === 'stemLengths' ? 'chevron-up' : 'plus'" class="icon-16"></i-tabler> Agregar longitud
+          <i-tabler [name]="picker() === 'stemLengths' ? 'chevron-up' : 'plus'" class="icon-16"></i-tabler> Add stem length
         </button>
         @if (picker() === 'stemLengths') {
           <div id="variation-stem-lengths-options" class="flex flex-col gap-2 rounded-lg border border-line bg-surface-muted p-3">
             @if (availableStemLengths().length) {
-              <p class="m-0 text-xs text-ink-muted">Del catálogo general · toca para agregar</p>
-              <div class="flex flex-wrap gap-2" role="group" aria-label="Longitudes para agregar">
+              <p class="m-0 text-xs text-ink-muted">From the general catalog · tap to add</p>
+              <div class="flex flex-wrap gap-2" role="group" aria-label="Stem lengths to add">
                 @for (stem of availableStemLengths(); track stem.id) {
                   <button type="button" [class]="chipOff" (click)="addStemLength(stem.id)">
                     <i-tabler name="plus" class="icon-14"></i-tabler>
@@ -108,38 +108,38 @@
                 }
               </div>
             } @else {
-              <p class="m-0 text-xs text-ink-muted">Ya tiene todas las longitudes activas.</p>
+              <p class="m-0 text-xs text-ink-muted">It already has all active stem lengths.</p>
             }
           </div>
         }
       }
     </section>
 
-    <!-- Cajas: tipo + cantidad de tallos; un tipo puede repetirse con otra cantidad -->
+    <!-- Boxes: type + stem count; a type can repeat with a different count -->
     <section class="flex flex-col gap-2" aria-labelledby="variation-boxes-title">
       <h3 id="variation-boxes-title" class="m-0 text-sm font-semibold text-ink">
-        Cajas <span class="font-normal text-xs text-ink-muted">· tipo de caja y cuántos tallos lleva</span>
+        Boxes <span class="font-normal text-xs text-ink-muted">· box type and how many stems it holds</span>
       </h3>
       @if (boxTypes().length === 0) {
-        <p class="m-0 text-xs text-ink-muted">Aún no hay cajas activas.</p>
+        <p class="m-0 text-xs text-ink-muted">No active boxes yet.</p>
       } @else {
         @if (boxRows().length) {
           <ul id="variation-boxes" class="m-0 flex list-none flex-col gap-2 p-0">
             @for (row of boxRows(); track row; let i = $index) {
               <li class="variation-box grid grid-cols-[minmax(0,1fr)_7.5rem_auto] items-center gap-2" [formGroup]="row">
-                <mat-select formControlName="boxTypeId" placeholder="Elige una caja…" class="ui-input flex! items-center"
-                  [id]="'box-type-' + i" aria-label="Caja {{ i + 1 }}">
+                <mat-select formControlName="boxTypeId" placeholder="Choose a box…" class="ui-input flex! items-center"
+                  [id]="'box-type-' + i" aria-label="Box {{ i + 1 }}">
                   @for (option of boxTypes(); track option.id) {
                     <mat-option [value]="option.id">
-                      {{ option.name }}@if (option.detail) { <span class="text-ink-muted"> · {{ option.detail }}</span> }@if (!option.isActive) { <span class="text-ink-muted"> (inactiva)</span> }
+                      {{ option.name }}@if (option.detail) { <span class="text-ink-muted"> · {{ option.detail }}</span> }@if (!option.isActive) { <span class="text-ink-muted"> (inactive)</span> }
                     </mat-option>
                   }
                 </mat-select>
                 <input type="number" class="box-stems ui-input" formControlName="stemsPerBox" [min]="stems.min" [max]="stems.max"
-                  step="1" inputmode="numeric" placeholder="Tallos" [attr.aria-label]="'Tallos por caja, fila ' + (i + 1)"
+                  step="1" inputmode="numeric" placeholder="Stems" [attr.aria-label]="'Stems per box, row ' + (i + 1)"
                   [attr.aria-invalid]="!!boxErrors()[i]" />
-                <button type="button" class="ui-icon-btn size-9 text-danger" (click)="removeBox(i)" matTooltip="Quitar caja"
-                  [attr.aria-label]="'Quitar caja ' + (i + 1)">
+                <button type="button" class="ui-icon-btn size-9 text-danger" (click)="removeBox(i)" matTooltip="Remove box"
+                  [attr.aria-label]="'Remove box ' + (i + 1)">
                   <i-tabler name="trash" class="icon-16"></i-tabler>
                 </button>
                 @if (boxErrors()[i]; as error) {
@@ -150,17 +150,17 @@
           </ul>
         }
         <button type="button" id="add-box" class="ui-btn ui-btn-outline self-start" (click)="addBox()">
-          <i-tabler name="plus" class="icon-16"></i-tabler> Agregar caja
+          <i-tabler name="plus" class="icon-16"></i-tabler> Add box
         </button>
       }
     </section>
 
-    <!-- Resumen: lo que el cliente podrá elegir en el detalle del producto -->
+    <!-- Summary: what the customer can pick on the product detail page -->
     <p id="variation-summary" class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-surface-muted px-3 py-2 text-xs text-ink-muted">
       <i-tabler name="info-circle" class="icon-16 text-brand"></i-tabler>
-      <span>En el detalle del producto: {{ summary().parts.join(' · ') }}</span>
+      <span>On the product page: {{ summary().parts.join(' · ') }}</span>
       @if (summary().combinations > 1) {
-        <span class="font-semibold text-ink">= {{ summary().combinations }} combinaciones</span>
+        <span class="font-semibold text-ink">= {{ summary().combinations }} combinations</span>
       }
     </p>
   </div>

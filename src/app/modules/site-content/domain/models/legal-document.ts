@@ -2,11 +2,11 @@ import { DomainError } from '@shared/domain/domain-error';
 import { isSafeHref } from './site-rules';
 
 /**
- * Documentos legales del sitio (/privacy-policy, /terms-of-use). El cuerpo de cada sección es texto
- * con un formato mínimo (igual que lo interpreta trebol-web):
- * - una línea en blanco separa párrafos; un salto de línea simple es un salto dentro del párrafo;
- * - un bloque en el que todas las líneas empiezan con "- " es una lista con viñetas;
- * - `[texto](/ruta)` es un enlace (a una página del sitio, https://, mailto: o tel:).
+ * Site legal documents (/privacy-policy, /terms-of-use). Each section body is text
+ * with minimal formatting (as trebol-web interprets it):
+ * - a blank line separates paragraphs; a single line break is a break within the paragraph;
+ * - a block where every line starts with "- " is a bulleted list;
+ * - `[text](/path)` is a link (to a site page, https://, mailto: or tel:).
  */
 export type LegalDocumentKind = 'privacy-policy' | 'terms-of-use';
 
@@ -21,23 +21,23 @@ export interface LegalSection {
 }
 
 export interface LegalDocumentContent {
-  /** Título y subtítulo del banner. */
+  /** Banner title and subtitle. */
   title: string;
   subtitle: string;
   /**
-   * Fecha de la última actualización, 'YYYY-MM-DD'. El sitio la muestra en inglés tras
-   * "Last updated:" ("December 14, 2026"). null: todavía no se eligió.
+   * Last updated date, 'YYYY-MM-DD'. The site shows it in English after
+   * "Last updated:" ("December 14, 2026"). null: not chosen yet.
    */
   lastUpdated: string | null;
   sections: LegalSection[];
 }
 
 export interface LegalDocument extends LegalDocumentContent {
-  /** null = nunca se editó (contenido por defecto). */
+  /** null = never edited (default content). */
   updatedAt: Date | null;
 }
 
-/** Igual que el backend. */
+/** Same as the backend. */
 export const MAX_LEGAL_SECTIONS = 40;
 export const LEGAL_LIMITS = {
   title: 80,
@@ -48,21 +48,21 @@ export const LEGAL_LIMITS = {
 
 const LINK = /\[([^\]\n]+)\]\(([^)\s]*)\)/g;
 
-/** Destinos de enlaces `[texto](destino)` que el sitio no aceptaría. */
+/** `[text](target)` link targets the site wouldn't accept. */
 export function unsafeLegalLinks(body: string): string[] {
   return [...body.matchAll(LINK)].map(([, , href]) => href).filter((href) => !isSafeHref(href));
 }
 
-/** Textos entre corchetes que no son enlaces ("[privacy email]"): datos que faltan completar. */
+/** Bracketed text that isn't a link ("[privacy email]"): details still to fill in. */
 export function legalPlaceholders(content: Pick<LegalDocumentContent, 'sections'>): string[] {
   const texts = content.sections.map((s) => s.body.replace(LINK, ''));
   return [...new Set(texts.flatMap((t) => t.match(/\[[^\]\n]+\]/g) ?? []))];
 }
 
-/** Fecha más antigua que acepta el backend. */
+/** Earliest date the backend accepts. */
 export const MIN_LEGAL_DATE = '2000-01-01';
 
-/** True si es una fecha real en formato 'YYYY-MM-DD' (rechaza, p. ej., 2026-02-30). */
+/** True if it's a real date in 'YYYY-MM-DD' format (rejects, e.g., 2026-02-30). */
 export function isIsoDate(value: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) return false;
@@ -71,13 +71,13 @@ export function isIsoDate(value: string): boolean {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
-/** Hoy en la zona horaria de quien edita, 'YYYY-MM-DD' (lo que espera un <input type="date">). */
+/** Today in the editor's time zone, 'YYYY-MM-DD' (what an <input type="date"> expects). */
 export function todayIsoDate(now: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-/** 'YYYY-MM-DD' como la muestra el sitio (en inglés): "December 14, 2026". Inválida: ''. */
+/** 'YYYY-MM-DD' as the site shows it (in English): "December 14, 2026". Invalid: ''. */
 export function formatLegalDate(iso: string | null): string {
   if (!iso || !isIsoDate(iso)) return '';
   const [year, month, day] = iso.split('-').map(Number);
@@ -94,24 +94,24 @@ export function normalizeLegalContent(content: LegalDocumentContent): LegalDocum
   const subtitle = content.subtitle.trim();
   const lastUpdated = content.lastUpdated?.trim() ?? '';
   if (!title || !lastUpdated) {
-    throw new DomainError('Completa el título y la fecha de actualización', 'LEGAL_REQUIRED');
+    throw new DomainError('Fill in the title and the last updated date', 'LEGAL_REQUIRED');
   }
   if (!isIsoDate(lastUpdated) || lastUpdated < MIN_LEGAL_DATE) {
-    throw new DomainError('La fecha de actualización no es válida', 'LEGAL_INVALID_DATE');
+    throw new DomainError('The last updated date is not valid', 'LEGAL_INVALID_DATE');
   }
-  if (content.sections.length === 0) throw new DomainError('Agrega al menos una sección', 'LEGAL_EMPTY');
+  if (content.sections.length === 0) throw new DomainError('Add at least one section', 'LEGAL_EMPTY');
   if (content.sections.length > MAX_LEGAL_SECTIONS) {
-    throw new DomainError(`El documento admite hasta ${MAX_LEGAL_SECTIONS} secciones`, 'LEGAL_LIMIT');
+    throw new DomainError(`The document allows up to ${MAX_LEGAL_SECTIONS} sections`, 'LEGAL_LIMIT');
   }
   const sections = content.sections.map((section, i) => {
     const sectionTitle = section.title.trim();
     const body = section.body.trim();
     if (!sectionTitle || !body) {
-      throw new DomainError(`La sección ${i + 1} necesita título y texto`, 'LEGAL_SECTION_INCOMPLETE');
+      throw new DomainError(`Section ${i + 1} needs a title and text`, 'LEGAL_SECTION_INCOMPLETE');
     }
     if (unsafeLegalLinks(body).length) {
       throw new DomainError(
-        `Sección ${i + 1}: los enlaces deben ir a /ruta, https://, mailto: o tel:`,
+        `Section ${i + 1}: links must go to /path, https://, mailto: or tel:`,
         'LEGAL_UNSAFE_LINK',
       );
     }
@@ -120,17 +120,17 @@ export function normalizeLegalContent(content: LegalDocumentContent): LegalDocum
   return { title, subtitle, lastUpdated, sections };
 }
 
-/** Un tramo de una línea; con `href`, es un enlace. */
+/** A segment of a line; with `href`, it's a link. */
 export interface LegalPreviewText {
   text: string;
   href?: string;
 }
 type Line = LegalPreviewText[];
 
-/** Bloques del cuerpo, para la vista previa (igual que trebol-web). */
+/** Body blocks, for the preview (same as trebol-web). */
 export type LegalPreviewBlock = { kind: 'paragraph'; lines: Line[] } | { kind: 'list'; items: Line[] };
 
-/** Una línea con sus enlaces; un destino no permitido queda como texto (como en el sitio). */
+/** A line with its links; a disallowed target stays as text (as on the site). */
 export function previewLegalLine(line: string): Line {
   const parts: Line = [];
   let last = 0;

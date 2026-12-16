@@ -3,9 +3,9 @@ import { permissionGuard } from '@core/session/session.guards';
 import { provideSiteContent } from './infrastructure/site-content.providers';
 
 /**
- * Contenido del sitio web (montado en /site), organizado por página del sitio.
- * Home: hero (carrusel), product lines (grilla), Our Origin, certificaciones y How to buy.
- * Legal: Privacy Policy y Terms of Use. Requiere el permiso site-content.update.
+ * Website content (mounted at /site), organized by site page.
+ * Home: hero (carousel), product lines (grid), Our Origin, certifications and How to buy.
+ * Legal: Privacy Policy and Terms of Use. Requires the site-content.update permission.
  */
 export const SITE_CONTENT_ROUTES: Routes = [
   {
@@ -14,7 +14,7 @@ export const SITE_CONTENT_ROUTES: Routes = [
     providers: [provideSiteContent()],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'home/hero' },
-      { path: 'hero', pathMatch: 'full', redirectTo: 'home/hero' }, // URL anterior
+      { path: 'hero', pathMatch: 'full', redirectTo: 'home/hero' }, // Old URL
       {
         path: 'home/hero',
         children: [
@@ -25,7 +25,7 @@ export const SITE_CONTENT_ROUTES: Routes = [
               import('./presentation/pages/hero-slides/hero-slides.page').then((m) => m.HeroSlidesPage),
           },
           {
-            // ':id' = 'new' para crear; así, al crear, pasar al id nuevo reutiliza el mismo componente.
+            // ':id' = 'new' to create; that way, after creating, moving to the new id reuses the same component.
             path: ':id',
             title: 'Home · Hero · Slide · Trébol Admin',
             loadComponent: () =>
@@ -46,7 +46,7 @@ export const SITE_CONTENT_ROUTES: Routes = [
           },
           {
             path: ':id',
-            title: 'Home · Product lines · Línea · Trébol Admin',
+            title: 'Home · Product lines · Line · Trébol Admin',
             loadComponent: () =>
               import('./presentation/pages/product-line-editor/product-line-editor.page').then(
                 (m) => m.ProductLineEditorPage,
@@ -62,7 +62,7 @@ export const SITE_CONTENT_ROUTES: Routes = [
       },
       {
         path: 'home/certifications',
-        title: 'Home · Certificaciones · Trébol Admin',
+        title: 'Home · Certifications · Trébol Admin',
         loadComponent: () =>
           import('./presentation/pages/certifications-section/certifications-section.page').then(
             (m) => m.CertificationsSectionPage,
@@ -78,7 +78,7 @@ export const SITE_CONTENT_ROUTES: Routes = [
       },
       { path: 'legal', pathMatch: 'full', redirectTo: 'legal/privacy-policy' },
       {
-        // data.kind llega a la página como input (withComponentInputBinding).
+        // data.kind reaches the page as an input (withComponentInputBinding).
         path: 'legal/privacy-policy',
         title: 'Legal · Privacy Policy · Trébol Admin',
         data: { kind: 'privacy-policy' },

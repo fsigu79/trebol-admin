@@ -37,7 +37,7 @@ const overview: RequestsOverview = {
 
 const health: CatalogHealth = {
   total: 6, published: 5, hidden: 1, bestSellers: 2, withoutPhoto: 1, withoutCategory: 0,
-  activeCategories: 2, totalCategories: 3, byCategory: [{ id: 'c1', name: 'Rosas', products: 6 }],
+  activeCategories: 2, totalCategories: 3, byCategory: [{ id: 'c1', name: 'Roses', products: 6 }],
 };
 
 async function setup(permissions: string[], requests: () => Promise<RequestsOverview> = async () => overview) {
@@ -67,47 +67,47 @@ async function setup(permissions: string[], requests: () => Promise<RequestsOver
 }
 
 describe('DashboardPage', () => {
-  it('con todos los permisos muestra la bandeja, el gráfico, los rankings y el catálogo', async () => {
+  it('with all permissions shows the inbox, the chart, the rankings and the catalog', async () => {
     const { el, loadCatalog } = await setup(['quote-requests.read', 'products.read', 'categories.read']);
     const text = el.textContent!;
     expect(text).toContain('María');
-    expect(text).toContain('Nuevas por atender');
-    expect(text).toContain('Solicitudes por mes');
+    expect(text).toContain('New, awaiting reply');
+    expect(text).toContain('Requests per month');
     expect(text).toContain('Freedom Rose');
     expect(text).toContain('TR-00007');
-    expect(text).toContain('60%'); // 3 de 5 importan de Ecuador
-    expect(text).toContain('+3 vs. mes anterior (2)'); // 5 este mes, 2 el anterior
-    expect(text).toContain('Productos por categoría');
+    expect(text).toContain('60%'); // 3 of 5 import from Ecuador
+    expect(text).toContain('+3 vs. last month (2)'); // 5 this month, 2 the previous one
+    expect(text).toContain('Products by category');
     expect(loadCatalog).toHaveBeenCalledWith(true);
     expect(el.querySelector('a[href="/quote-requests/q1"]')).not.toBeNull();
   });
 
-  it('sin permisos de solicitudes no las pide ni las muestra', async () => {
+  it('without request permissions does not load or show them', async () => {
     const { el, loadRequests, loadCatalog } = await setup(['products.read']);
     expect(loadRequests).not.toHaveBeenCalled();
     expect(loadCatalog).toHaveBeenCalledWith(false);
-    expect(el.textContent).not.toContain('Solicitudes por mes');
-    expect(el.textContent).toContain('Estado del catálogo');
-    expect(el.textContent).not.toContain('Productos por categoría');
+    expect(el.textContent).not.toContain('Requests per month');
+    expect(el.textContent).toContain('Catalog status');
+    expect(el.textContent).not.toContain('Products by category');
   });
 
-  it('sin ningún permiso de lectura explica qué pasa', async () => {
+  it('without any read permission explains what is going on', async () => {
     const { el } = await setup([]);
-    expect(el.textContent).toContain('Tu rol todavía no tiene permisos');
+    expect(el.textContent).toContain("Your role doesn't have permission");
   });
 
-  it('si fallan las solicitudes muestra el error y permite reintentar', async () => {
+  it('if requests fail shows the error and allows retrying', async () => {
     let fail = true;
     const { fixture, el, loadRequests } = await setup(['quote-requests.read'], async () => {
-      if (fail) throw new DomainError('No hay conexión con el servidor.', 'NETWORK');
+      if (fail) throw new DomainError("Can't connect to the server.", 'NETWORK');
       return overview;
     });
-    expect(el.textContent).toContain('No hay conexión con el servidor.');
+    expect(el.textContent).toContain("Can't connect to the server.");
     fail = false;
     el.querySelector<HTMLButtonElement>('button')!.click();
     await fixture.whenStable();
     fixture.detectChanges();
     expect(loadRequests).toHaveBeenCalledTimes(2);
-    expect(el.textContent).toContain('Solicitudes por mes');
+    expect(el.textContent).toContain('Requests per month');
   });
 });

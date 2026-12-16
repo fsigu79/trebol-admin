@@ -29,8 +29,8 @@ function fakeRepository(current: string | null = null) {
 
 const png = new Blob([new Uint8Array(10)], { type: 'image/png' });
 
-describe('Our Origin (caso de uso del admin)', () => {
-  it('guarda el contenido recortado y luego sube la imagen', async () => {
+describe('Our Origin (admin use case)', () => {
+  it('saves the trimmed content and then uploads the image', async () => {
     const repo = fakeRepository();
     const { section: saved } = await new SaveOriginSectionUseCase(repo).execute({
       content,
@@ -46,7 +46,7 @@ describe('Our Origin (caso de uso del admin)', () => {
     expect(saved.imageUrl).toBe('http://x/new.jpg');
   });
 
-  it('quitar la imagen solo llama al backend si había una', async () => {
+  it('removing the image only calls the backend if there was one', async () => {
     const withImage = fakeRepository('http://x/old.jpg');
     await new SaveOriginSectionUseCase(withImage).execute({ content, image: { kind: 'remove' } });
     expect(withImage.removeImage).toHaveBeenCalled();
@@ -56,7 +56,7 @@ describe('Our Origin (caso de uso del admin)', () => {
     expect(without.removeImage).not.toHaveBeenCalled();
   });
 
-  it('rechaza enlaces peligrosos sin llamar al backend', async () => {
+  it('rejects dangerous links without calling the backend', async () => {
     const repo = fakeRepository();
     await expect(
       new SaveOriginSectionUseCase(repo).execute({
@@ -67,11 +67,11 @@ describe('Our Origin (caso de uso del admin)', () => {
     expect(repo.save).not.toHaveBeenCalled();
   });
 
-  it('si la imagen falla, devuelve el texto guardado y el error', async () => {
+  it('if the image fails, returns the saved text and the error', async () => {
     const repo = fakeRepository();
-    repo.uploadImage.mockRejectedValueOnce(new DomainError('muy grande', 'X'));
+    repo.uploadImage.mockRejectedValueOnce(new DomainError('too large', 'X'));
     const result = await new SaveOriginSectionUseCase(repo).execute({ content, image: { kind: 'replace', file: png } });
-    expect(result.imageError?.message).toBe('muy grande');
+    expect(result.imageError?.message).toBe('too large');
     expect(result.section.title).toBe('The Valley');
   });
 });

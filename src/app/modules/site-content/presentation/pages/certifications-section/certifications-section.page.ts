@@ -45,7 +45,7 @@ function safeHref(control: AbstractControl<string>): ValidationErrors | null {
   return !control.value || isSafeHref(control.value) ? null : { unsafeHref: true };
 }
 
-/** Home › Certificaciones: título, introducción, botón, imagen de fondo y la lista de certificaciones. */
+/** Home › Certifications: title, intro, button, background image and the list of certifications. */
 @Component({
   selector: 'app-certifications-section-page',
   imports: [
@@ -89,7 +89,7 @@ export class CertificationsSectionPage implements OnInit {
     return this.form.controls.items;
   }
 
-  /** Valores del formulario en vivo, para la vista previa. */
+  /** Live form values, for the preview. */
   protected readonly draft = toSignal(
     this.form.valueChanges.pipe(
       startWith(null),
@@ -107,15 +107,15 @@ export class CertificationsSectionPage implements OnInit {
   protected readonly hasChanges = computed(() => this.formDirty() || this.imageChanged());
   protected readonly canAddItem = computed(() => this.draft().items.length < MAX_CERTIFICATIONS);
 
-  /** Errores visibles (campo obligatorio vacío ya tocado, o destino inválido), también los de cada elemento. */
+  /** Visible errors (touched empty required field, or invalid link), including each item's. */
   protected readonly errors = toSignal(this.form.events.pipe(map(() => this.visibleErrors())), {
     initialValue: this.visibleErrors(),
   });
 
-  /** Estado junto al título. */
+  /** Status next to the title. */
   protected readonly status = computed<{ label: string; tone: PillTone }>(() => {
-    if (this.hasChanges()) return { label: 'Cambios sin publicar', tone: 'caution' };
-    return this.section()?.updatedAt ? { label: 'Publicado', tone: 'positive' } : { label: 'Por defecto', tone: 'neutral' };
+    if (this.hasChanges()) return { label: 'Unpublished changes', tone: 'caution' };
+    return this.section()?.updatedAt ? { label: 'Published', tone: 'positive' } : { label: 'Default', tone: 'neutral' };
   });
 
   constructor() {
@@ -181,12 +181,12 @@ export class CertificationsSectionPage implements OnInit {
       });
       this.applySaved(section);
       if (imageError) {
-        this.errorMessage.set(`Se publicó el contenido, pero no la imagen: ${imageError.message}`);
+        this.errorMessage.set(`The content was published, but the image wasn't: ${imageError.message}`);
         return;
       }
       this.setPendingImage(null);
       this.pendingRemoval.set(false);
-      this.snackBar.open('Cambios publicados en el sitio', 'OK', { duration: 3000 });
+      this.snackBar.open('Changes published to the site', 'OK', { duration: 3000 });
     } catch (error) {
       this.errorMessage.set(this.messageOf(error));
     } finally {
@@ -251,11 +251,11 @@ export class CertificationsSectionPage implements OnInit {
       intro: missing(c.intro),
       ctaLabel: missing(c.ctaLabel),
       ctaHref: missing(c.ctaHref)
-        ? 'El destino es obligatorio'
+        ? 'The link is required'
         : c.ctaHref.touched && c.ctaHref.hasError('unsafeHref')
-          ? 'Debe empezar con #, /, http(s)://, mailto: o tel:'
+          ? 'Must start with #, /, http(s)://, mailto: or tel:'
           : null,
-      // Por índice; puede faltar uno mientras la lista cambia.
+      // By index; one may be missing while the list changes.
       items: c.items.controls.map((item) => ({
         name: missing(item.controls.name),
         text: missing(item.controls.text),
@@ -270,6 +270,6 @@ export class CertificationsSectionPage implements OnInit {
   }
 
   private messageOf(error: unknown): string {
-    return error instanceof DomainError ? error.message : 'Ocurrió un error inesperado. Inténtalo de nuevo.';
+    return error instanceof DomainError ? error.message : 'Something went wrong. Please try again.';
   }
 }

@@ -9,7 +9,7 @@ import { provideProductOptions } from '../product-options.providers';
 const API = 'http://api.test/api';
 const meta = { isActive: true, productCount: 3, updatedAt: '2026-12-09T10:00:00Z' };
 
-describe('HttpOptionRepository (colores, longitudes y cajas)', () => {
+describe('HttpOptionRepository (colors, stem lengths and boxes)', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
@@ -26,7 +26,7 @@ describe('HttpOptionRepository (colores, longitudes y cajas)', () => {
 
   afterEach(() => http.verify());
 
-  it('lista los colores de /colors con sus fechas', async () => {
+  it('lists colors from /colors with their dates', async () => {
     const pending = TestBed.inject(ColorRepository).list();
     http.expectOne(`${API}/colors`).flush([{ id: 'red', name: 'Rojo', hex: '#C8102E', ...meta }]);
     const [red] = await pending;
@@ -34,7 +34,7 @@ describe('HttpOptionRepository (colores, longitudes y cajas)', () => {
     expect(red.updatedAt).toBeInstanceOf(Date);
   });
 
-  it('crea y edita longitudes en /stem-lengths (detalle ausente = null)', async () => {
+  it('creates and edits stem lengths at /stem-lengths (missing detail = null)', async () => {
     const repo = TestBed.inject(StemLengthRepository);
     const created = repo.create({ label: '50-60 CM', detail: null });
     const post = http.expectOne(`${API}/stem-lengths`);
@@ -50,7 +50,7 @@ describe('HttpOptionRepository (colores, longitudes y cajas)', () => {
     expect((await updated).detail).toBe('20 inches');
   });
 
-  it('activa con PATCH /box-types/:id/active y borra con DELETE', async () => {
+  it('activates with PATCH /box-types/:id/active and deletes with DELETE', async () => {
     const repo = TestBed.inject(BoxTypeRepository);
     const toggled = repo.setActive('eb', false);
     const patch = http.expectOne(`${API}/box-types/eb/active`);
@@ -66,17 +66,17 @@ describe('HttpOptionRepository (colores, longitudes y cajas)', () => {
     await expect(removed).resolves.toBeUndefined();
   });
 
-  it('un 409 trae el motivo del backend', async () => {
+  it('a 409 carries the backend reason', async () => {
     const removed = TestBed.inject(ColorRepository).remove('red');
     http
       .expectOne(`${API}/colors/red`)
-      .flush({ message: 'El color lo usan 2 productos' }, { status: 409, statusText: 'Conflict' });
-    await expect(removed).rejects.toThrow(new DomainError('El color lo usan 2 productos', 'HTTP_409'));
+      .flush({ message: 'The color is used by 2 products' }, { status: 409, statusText: 'Conflict' });
+    await expect(removed).rejects.toThrow(new DomainError('The color is used by 2 products', 'HTTP_409'));
   });
 
-  it('sin mensaje del backend usa uno propio en español', async () => {
+  it('without a backend message, uses its own', async () => {
     const listed = TestBed.inject(BoxTypeRepository).list();
     http.expectOne(`${API}/box-types`).flush(null, { status: 500, statusText: 'Error' });
-    await expect(listed).rejects.toThrow('No se pudieron cargar las cajas.');
+    await expect(listed).rejects.toThrow("Couldn't load the boxes.");
   });
 });

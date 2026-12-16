@@ -7,7 +7,7 @@ import { MaterialModule } from '@shared/ui/material.module';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { LoginUseCase } from '../../../application/use-cases/login.use-case';
 
-/** Inicia sesión contra POST /api/auth/login. */
+/** Signs in against POST /api/auth/login. */
 @Component({
   selector: 'app-login-page',
   imports: [ReactiveFormsModule, MaterialModule, TablerIconsModule],
@@ -41,7 +41,7 @@ export class LoginPage {
       await this.router.navigateByUrl(safeReturnUrl(returnUrl));
     } catch (error) {
       this.errorMessage.set(
-        error instanceof DomainError ? error.message : 'No se pudo iniciar sesión. Inténtalo de nuevo.',
+        error instanceof DomainError ? error.message : "Couldn't sign in. Please try again.",
       );
     } finally {
       this.sending.set(false);

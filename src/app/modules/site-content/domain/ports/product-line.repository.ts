@@ -1,10 +1,10 @@
 import { ProductLine, ProductLineContent, ProductLinesHeader } from '../models/product-line';
 
-/** Puerto hacia donde viven las product lines (backend /site/home/product-lines). */
+/** Port to where the product lines live (backend /site/home/product-lines). */
 export abstract class ProductLineRepository {
   abstract getHeader(): Promise<ProductLinesHeader>;
   abstract saveHeader(header: ProductLinesHeader): Promise<ProductLinesHeader>;
-  /** Todas, activas e inactivas, en orden. */
+  /** All of them, active and inactive, in order. */
   abstract list(): Promise<ProductLine[]>;
   abstract get(id: string): Promise<ProductLine>;
   abstract create(content: ProductLineContent): Promise<ProductLine>;

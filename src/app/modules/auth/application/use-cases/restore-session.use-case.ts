@@ -3,8 +3,8 @@ import { AuthGateway } from '../../domain/ports/auth.gateway';
 import { SessionStore } from '../../domain/ports/session.store';
 
 /**
- * Al abrir el panel: pregunta al backend si la cookie de sesión sigue valiendo y carga el
- * usuario. Sin red o sin sesión, el panel arranca sin sesión (los guards mandan al login).
+ * When the panel opens: asks the backend whether the session cookie is still valid and loads the
+ * user. With no network or no session, the panel starts signed out (the guards send to login).
  */
 export class RestoreSessionUseCase {
   constructor(

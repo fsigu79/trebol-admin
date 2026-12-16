@@ -27,14 +27,14 @@ describe('HttpDashboardRepository', () => {
 
   afterEach(() => http.verify());
 
-  it('pide las estadísticas a /quote-requests/stats', async () => {
+  it('requests the stats from /quote-requests/stats', async () => {
     const pending = repo.requestStats();
     const body = { months: [{ month: '2026-12', quote: 2, contact: 1 }], topProducts: [], topCountries: [], importsFromEcuador: { yes: 1, no: 2 } };
     http.expectOne(`${API}/quote-requests/stats`).flush(body);
     expect(await pending).toEqual(body);
   });
 
-  it('bandeja: primera página con el límite, fechas convertidas y tipo por defecto', async () => {
+  it('inbox: first page with the limit, converted dates and default type', async () => {
     const pending = repo.inbox(5);
     const req = http.expectOne((r) => r.url === `${API}/quote-requests`);
     expect(req.request.params.get('page')).toBe('1');
@@ -54,17 +54,17 @@ describe('HttpDashboardRepository', () => {
     expect(inbox.typeCounts).toEqual({ quote: 0, contact: 0 });
   });
 
-  it('productos: solo lo que usa el dashboard, con la cantidad de fotos', async () => {
+  it('products: only what the dashboard uses, with the photo count', async () => {
     const pending = repo.products();
     http.expectOne(`${API}/products`).flush([
-      { id: 'p1', name: 'Rosa', isActive: true, isBestSeller: true, images: [{ id: 'i1' }, { id: 'i2' }], categoryId: 'c1', colors: [] },
+      { id: 'p1', name: 'Rose', isActive: true, isBestSeller: true, images: [{ id: 'i1' }, { id: 'i2' }], categoryId: 'c1', colors: [] },
     ]);
     expect(await pending).toEqual([
-      { id: 'p1', name: 'Rosa', isActive: true, isBestSeller: true, imageCount: 2, categoryId: 'c1' },
+      { id: 'p1', name: 'Rose', isActive: true, isBestSeller: true, imageCount: 2, categoryId: 'c1' },
     ]);
   });
 
-  it('traduce un 403 a DomainError', async () => {
+  it('translates a 403 into a DomainError', async () => {
     const pending = repo.categories();
     http.expectOne(`${API}/categories`).flush({ message: 'Forbidden' }, { status: 403, statusText: 'Forbidden' });
     await expect(pending).rejects.toBeInstanceOf(DomainError);

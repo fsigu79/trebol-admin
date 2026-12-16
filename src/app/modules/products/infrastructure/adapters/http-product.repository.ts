@@ -19,17 +19,17 @@ import {
 } from '../../domain/models/product';
 import { ProductRepository } from '../../domain/ports/product.repository';
 
-/** Respuesta del backend (fechas como texto ISO). */
+/** Backend response (dates as ISO strings). */
 interface ProductDto extends ProductContent {
   id: string;
   position: number;
   images: ProductImage[];
   category: CategoryOption | null;
-  /** Opcionales: un backend sin variaciones no las manda. */
+  /** Optional: a backend without variations doesn't send them. */
   colors?: ProductColor[];
   stemLengths?: ProductStemLength[];
   boxes?: ProductBox[];
-  /** Opcionales: un backend sin página de producto no los manda. */
+  /** Optional: a backend without a product page doesn't send them. */
   slug?: string;
   subtitle?: string | null;
   description?: string | null;
@@ -37,29 +37,29 @@ interface ProductDto extends ProductContent {
   updatedAt: string;
 }
 
-/** Adaptador HTTP: {apiUrl}/products. Traduce errores HTTP a DomainError. */
+/** HTTP adapter: {apiUrl}/products. Translates HTTP errors to DomainError. */
 @Injectable()
 export class HttpProductRepository extends ProductRepository {
   private readonly http = inject(HttpClient);
   private readonly base = `${inject(API_BASE_URL)}/products`;
 
   override async list(): Promise<Product[]> {
-    return (await this.call(this.http.get<ProductDto[]>(this.base), 'No se pudieron cargar los productos.')).map(toProduct);
+    return (await this.call(this.http.get<ProductDto[]>(this.base), "Couldn't load the products.")).map(toProduct);
   }
 
   override async get(id: string): Promise<Product> {
-    return toProduct(await this.call(this.http.get<ProductDto>(`${this.base}/${id}`), 'No se pudo cargar el producto.'));
+    return toProduct(await this.call(this.http.get<ProductDto>(`${this.base}/${id}`), "Couldn't load the product."));
   }
 
   override async create(content: ProductWrite): Promise<Product> {
     return toProduct(
-      await this.write(this.http.post<ProductDto>(this.base, content), 'No se pudo crear el producto.'),
+      await this.write(this.http.post<ProductDto>(this.base, content), "Couldn't create the product."),
     );
   }
 
   override async update(id: string, content: ProductWrite): Promise<Product> {
     return toProduct(
-      await this.write(this.http.put<ProductDto>(`${this.base}/${id}`, content), 'No se pudieron guardar los cambios.'),
+      await this.write(this.http.put<ProductDto>(`${this.base}/${id}`, content), "Couldn't save the changes."),
     );
   }
 
@@ -68,18 +68,18 @@ export class HttpProductRepository extends ProductRepository {
     if (excludeId) params = params.set('excludeId', excludeId);
     const result = await this.call(
       this.http.get<SlugAvailability>(`${this.base}/slug-availability`, { params }),
-      'No se pudo comprobar la URL.',
+      "Couldn't check the URL.",
     );
     return { slug: result.slug, valid: result.valid, available: result.available };
   }
 
   override async remove(id: string): Promise<void> {
-    await this.call(this.http.delete<void>(`${this.base}/${id}`), 'No se pudo borrar el producto.');
+    await this.call(this.http.delete<void>(`${this.base}/${id}`), "Couldn't delete the product.");
   }
 
   override async reorder(ids: string[]): Promise<Product[]> {
     return (
-      await this.call(this.http.put<ProductDto[]>(`${this.base}/order`, { ids }), 'No se pudo cambiar el orden.')
+      await this.call(this.http.put<ProductDto[]>(`${this.base}/order`, { ids }), "Couldn't change the order.")
     ).map(toProduct);
   }
 
@@ -87,13 +87,13 @@ export class HttpProductRepository extends ProductRepository {
     const body = new FormData();
     body.append('image', image);
     return toProduct(
-      await this.call(this.http.post<ProductDto>(`${this.base}/${id}/images`, body), 'No se pudo subir la foto.'),
+      await this.call(this.http.post<ProductDto>(`${this.base}/${id}/images`, body), "Couldn't upload the photo."),
     );
   }
 
   override async removeImage(id: string, imageId: string): Promise<Product> {
     return toProduct(
-      await this.call(this.http.delete<ProductDto>(`${this.base}/${id}/images/${imageId}`), 'No se pudo quitar la foto.'),
+      await this.call(this.http.delete<ProductDto>(`${this.base}/${id}/images/${imageId}`), "Couldn't remove the photo."),
     );
   }
 
@@ -101,12 +101,12 @@ export class HttpProductRepository extends ProductRepository {
     return toProduct(
       await this.call(
         this.http.put<ProductDto>(`${this.base}/${id}/images/order`, { ids: imageIds }),
-        'No se pudo cambiar el orden de las fotos.',
+        "Couldn't change the photo order.",
       ),
     );
   }
 
-  /** Crear o guardar: el 409 del backend es el slug ocupado (el editor lo marca en ese campo). */
+  /** Create or save: the backend 409 means the slug is taken (the editor flags it on that field). */
   private async write<T>(request: Observable<T>, fallback: string): Promise<T> {
     try {
       return await this.call(request, fallback);

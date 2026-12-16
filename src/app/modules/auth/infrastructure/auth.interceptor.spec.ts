@@ -57,7 +57,7 @@ describe('authInterceptor', () => {
 
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
-  it('envía la cookie de sesión a la API y no pone ningún token en las cabeceras', () => {
+  it('sends the session cookie to the API and puts no token in the headers', () => {
     const { http, backend } = setup();
     http.get(`${API}/site/home/hero/slides`).subscribe();
     const req = backend.expectOne(`${API}/site/home/hero/slides`).request;
@@ -65,13 +65,13 @@ describe('authInterceptor', () => {
     expect(req.headers.has('Authorization')).toBe(false);
   });
 
-  it('no envía credenciales a otros dominios', () => {
+  it('does not send credentials to other domains', () => {
     const { http, backend } = setup();
-    http.get('https://otro.com/x').subscribe();
-    expect(backend.expectOne('https://otro.com/x').request.withCredentials).toBe(false);
+    http.get('https://other.com/x').subscribe();
+    expect(backend.expectOne('https://other.com/x').request.withCredentials).toBe(false);
   });
 
-  it('ante un 401 borra la sesión y manda al login', async () => {
+  it('on a 401 clears the session and goes to login', async () => {
     const { http, backend, store, navigate } = setup();
     const result = firstValueFrom(http.get(`${API}/products`));
     backend.expectOne(`${API}/products`).flush(null, { status: 401, statusText: 'Unauthorized' });
@@ -80,7 +80,7 @@ describe('authInterceptor', () => {
     expect(navigate).toHaveBeenCalledWith(['/auth/login'], expect.anything());
   });
 
-  it('un 401 del login o de /auth/me no redirige (lo maneja quien llama)', async () => {
+  it('a 401 from login or /auth/me does not redirect (the caller handles it)', async () => {
     const { http, backend, store, navigate } = setup();
     const login = firstValueFrom(http.post(`${API}/auth/login`, {}));
     backend.expectOne(`${API}/auth/login`).flush(null, { status: 401, statusText: 'Unauthorized' });
@@ -92,7 +92,7 @@ describe('authInterceptor', () => {
     expect(store.user()).not.toBeNull();
   });
 
-  it('un 403 no cierra la sesión', async () => {
+  it('a 403 does not sign out', async () => {
     const { http, backend, store, navigate } = setup();
     const result = firstValueFrom(http.get(`${API}/users`));
     backend.expectOne(`${API}/users`).flush(null, { status: 403, statusText: 'Forbidden' });

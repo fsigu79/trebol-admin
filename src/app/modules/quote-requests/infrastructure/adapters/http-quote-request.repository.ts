@@ -17,13 +17,13 @@ import {
 } from '../../domain/models/quote-request';
 import { QuoteRequestRepository } from '../../domain/ports/quote-request.repository';
 
-/** Respuesta del backend (fechas como texto ISO). */
+/** Backend response (dates as ISO strings). */
 interface QuoteRequestSummaryDto {
   id: string;
   number: number;
-  /** 'TR-' y el número con ceros hasta 5 dígitos (la arma el backend). */
+  /** 'TR-' plus the number zero-padded to 5 digits (built by the backend). */
   reference: string;
-  /** Las anteriores al campo no lo traen: son cotizaciones. */
+  /** Requests older than this field don't have it: they are quotes. */
   type?: QuoteRequestType;
   firstName: string;
   lastName: string;
@@ -39,7 +39,7 @@ interface QuoteRequestSummaryDto {
   itemCount: number;
 }
 
-/** Un backend anterior no manda `product`. */
+/** An older backend doesn't send `product`. */
 type QuoteRequestItemDto = Omit<QuoteRequestItem, 'product'> & { product?: QuoteProductReference | null };
 
 interface QuoteRequestDto extends Omit<QuoteRequestSummaryDto, 'itemCount'> {
@@ -56,7 +56,7 @@ interface QuoteRequestPageDto {
   typeCounts?: Partial<QuoteRequestTypeCounts>;
 }
 
-/** Adaptador HTTP: {apiUrl}/quote-requests. Traduce errores HTTP a DomainError. */
+/** HTTP adapter: {apiUrl}/quote-requests. Maps HTTP errors to DomainError. */
 @Injectable()
 export class HttpQuoteRequestRepository extends QuoteRequestRepository {
   private readonly http = inject(HttpClient);
@@ -68,7 +68,7 @@ export class HttpQuoteRequestRepository extends QuoteRequestRepository {
     if (type) params = params.set('type', type);
     const dto = await this.call(
       this.http.get<QuoteRequestPageDto>(this.base, { params }),
-      'No se pudieron cargar las solicitudes.',
+      "Couldn't load the requests.",
     );
     return {
       items: dto.items.map(toSummary),
@@ -82,7 +82,7 @@ export class HttpQuoteRequestRepository extends QuoteRequestRepository {
 
   override async get(id: string): Promise<QuoteRequest> {
     return toQuoteRequest(
-      await this.call(this.http.get<QuoteRequestDto>(`${this.base}/${id}`), 'No se pudo cargar la solicitud.'),
+      await this.call(this.http.get<QuoteRequestDto>(`${this.base}/${id}`), "Couldn't load the request."),
     );
   }
 
@@ -90,13 +90,13 @@ export class HttpQuoteRequestRepository extends QuoteRequestRepository {
     return toQuoteRequest(
       await this.call(
         this.http.patch<QuoteRequestDto>(`${this.base}/${id}`, { status }),
-        'No se pudo cambiar el estado de la solicitud.',
+        "Couldn't change the request status.",
       ),
     );
   }
 
   override async remove(id: string): Promise<void> {
-    await this.call(this.http.delete<void>(`${this.base}/${id}`), 'No se pudo borrar la solicitud.');
+    await this.call(this.http.delete<void>(`${this.base}/${id}`), "Couldn't delete the request.");
   }
 
   private async call<T>(request: Observable<T>, fallback: string): Promise<T> {

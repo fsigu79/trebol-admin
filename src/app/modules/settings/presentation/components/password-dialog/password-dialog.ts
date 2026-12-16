@@ -7,24 +7,24 @@ import { UiFieldComponent } from '@shared/ui/field.component';
 import { ResetUserPasswordUseCase } from '../../../application/use-cases/users.use-cases';
 import { AdminUser, PASSWORD_MIN_LENGTH, fullName } from '../../../domain/models/access';
 
-/** Pone una contraseña nueva a otro usuario. El backend cierra todas sus sesiones abiertas. */
+/** Sets a new password for another user. The backend closes all of their open sessions. */
 @Component({
   selector: 'app-password-dialog',
   imports: [ReactiveFormsModule, MatDialogModule, UiFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <h2 mat-dialog-title>Cambiar contraseña</h2>
+      <h2 mat-dialog-title>Change password</h2>
       <mat-dialog-content>
         <p class="m-0 mb-4 text-sm text-ink-muted">
-          Para <strong>{{ name }}</strong>. Se cerrarán todas sus sesiones y tendrá que entrar con la nueva.
+          For <strong>{{ name }}</strong>. All of their sessions will be signed out and they'll have to sign in with the new one.
         </p>
-        <ui-field label="Contraseña nueva" for="new-password" [required]="true">
+        <ui-field label="New password" for="new-password" [required]="true">
           <input id="new-password" class="ui-input" type="password" formControlName="password"
             autocomplete="new-password" aria-describedby="new-password-hint" />
-          <span uiFieldHint id="new-password-hint">Mínimo {{ min }} caracteres.</span>
+          <span uiFieldHint id="new-password-hint">At least {{ min }} characters.</span>
         </ui-field>
-        <ui-field class="mt-3 block" label="Repítela" for="repeat-password" [required]="true">
+        <ui-field class="mt-3 block" label="Repeat it" for="repeat-password" [required]="true">
           <input id="repeat-password" class="ui-input" type="password" formControlName="repeat" autocomplete="new-password" />
         </ui-field>
         @if (error(); as message) {
@@ -32,9 +32,9 @@ import { AdminUser, PASSWORD_MIN_LENGTH, fullName } from '../../../domain/models
         }
       </mat-dialog-content>
       <mat-dialog-actions align="end" class="gap-2">
-        <button type="button" class="ui-btn ui-btn-ghost" mat-dialog-close>Cancelar</button>
+        <button type="button" class="ui-btn ui-btn-ghost" mat-dialog-close>Cancel</button>
         <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving()">
-          {{ saving() ? 'Guardando…' : 'Cambiar contraseña' }}
+          {{ saving() ? 'Saving…' : 'Change password' }}
         </button>
       </mat-dialog-actions>
     </form>
@@ -57,7 +57,7 @@ export class PasswordDialog {
   protected async submit(): Promise<void> {
     const { password, repeat } = this.form.getRawValue();
     if (password !== repeat) {
-      this.error.set('Las contraseñas no coinciden.');
+      this.error.set("The passwords don't match.");
       return;
     }
     this.saving.set(true);
@@ -66,7 +66,7 @@ export class PasswordDialog {
       await this.resetPassword.execute(this.user, password);
       this.ref.close(true);
     } catch (error) {
-      this.error.set(error instanceof DomainError ? error.message : 'Ocurrió un error inesperado. Inténtalo de nuevo.');
+      this.error.set(error instanceof DomainError ? error.message : 'Something went wrong. Please try again.');
     } finally {
       this.saving.set(false);
     }

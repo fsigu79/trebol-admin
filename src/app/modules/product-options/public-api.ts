@@ -1,6 +1,6 @@
 /**
- * API pública del módulo de opciones de producto (colores, longitudes, cajas): lo único que otros
- * módulos pueden usar de él. El editor de productos lista los catálogos y enlaza sus páginas.
+ * Public API of the product options module (colors, stem lengths, boxes): the only thing other
+ * modules may use from it. The product editor lists the catalogs and links to their pages.
  */
 export type { BoxType, Color, StemLength } from './domain/models/product-option';
 export {

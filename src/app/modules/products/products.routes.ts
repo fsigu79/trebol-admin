@@ -4,24 +4,24 @@ import { provideCategories } from '@modules/categories/public-api';
 import { provideProductOptions } from '@modules/product-options/public-api';
 import { provideProducts } from './infrastructure/products.providers';
 
-/** Productos del catálogo (montado en /products). Requiere products.read; escribir lo valida el backend. */
+/** Catalog products (mounted at /products). Requires products.read; the backend validates writes. */
 export const PRODUCTS_ROUTES: Routes = [
   {
     path: '',
     canActivate: [permissionGuard('products.read')],
-    // Categorías: el desplegable del editor y su formulario "Nueva categoría".
-    // Opciones de producto: los catálogos de la tarjeta Variaciones del editor.
+    // Categories: the editor's dropdown and its "New category" form.
+    // Product options: the catalogs for the editor's Variations card.
     providers: [provideProducts(), provideCategories(), provideProductOptions()],
     children: [
       {
         path: '',
-        title: 'Productos · Trébol Admin',
+        title: 'Products · Trébol Admin',
         loadComponent: () => import('./presentation/pages/products/products.page').then((m) => m.ProductsPage),
       },
       {
-        // ':id' = 'new' para crear.
+        // ':id' = 'new' to create.
         path: ':id',
-        title: 'Producto · Trébol Admin',
+        title: 'Product · Trébol Admin',
         loadComponent: () =>
           import('./presentation/pages/product-editor/product-editor.page').then((m) => m.ProductEditorPage),
       },

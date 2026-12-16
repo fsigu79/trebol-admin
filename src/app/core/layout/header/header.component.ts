@@ -35,11 +35,11 @@ function roleLabel(role: string): string {
 
 export interface Crumb {
   label: string;
-  /** Sin ruta: no es un enlace (la sección del menú o la página actual). */
+  /** No route: not a link (the menu section or the current page). */
   route?: string;
 }
 
-/** Barra superior: ruta actual, buscador (Ctrl+K o /), botón "Crear", ver el sitio, tema y menú del usuario. */
+/** Top bar: breadcrumb, search (Ctrl+K or /), "Create" button, view the site, theme and user menu. */
 @Component({
   selector: 'app-header',
   imports: [TablerIconsModule, MaterialModule, RouterLink, UiPillComponent],
@@ -63,9 +63,9 @@ export class HeaderComponent {
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
   private readonly searchTrigger = viewChild(MatAutocompleteTrigger);
 
-  /** Páginas del menú que el usuario puede ver. */
+  /** Menu pages the user can see. */
   private readonly pages = computed(() => {
-    this.session.user(); // recalcular si cambia la sesión
+    this.session.user(); // recompute if the session changes
     return flattenNav(menuItems, (permission) => this.session.hasPermission(permission));
   });
 
@@ -74,7 +74,7 @@ export class HeaderComponent {
     return QUICK_ACTIONS.filter((a) => !a.permission || this.session.hasPermission(a.permission));
   });
 
-  /** Dónde estoy: sección › página › detalle (p. ej. Catálogo › Productos › Red Mix Box). */
+  /** Where am I: section › page › detail (e.g. Catalog › Products › Red Mix Box). */
   protected readonly crumbs = computed<Crumb[]>(() => {
     const page = findCurrent(this.pages(), this.currentUrl() ?? '');
     if (!page) return [];
@@ -92,7 +92,7 @@ export class HeaderComponent {
       label: a.label,
       route: a.route,
       icon: a.icon,
-      trail: ['Crear'],
+      trail: ['Create'],
       action: true,
     }));
     return searchNav([...this.pages(), ...actionEntries], this.query());
@@ -111,7 +111,7 @@ export class HeaderComponent {
 
   protected readonly shortcutHint = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K';
 
-  /** Ctrl+K / ⌘K, o "/" fuera de un campo de texto: enfoca el buscador. */
+  /** Ctrl+K / ⌘K, or "/" outside a text field: focuses search. */
   @HostListener('document:keydown', ['$event'])
   protected onShortcut(event: KeyboardEvent): void {
     const target = event.target as HTMLElement | null;
@@ -141,7 +141,7 @@ export class HeaderComponent {
     void this.router.navigateByUrl(entry.route);
   }
 
-  /** Lo que muestra el input al elegir una opción: nada (se limpia y se navega). */
+  /** What the input shows when an option is picked: nothing (it clears and navigates). */
   protected readonly displayNothing = () => '';
 
   protected readonly isDark = signal(this.options.theme === 'dark');

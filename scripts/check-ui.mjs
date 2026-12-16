@@ -1,20 +1,20 @@
 #!/usr/bin/env node
 /**
- * Revisa el maquetado de las plantillas (.html y `template:` en .ts) con reglas que evitan errores reales:
+ * Checks template markup (.html and `template:` in .ts) with rules that prevent real bugs:
  *
- * - button-type:   todo <button> declara type ("button" o "submit"); sin él, dentro de un <form> envía
- *                  el formulario (y sin [formGroup] recarga la página).
- * - img-alt:       toda <img> tiene alt (vacío si es decorativa).
- * - icon-label:    los botones o enlaces solo con icono (ui-icon-btn, mat-icon-button) tienen aria-label.
- * - icon-known:    <i-tabler name="..."> usa un icono registrado en core/config/tabler-icons.ts
- *                  (si no, no se dibuja nada y no hay error).
- * - icon-size:     <i-tabler> lleva una clase icon-14|16|18|20|24|32 (o size-N! con "!"): las utilidades
- *                  normales de Tailwind no lo redimensionan, su estilo propio gana.
- * - no-hex-color:  sin colores sueltos (bg-[#f5f5f5], style="color:#..."): se usan los tokens de globals.css.
- * - no-inline-style: sin atributo style="...": clases de Tailwind o tokens.
+ * - button-type:   every <button> declares type ("button" or "submit"); without it, inside a <form> it submits
+ *                  the form (and without [formGroup] it reloads the page).
+ * - img-alt:       every <img> has alt (empty if decorative).
+ * - icon-label:    icon-only buttons or links (ui-icon-btn, mat-icon-button) have aria-label.
+ * - icon-known:    <i-tabler name="..."> uses an icon registered in core/config/tabler-icons.ts
+ *                  (otherwise nothing is drawn and there is no error).
+ * - icon-size:     <i-tabler> has an icon-14|16|18|20|24|32 class (or size-N! with "!"): regular Tailwind
+ *                  utilities don't resize it, its own style wins.
+ * - no-hex-color:  no loose colors (bg-[#f5f5f5], style="color:#..."): use the globals.css tokens.
+ * - no-inline-style: no style="..." attribute: Tailwind classes or tokens.
  *
- * Fuera de revisión: modules/showcase (páginas de referencia de la plantilla).
- * Uso: node scripts/check-ui.mjs   (sale con código 1 si hay problemas)
+ * Not checked: modules/showcase (template reference pages).
+ * Usage: node scripts/check-ui.mjs   (exits with code 1 if there are problems)
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
@@ -44,13 +44,13 @@ function* files(dir) {
   }
 }
 
-/** Las plantillas del archivo: todo el .html, o los `template: \`...\`` de un .ts. */
+/** The file's templates: the whole .html, or the `template: \`...\`` blocks of a .ts. */
 function templatesOf(path, text) {
   if (path.endsWith('.html')) return [{ text, offset: 0 }];
   return [...text.matchAll(/template:\s*`([\s\S]*?)`/g)].map((m) => ({ text: m[1], offset: m.index + m[0].indexOf('`') + 1 }));
 }
 
-/** Etiqueta de apertura completa: respeta ">" dentro de valores entre comillas (p. ej. [disabled]="a >= b"). */
+/** Full opening tag: honors ">" inside quoted values (e.g. [disabled]="a >= b"). */
 const tagRe = (names) => new RegExp(`<(?:${names})\\b(?:[^>"']|"[^"]*"|'[^']*')*>`, 'g');
 
 const lineAt = (text, index) => text.slice(0, index).split('\n').length;
@@ -66,50 +66,50 @@ for (const path of files(APP)) {
 
   for (const { text, offset } of templatesOf(path, source)) {
     for (const m of text.matchAll(tagRe('button'))) {
-      if (!has(m[0], 'type')) report('button-type', offset + m.index, 'falta type="button" (o "submit")');
+      if (!has(m[0], 'type')) report('button-type', offset + m.index, 'missing type="button" (or "submit")');
     }
 
     for (const m of text.matchAll(tagRe('img'))) {
-      if (!has(m[0], 'alt')) report('img-alt', offset + m.index, 'falta alt (alt="" si es decorativa)');
+      if (!has(m[0], 'alt')) report('img-alt', offset + m.index, 'missing alt (alt="" if decorative)');
     }
 
     for (const m of text.matchAll(tagRe('button|a'))) {
       const tag = m[0];
       const iconOnly = classOf(tag).includes('ui-icon-btn') || /\smat-icon-button\b/.test(tag);
-      if (iconOnly && !has(tag, 'aria-label')) report('icon-label', offset + m.index, 'botón de solo icono sin aria-label');
+      if (iconOnly && !has(tag, 'aria-label')) report('icon-label', offset + m.index, 'icon-only button without aria-label');
     }
 
     for (const m of text.matchAll(tagRe('i-tabler'))) {
       const tag = m[0];
       const name = tag.match(/\sname="([^"]+)"/)?.[1];
-      if (name && !KNOWN_ICONS.has(name)) report('icon-known', offset + m.index, `icono "${name}" no registrado en tabler-icons.ts`);
-      const sized = (c) => ICON_SIZES.has(c.replace(/!$/, '')) || /^size-[\d.]+!$/.test(c); // size-4! también gana
+      if (name && !KNOWN_ICONS.has(name)) report('icon-known', offset + m.index, `icon "${name}" not registered in tabler-icons.ts`);
+      const sized = (c) => ICON_SIZES.has(c.replace(/!$/, '')) || /^size-[\d.]+!$/.test(c); // size-4! wins too
       if (!classOf(tag).some(sized)) {
-        report('icon-size', offset + m.index, `falta el tamaño (${[...ICON_SIZES].join(', ')})`);
+        report('icon-size', offset + m.index, `missing size (${[...ICON_SIZES].join(', ')})`);
       }
     }
 
     for (const m of text.matchAll(/-\[#[0-9a-fA-F]{3,8}\]|style="[^"]*#[0-9a-fA-F]{3,8}/g)) {
-      report('no-hex-color', offset + m.index, `color suelto "${m[0]}": usa un token (bg-surface-muted, text-ink…)`);
+      report('no-hex-color', offset + m.index, `loose color "${m[0]}": use a token (bg-surface-muted, text-ink…)`);
     }
 
     for (const m of text.matchAll(/\sstyle="[^"]*"/g)) {
-      report('no-inline-style', offset + m.index, 'atributo style: usa clases de Tailwind');
+      report('no-inline-style', offset + m.index, 'style attribute: use Tailwind classes');
     }
   }
 
-  // Iconos del menú y de las acciones rápidas (texto, no plantilla).
+  // Menu and quick action icons (plain text, not a template).
   if (/core[\\/]navigation[\\/](menu-items|quick-actions)\.ts$/.test(path)) {
     for (const m of source.matchAll(/\bicon:\s*'([^']+)'/g)) {
-      if (!KNOWN_ICONS.has(m[1])) report('icon-known', m.index, `icono "${m[1]}" no registrado en tabler-icons.ts`);
+      if (!KNOWN_ICONS.has(m[1])) report('icon-known', m.index, `icon "${m[1]}" not registered in tabler-icons.ts`);
     }
   }
 }
 
 if (problems.length) {
-  console.error(`\n✗ Maquetado: ${problems.length} problema(s)\n`);
+  console.error(`\n✗ Markup: ${problems.length} problem(s)\n`);
   for (const p of problems) console.error(`  • ${p}`);
   console.error('');
   process.exit(1);
 }
-console.log('✓ Maquetado: botones con type, imágenes con alt, iconos registrados y con tamaño, sin colores sueltos');
+console.log('✓ Markup: buttons with type, images with alt, icons registered and sized, no loose colors');

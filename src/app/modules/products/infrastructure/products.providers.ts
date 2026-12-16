@@ -23,7 +23,7 @@ const PRODUCT_USE_CASES = [
   CheckProductSlugUseCase,
 ] as const;
 
-/** Composition root de products: puerto → adaptador, y casos de uso. */
+/** Composition root for products: port → adapter, and use cases. */
 export function provideProducts(): EnvironmentProviders {
   return makeEnvironmentProviders([
     { provide: ProductRepository, useClass: HttpProductRepository },

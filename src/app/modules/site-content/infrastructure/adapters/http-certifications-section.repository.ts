@@ -6,13 +6,13 @@ import { toDomainError } from '@shared/infrastructure/http-error';
 import { CertificationsContent, CertificationsSection } from '../../domain/models/certifications-section';
 import { CertificationsSectionRepository } from '../../domain/ports/certifications-section.repository';
 
-/** Respuesta del backend (fechas como texto ISO). */
+/** Backend response (dates as ISO strings). */
 interface CertificationsSectionDto extends CertificationsContent {
   imageUrl: string | null;
   updatedAt: string | null;
 }
 
-/** Adaptador HTTP: {apiUrl}/site/home/certifications. Traduce errores HTTP a DomainError. */
+/** HTTP adapter: {apiUrl}/site/home/certifications. Maps HTTP errors to DomainError. */
 @Injectable()
 export class HttpCertificationsSectionRepository extends CertificationsSectionRepository {
   private readonly http = inject(HttpClient);
@@ -20,13 +20,13 @@ export class HttpCertificationsSectionRepository extends CertificationsSectionRe
 
   override async get(): Promise<CertificationsSection> {
     return toSection(
-      await this.call(this.http.get<CertificationsSectionDto>(this.base), 'No se pudo cargar la sección.'),
+      await this.call(this.http.get<CertificationsSectionDto>(this.base), "Couldn't load the section."),
     );
   }
 
   override async save(content: CertificationsContent): Promise<CertificationsSection> {
     return toSection(
-      await this.call(this.http.put<CertificationsSectionDto>(this.base, content), 'No se pudieron guardar los cambios.'),
+      await this.call(this.http.put<CertificationsSectionDto>(this.base, content), "Couldn't save the changes."),
     );
   }
 
@@ -34,13 +34,13 @@ export class HttpCertificationsSectionRepository extends CertificationsSectionRe
     const body = new FormData();
     body.append('image', image);
     return toSection(
-      await this.call(this.http.post<CertificationsSectionDto>(`${this.base}/image`, body), 'No se pudo subir la imagen.'),
+      await this.call(this.http.post<CertificationsSectionDto>(`${this.base}/image`, body), "Couldn't upload the image."),
     );
   }
 
   override async removeImage(): Promise<CertificationsSection> {
     return toSection(
-      await this.call(this.http.delete<CertificationsSectionDto>(`${this.base}/image`), 'No se pudo quitar la imagen.'),
+      await this.call(this.http.delete<CertificationsSectionDto>(`${this.base}/image`), "Couldn't remove the image."),
     );
   }
 

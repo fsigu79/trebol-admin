@@ -1,13 +1,13 @@
 import { CategorySnapshot, ProductSnapshot, RequestInbox, RequestStats } from '../models/dashboard';
 
-/** Puerto hacia los datos del dashboard (backend: /quote-requests, /products, /categories). */
+/** Port to the dashboard data (backend: /quote-requests, /products, /categories). */
 export abstract class DashboardRepository {
-  /** Últimos 6 meses: por mes y tipo, productos y países más pedidos. Requiere quote-requests.read. */
+  /** Last 6 months: by month and type, most requested products and countries. Requires quote-requests.read. */
   abstract requestStats(): Promise<RequestStats>;
-  /** Las `limit` solicitudes más recientes y los totales por estado y tipo. Requiere quote-requests.read. */
+  /** The `limit` most recent requests and the totals by status and type. Requires quote-requests.read. */
   abstract inbox(limit: number): Promise<RequestInbox>;
-  /** Requiere products.read. */
+  /** Requires products.read. */
   abstract products(): Promise<ProductSnapshot[]>;
-  /** Requiere categories.read. */
+  /** Requires categories.read. */
   abstract categories(): Promise<CategorySnapshot[]>;
 }

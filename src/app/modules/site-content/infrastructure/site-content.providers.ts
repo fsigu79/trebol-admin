@@ -46,7 +46,7 @@ import { HttpHowToBuySectionRepository } from './adapters/http-how-to-buy-sectio
 import { HttpOriginSectionRepository } from './adapters/http-origin-section.repository';
 import { HttpProductLineRepository } from './adapters/http-product-line.repository';
 
-/** Casos de uso que solo dependen del repositorio de slides. */
+/** Use cases that only depend on the slides repository. */
 const HERO_SLIDE_USE_CASES = [
   ListHeroSlidesUseCase,
   GetHeroSlideUseCase,
@@ -56,7 +56,7 @@ const HERO_SLIDE_USE_CASES = [
   MoveHeroSlideUseCase,
 ] as const;
 
-/** Casos de uso que solo dependen del repositorio de product lines. */
+/** Use cases that only depend on the product lines repository. */
 const PRODUCT_LINE_USE_CASES = [
   GetProductLinesHeaderUseCase,
   SaveProductLinesHeaderUseCase,
@@ -68,19 +68,19 @@ const PRODUCT_LINE_USE_CASES = [
   MoveProductLineUseCase,
 ] as const;
 
-/** Casos de uso que solo dependen del repositorio de "Our Origin". */
+/** Use cases that only depend on the "Our Origin" repository. */
 const ORIGIN_SECTION_USE_CASES = [GetOriginSectionUseCase, SaveOriginSectionUseCase] as const;
 
-/** Casos de uso que solo dependen del repositorio de certificaciones. */
+/** Use cases that only depend on the certifications repository. */
 const CERTIFICATIONS_SECTION_USE_CASES = [GetCertificationsSectionUseCase, SaveCertificationsSectionUseCase] as const;
 
-/** Casos de uso que solo dependen del repositorio de "How to buy". */
+/** Use cases that only depend on the "How to buy" repository. */
 const HOW_TO_BUY_SECTION_USE_CASES = [GetHowToBuySectionUseCase, SaveHowToBuySectionUseCase] as const;
 
-/** Casos de uso que solo dependen del repositorio de documentos legales. */
+/** Use cases that only depend on the legal documents repository. */
 const LEGAL_DOCUMENT_USE_CASES = [GetLegalDocumentUseCase, SaveLegalDocumentUseCase] as const;
 
-/** Composition root de site-content: puerto → adaptador, y casos de uso. */
+/** site-content composition root: port → adapter, and use cases. */
 export function provideSiteContent(): EnvironmentProviders {
   return makeEnvironmentProviders([
     { provide: HeroSlideRepository, useClass: HttpHeroSlideRepository },

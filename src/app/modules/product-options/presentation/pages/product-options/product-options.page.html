@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-4">
-  <!-- Encabezado -->
+  <!-- Header -->
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div class="min-w-0">
       <h1 class="text-xl font-bold text-ink sm:text-2xl">{{ ui().title }}</h1>
@@ -18,7 +18,7 @@
     <ui-card>
       <div class="flex flex-wrap items-center justify-between gap-3">
         <span class="text-sm text-danger" role="alert">{{ message }}</span>
-        <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Reintentar</button>
+        <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Retry</button>
       </div>
     </ui-card>
   } @else if (rows(); as list) {
@@ -27,13 +27,13 @@
         <div class="flex flex-col items-center gap-3 py-10 text-center">
           <i-tabler [name]="ui().icon" class="icon-32 text-ink-muted"></i-tabler>
           <p class="m-0 text-sm text-ink-muted">{{ ui().emptyText }}</p>
-          <button type="button" class="ui-btn ui-btn-primary" (click)="create()">{{ ending() === 'a' ? 'Crear la primera' : 'Crear el primero' }}</button>
+          <button type="button" class="ui-btn ui-btn-primary" (click)="create()">Create the first one</button>
         </div>
       </ui-card>
     } @else {
       <section class="overflow-hidden rounded-xl border border-line bg-surface shadow-sm" aria-labelledby="options-title">
         <div class="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-          <h2 id="options-title" class="text-sm font-semibold text-ink">Lista de {{ ui().title.toLowerCase() }}</h2>
+          <h2 id="options-title" class="text-sm font-semibold text-ink">List of {{ ui().title.toLowerCase() }}</h2>
           <span id="options-summary" class="font-mono text-xs text-ink-muted">{{ summary() }}</span>
         </div>
         <div class="relative overflow-x-auto">
@@ -42,9 +42,9 @@
               <tr class="border-b border-line bg-surface-muted text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">
                 <th scope="col" class="px-4 py-2.5">{{ ui().columns[0] }}</th>
                 <th scope="col" class="px-4 py-2.5">{{ ui().columns[1] }}</th>
-                <th scope="col" class="px-4 py-2.5">Productos</th>
-                <th scope="col" class="px-4 py-2.5">Estado</th>
-                <th scope="col" class="px-4 py-2.5 text-right"><span class="sr-only">Acciones</span></th>
+                <th scope="col" class="px-4 py-2.5">Products</th>
+                <th scope="col" class="px-4 py-2.5">Status</th>
+                <th scope="col" class="px-4 py-2.5 text-right"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -53,7 +53,7 @@
                   <td class="px-4 py-2">
                     <span class="flex items-center gap-2 font-semibold" [class]="row.option.isActive ? 'text-ink' : 'text-ink-muted'">
                       @if (row.hex) {
-                        <!-- Muestra del color: el valor viene del catálogo, por eso va enlazado y no en una clase -->
+                        <!-- Color swatch: the value comes from the catalog, so it's bound rather than set via a class -->
                         <span class="option-swatch size-5 shrink-0 rounded-full border border-line"
                           [style.background-color]="row.hex" aria-hidden="true"></span>
                       } @else {
@@ -71,31 +71,31 @@
                   </td>
                   <td class="px-4 py-2">
                     @switch (row.option.productCount) {
-                      @case (0) { <span class="text-xs text-ink-muted">Sin productos</span> }
-                      @case (1) { <ui-pill tone="brand">1 producto</ui-pill> }
-                      @default { <ui-pill tone="brand">{{ row.option.productCount }} productos</ui-pill> }
+                      @case (0) { <span class="text-xs text-ink-muted">No products</span> }
+                      @case (1) { <ui-pill tone="brand">1 product</ui-pill> }
+                      @default { <ui-pill tone="brand">{{ row.option.productCount }} products</ui-pill> }
                     }
                   </td>
                   <td class="px-4 py-2">
                     <mat-slide-toggle class="option-active" [checked]="row.option.isActive" [disabled]="busy() !== null"
                       (change)="toggleActive(row.option, $event.checked)"
-                      [attr.aria-label]="row.title + ' activ' + ending()"
-                      [matTooltip]="row.option.isActive ? 'Se ofrece en el editor de productos' : 'No se ofrece en el editor de productos'">
+                      [attr.aria-label]="row.title + ' active'"
+                      [matTooltip]="row.option.isActive ? 'Offered in the product editor' : 'Not offered in the product editor'">
                       <span class="text-xs font-semibold" [class]="row.option.isActive ? 'text-positive' : 'text-ink-muted'">
-                        {{ row.option.isActive ? 'Activ' + ending() : 'Desactivad' + ending() }}
+                        {{ row.option.isActive ? 'Active' : 'Inactive' }}
                       </span>
                     </mat-slide-toggle>
                   </td>
                   <td class="px-4 py-2">
                     <div class="flex items-center justify-end gap-0.5">
                       <button type="button" class="ui-icon-btn size-8" (click)="edit(row.option)" [disabled]="busy() !== null"
-                        matTooltip="Editar" [attr.aria-label]="'Editar ' + row.title">
+                        matTooltip="Edit" [attr.aria-label]="'Edit ' + row.title">
                         <i-tabler name="pencil" class="icon-16"></i-tabler>
                       </button>
                       <button type="button" class="ui-icon-btn size-8" (click)="remove(row.option)" [disabled]="busy() !== null"
                         [class]="row.option.productCount ? 'text-ink-muted' : 'text-danger'"
-                        [matTooltip]="row.option.productCount ? 'En uso: quítal' + ending() + ' de sus productos para poder borrarl' + ending() : 'Borrar'"
-                        [attr.aria-label]="'Borrar ' + row.title">
+                        [matTooltip]="row.option.productCount ? 'In use: remove it from its products to delete it' : 'Delete'"
+                        [attr.aria-label]="'Delete ' + row.title">
                         <i-tabler name="trash" class="icon-16"></i-tabler>
                       </button>
                     </div>
@@ -108,6 +108,6 @@
       </section>
     }
   } @else {
-    <mat-progress-bar mode="indeterminate" aria-label="Cargando"></mat-progress-bar>
+    <mat-progress-bar mode="indeterminate" aria-label="Loading"></mat-progress-bar>
   }
 </div>

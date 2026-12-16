@@ -11,7 +11,7 @@ import { ProductOptionDialog, ProductOptionDialogData } from './product-option-d
 
 const base = { isActive: true, productCount: 0, updatedAt: new Date() };
 
-describe('ProductOptionDialog (formulario de color, longitud o caja)', () => {
+describe('ProductOptionDialog (color, stem length or box form)', () => {
   afterEach(() => vi.restoreAllMocks());
 
   async function setup(data: ProductOptionDialogData, fail?: string) {
@@ -53,9 +53,9 @@ describe('ProductOptionDialog (formulario de color, longitud o caja)', () => {
     return { el, type, submit, close, catalog: catalogs[data.kind] };
   }
 
-  it('color: el selector y el texto hex van juntos; crea con nombre y hex', async () => {
+  it('color: the picker and the hex text stay in sync; creates with name and hex', async () => {
     const { el, type, submit, close, catalog } = await setup({ kind: 'colors' });
-    expect(el.textContent).toContain('Nuevo color');
+    expect(el.textContent).toContain('New color');
     type('#option-main', 'Rosado');
     type('#option-hex-picker', '#f4a6c0');
     expect(el.querySelector<HTMLInputElement>('#option-hex')!.value).toBe('#F4A6C0');
@@ -66,30 +66,30 @@ describe('ProductOptionDialog (formulario de color, longitud o caja)', () => {
     expect(close).toHaveBeenCalledWith(expect.objectContaining({ name: 'Rosado' }));
   });
 
-  it('color: un hex inválido marca el campo y no envía', async () => {
+  it('color: an invalid hex flags the field and does not submit', async () => {
     const { el, type, submit, catalog } = await setup({ kind: 'colors' });
     type('#option-main', 'Rojo');
     type('#option-hex', '#12');
     await submit();
     expect(catalog.create).not.toHaveBeenCalled();
     expect(el.querySelector('#option-hex')!.getAttribute('aria-invalid')).toBe('true');
-    expect(el.textContent).toContain('Usa el formato #RRGGBB');
+    expect(el.textContent).toContain('Use the #RRGGBB format');
   });
 
-  it('sin nombre no envía y lo avisa', async () => {
+  it('without a name, does not submit and says so', async () => {
     const { el, type, submit, catalog } = await setup({ kind: 'box-types' });
     type('#option-main', '   ');
     await submit();
     expect(catalog.create).not.toHaveBeenCalled();
     expect(el.querySelector('#option-main')!.getAttribute('aria-invalid')).toBe('true');
-    expect(el.textContent).toContain('Escribe el nombre de la caja');
+    expect(el.textContent).toContain('Enter the box name');
   });
 
-  it('longitud: edita con lo guardado ya escrito, con la ayuda de rangos', async () => {
+  it('stem length: edits with the saved values prefilled, with the range hint', async () => {
     const s50: StemLength = { id: 's50', label: '50 CM', detail: null, ...base };
     const { el, type, submit, catalog } = await setup({ kind: 'stem-lengths', option: s50 });
-    expect(el.textContent).toContain('Editar longitud');
-    expect(el.textContent).toContain('Puede ser un rango, p. ej. 50-60 CM');
+    expect(el.textContent).toContain('Edit stem length');
+    expect(el.textContent).toContain('Can be a range, e.g. 50-60 CM');
     expect(el.querySelector<HTMLInputElement>('#option-main')!.value).toBe('50 CM');
     expect(el.querySelector('#option-hex')).toBeNull();
     type('#option-detail', '20 inches');
@@ -97,7 +97,7 @@ describe('ProductOptionDialog (formulario de color, longitud o caja)', () => {
     expect(catalog.update).toHaveBeenCalledWith(s50, { label: '50 CM', detail: '20 inches' });
   });
 
-  it('editar sin cambios cierra sin enviar', async () => {
+  it('editing without changes closes without submitting', async () => {
     const red: Color = { id: 'red', name: 'Rojo', hex: '#C8102E', ...base };
     const { submit, close, catalog } = await setup({ kind: 'colors', option: red });
     await submit();
@@ -105,12 +105,12 @@ describe('ProductOptionDialog (formulario de color, longitud o caja)', () => {
     expect(close).toHaveBeenCalledWith(red);
   });
 
-  it('un duplicado (409) muestra el mensaje y no cierra', async () => {
-    const { el, type, submit, close } = await setup({ kind: 'box-types' }, 'Ya existe una caja con ese nombre');
+  it('a duplicate (409) shows the message and stays open', async () => {
+    const { el, type, submit, close } = await setup({ kind: 'box-types' }, 'A box with that name already exists');
     type('#option-main', 'EB 90CM');
     type('#option-detail', 'Eight box');
     await submit();
-    expect(el.querySelector('[role=alert]')!.textContent).toContain('Ya existe una caja con ese nombre');
+    expect(el.querySelector('[role=alert]')!.textContent).toContain('A box with that name already exists');
     expect(close).not.toHaveBeenCalled();
   });
 });

@@ -6,7 +6,7 @@ import { toDomainError } from '@shared/infrastructure/http-error';
 import { HeroSlide, HeroSlideContent } from '../../domain/models/hero-slide';
 import { HeroSlideRepository } from '../../domain/ports/hero-slide.repository';
 
-/** Respuesta del backend (fechas como texto ISO). */
+/** Backend response (dates as ISO strings). */
 interface HeroSlideDto extends HeroSlideContent {
   id: string;
   position: number;
@@ -14,7 +14,7 @@ interface HeroSlideDto extends HeroSlideContent {
   updatedAt: string;
 }
 
-/** Adaptador HTTP: {apiUrl}/site/home/hero. Traduce errores HTTP a DomainError. */
+/** HTTP adapter: {apiUrl}/site/home/hero. Maps HTTP errors to DomainError. */
 @Injectable()
 export class HttpHeroSlideRepository extends HeroSlideRepository {
   private readonly http = inject(HttpClient);
@@ -22,32 +22,32 @@ export class HttpHeroSlideRepository extends HeroSlideRepository {
   private readonly slides = `${this.base}/slides`;
 
   override async list(): Promise<HeroSlide[]> {
-    const dtos = await this.call(this.http.get<HeroSlideDto[]>(this.slides), 'No se pudieron cargar los slides.');
+    const dtos = await this.call(this.http.get<HeroSlideDto[]>(this.slides), "Couldn't load the slides.");
     return dtos.map(toSlide);
   }
 
   override async get(id: string): Promise<HeroSlide> {
-    return toSlide(await this.call(this.http.get<HeroSlideDto>(`${this.slides}/${id}`), 'No se pudo cargar el slide.'));
+    return toSlide(await this.call(this.http.get<HeroSlideDto>(`${this.slides}/${id}`), "Couldn't load the slide."));
   }
 
   override async create(content: HeroSlideContent): Promise<HeroSlide> {
-    return toSlide(await this.call(this.http.post<HeroSlideDto>(this.slides, content), 'No se pudo crear el slide.'));
+    return toSlide(await this.call(this.http.post<HeroSlideDto>(this.slides, content), "Couldn't create the slide."));
   }
 
   override async update(id: string, content: HeroSlideContent): Promise<HeroSlide> {
     return toSlide(
-      await this.call(this.http.put<HeroSlideDto>(`${this.slides}/${id}`, content), 'No se pudieron guardar los cambios.'),
+      await this.call(this.http.put<HeroSlideDto>(`${this.slides}/${id}`, content), "Couldn't save the changes."),
     );
   }
 
   override async remove(id: string): Promise<void> {
-    await this.call(this.http.delete<void>(`${this.slides}/${id}`), 'No se pudo borrar el slide.');
+    await this.call(this.http.delete<void>(`${this.slides}/${id}`), "Couldn't delete the slide.");
   }
 
   override async reorder(ids: string[]): Promise<HeroSlide[]> {
     const dtos = await this.call(
       this.http.put<HeroSlideDto[]>(`${this.base}/order`, { ids }),
-      'No se pudo cambiar el orden.',
+      "Couldn't change the order.",
     );
     return dtos.map(toSlide);
   }
@@ -56,13 +56,13 @@ export class HttpHeroSlideRepository extends HeroSlideRepository {
     const body = new FormData();
     body.append('image', image);
     return toSlide(
-      await this.call(this.http.post<HeroSlideDto>(`${this.slides}/${id}/image`, body), 'No se pudo subir la imagen.'),
+      await this.call(this.http.post<HeroSlideDto>(`${this.slides}/${id}/image`, body), "Couldn't upload the image."),
     );
   }
 
   override async removeImage(id: string): Promise<HeroSlide> {
     return toSlide(
-      await this.call(this.http.delete<HeroSlideDto>(`${this.slides}/${id}/image`), 'No se pudo quitar la imagen.'),
+      await this.call(this.http.delete<HeroSlideDto>(`${this.slides}/${id}/image`), "Couldn't remove the image."),
     );
   }
 

@@ -7,26 +7,26 @@ import {
   isValidStemsPerBox,
 } from '../../../domain/models/product';
 
-/** Una fila de "Cajas": el tipo y cuántos tallos lleva. */
+/** A "Boxes" row: the type and how many stems it holds. */
 export type BoxRowForm = FormGroup<{
   boxTypeId: FormControl<string | null>;
   stemsPerBox: FormControl<number | null>;
 }>;
 
-/** Las variaciones dentro del formulario del producto. */
+/** The variations inside the product form. */
 export type VariationsForm = FormGroup<{
-  /** En el orden en que se eligieron. */
+  /** In the order they were picked. */
   colorIds: FormControl<string[]>;
-  /** En el orden del catálogo. */
+  /** In catalog order. */
   stemLengthIds: FormControl<string[]>;
   boxes: FormArray<BoxRowForm>;
 }>;
 
-/** Vacío se avisa con `required`; con valor, entero entre 1 y 10000. */
+/** Empty is reported via `required`; with a value, an integer between 1 and 10000. */
 const stemsValidator = (control: AbstractControl<number | null>): ValidationErrors | null =>
   control.value === null || isValidStemsPerBox(control.value) ? null : { stems: true };
 
-/** Misma caja con la misma cantidad de tallos que una fila anterior: `{ duplicateBoxes: [índices] }`. */
+/** Same box with the same stem count as an earlier row: `{ duplicateBoxes: [indexes] }`. */
 const noDuplicateBoxes = (control: AbstractControl): ValidationErrors | null => {
   const duplicates = duplicateBoxIndexes((control as FormArray<BoxRowForm>).getRawValue());
   return duplicates.length ? { duplicateBoxes: duplicates } : null;
@@ -47,7 +47,7 @@ export function createBoxRow(fb: NonNullableFormBuilder, box?: ProductBoxInput):
   });
 }
 
-/** Carga unas variaciones (las guardadas) y deja el grupo sin cambios. */
+/** Loads some variations (the saved ones) and leaves the group unchanged. */
 export function resetVariations(form: VariationsForm, fb: NonNullableFormBuilder, variations: ProductVariations): void {
   form.controls.colorIds.setValue([...variations.colorIds]);
   form.controls.stemLengthIds.setValue([...variations.stemLengthIds]);
@@ -57,7 +57,7 @@ export function resetVariations(form: VariationsForm, fb: NonNullableFormBuilder
   form.markAsUntouched();
 }
 
-/** Lo que se envía (el formulario ya validado). */
+/** What gets sent (form already validated). */
 export function variationsValue(form: VariationsForm): ProductVariations {
   const { colorIds, stemLengthIds, boxes } = form.getRawValue();
   return {
@@ -67,16 +67,16 @@ export function variationsValue(form: VariationsForm): ProductVariations {
   };
 }
 
-/** El mensaje de error de una fila de cajas, o null. */
+/** A box row's error message, or null. */
 export function boxRowError(boxes: FormArray<BoxRowForm>, index: number): string | null {
   const row = boxes.at(index);
   const { boxTypeId, stemsPerBox } = row.controls;
-  if (boxTypeId.touched && boxTypeId.invalid) return 'Elige el tipo de caja.';
-  if (stemsPerBox.touched && stemsPerBox.hasError('required')) return 'Indica cuántos tallos lleva.';
+  if (boxTypeId.touched && boxTypeId.invalid) return 'Choose the box type.';
+  if (stemsPerBox.touched && stemsPerBox.hasError('required')) return 'Enter how many stems it holds.';
   if (stemsPerBox.hasError('stems')) {
-    return `La cantidad de tallos debe ser un número entero entre ${STEMS_PER_BOX.min} y ${STEMS_PER_BOX.max}.`;
+    return `Stem count must be a whole number between ${STEMS_PER_BOX.min} and ${STEMS_PER_BOX.max}.`;
   }
   const duplicates = (boxes.errors?.['duplicateBoxes'] as number[] | undefined) ?? [];
-  if (duplicates.includes(index)) return 'Esta caja ya está con esa cantidad de tallos.';
+  if (duplicates.includes(index)) return 'This box is already listed with that stem count.';
   return null;
 }

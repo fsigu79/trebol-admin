@@ -1,6 +1,6 @@
 import { DomainError } from '@shared/domain/domain-error';
 
-/** Foto ya guardada de un producto. */
+/** A product's already-saved photo. */
 export interface ProductImage {
   id: string;
   url: string;
@@ -8,32 +8,32 @@ export interface ProductImage {
 
 export interface ProductContent {
   name: string;
-  /** Solo los activos se muestran en el sitio. Activo exige al menos una foto. */
+  /** Only active ones show on the site. Active requires at least one photo. */
   isActive: boolean;
-  /** Sale en la sección "Best Sellers" del home (si además está activo). */
+  /** Appears in the home page "Best Sellers" section (if also active). */
   isBestSeller: boolean;
-  /** Categoría asignada (Catálogo › Categorías), o null. */
+  /** Assigned category (Catalog › Categories), or null. */
   categoryId: string | null;
 }
 
-/** Una categoría elegible en el editor. */
+/** A category selectable in the editor. */
 export interface CategoryOption {
   id: string;
   name: string;
-  /** false: desactivada (no se ofrece para asignar; el sitio no muestra su nombre). */
+  /** false: inactive (not offered for assigning; the site doesn't show its name). */
   isActive?: boolean;
 }
 
-/** Un color asignado al producto. */
+/** A color assigned to the product. */
 export interface ProductColor {
   id: string;
   name: string;
   hex: string;
-  /** false: desactivado en el catálogo (el producto lo conserva). */
+  /** false: inactive in the catalog (the product keeps it). */
   isActive: boolean;
 }
 
-/** Una longitud de tallo asignada al producto. */
+/** A stem length assigned to the product. */
 export interface ProductStemLength {
   id: string;
   label: string;
@@ -41,7 +41,7 @@ export interface ProductStemLength {
   isActive: boolean;
 }
 
-/** Un tipo de caja elegible o asignado (sin la cantidad de tallos). */
+/** A box type, selectable or assigned (without the stem count). */
 export interface BoxTypeOption {
   id: string;
   name: string;
@@ -49,7 +49,7 @@ export interface BoxTypeOption {
   isActive: boolean;
 }
 
-/** Una caja del producto: el tipo y cuántos tallos lleva. */
+/** A product box: the type and how many stems it holds. */
 export interface ProductBox {
   boxTypeId: string;
   name: string;
@@ -63,56 +63,56 @@ export interface ProductBoxInput {
   stemsPerBox: number;
 }
 
-/** Variaciones del producto tal como se envían: ids en orden (posición = orden). */
+/** Product variations as sent: ids in order (position = order). */
 export interface ProductVariations {
   colorIds: string[];
   stemLengthIds: string[];
   boxes: ProductBoxInput[];
 }
 
-/** Una fila de "Detalles" en la página del producto (p. ej. "Vase Life" → "Up to 15 days"). */
+/** A "Details" row on the product page (e.g. "Vase Life" → "Up to 15 days"). */
 export interface ProductSpec {
   label: string;
   value: string;
 }
 
-/** Lo que muestra la página pública del producto (`/shop-all/<slug>`), además del nombre y las fotos. */
+/** What the public product page (`/shop-all/<slug>`) shows, besides the name and photos. */
 export interface ProductPageContent {
-  /** Identificador de la URL pública, único entre productos. */
+  /** Public URL identifier, unique across products. */
   slug: string;
-  /** Frase corta bajo el nombre; null = sin subtítulo. */
+  /** Short phrase under the name; null = no subtitle. */
   subtitle: string | null;
-  /** Texto plano; los párrafos se separan con una línea en blanco. null = sin descripción. */
+  /** Plain text; paragraphs are separated by a blank line. null = no description. */
   description: string | null;
-  /** Filas de "Detalles", en orden. */
+  /** "Details" rows, in order. */
   specs: ProductSpec[];
 }
 
 /**
- * Lo que aceptan el POST y el PUT: el contenido y, si se incluyen, las variaciones y la página.
- * Un campo omitido conserva su valor actual (al crear: slug a partir del nombre, sin subtítulo,
- * descripción ni detalles); uno incluido lo reemplaza.
+ * What POST and PUT accept: the content and, if included, the variations and the page.
+ * An omitted field keeps its current value (on create: slug from the name, no subtitle,
+ * description or details); an included one replaces it.
  */
 export type ProductWrite = ProductContent & Partial<ProductVariations> & Partial<ProductPageContent>;
 
 export interface Product extends ProductContent, ProductPageContent {
   id: string;
-  /** Orden en el catálogo y en Best Sellers: 0 = primero. */
+  /** Order in the catalog and in Best Sellers: 0 = first. */
   position: number;
-  /** En orden: la primera es la principal. */
+  /** In order: the first one is the main one. */
   images: ProductImage[];
-  /** La categoría de `categoryId`, con su nombre. */
+  /** The `categoryId` category, with its name. */
   category: CategoryOption | null;
-  /** En el orden elegido. */
+  /** In the chosen order. */
   colors: ProductColor[];
-  /** En el orden del catálogo. */
+  /** In catalog order. */
   stemLengths: ProductStemLength[];
-  /** En orden; una caja puede repetirse con otra cantidad de tallos. */
+  /** In order; a box can repeat with a different stem count. */
   boxes: ProductBox[];
   updatedAt: Date;
 }
 
-/** Igual que el backend. */
+/** Same as the backend. */
 export const MAX_PRODUCT_IMAGES = 8;
 export const PRODUCT_LIMITS = {
   name: 120,
@@ -124,41 +124,41 @@ export const PRODUCT_LIMITS = {
   specValue: 120,
 } as const;
 
-/** Formato del slug (igual que el backend): minúsculas, números y guiones entre palabras. */
+/** Slug format (same as the backend): lowercase letters, numbers and hyphens between words. */
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/** Tramo de la ruta pública para los productos sin categoría. */
+/** Public path segment for products without a category. */
 export const NO_CATEGORY_PATH = 'shop-all';
 
 /**
- * Tramo inicial de la página del producto en el sitio: `/<slug de la categoría>/`, o `/shop-all/` sin
- * categoría. El slug de la categoría sale de su nombre, con las mismas reglas que el del producto.
+ * Leading segment of the product page on the site: `/<category slug>/`, or `/shop-all/` without a
+ * category. The category slug comes from its name, with the same rules as the product's.
  */
 export function productPagePrefix(categoryName: string | null | undefined): string {
   return `/${(categoryName && slugify(categoryName)) || NO_CATEGORY_PATH}/`;
 }
 
-/** Ruta de la página del producto en el sitio público. */
+/** Path of the product page on the public site. */
 export const productPagePath = (slug: string, categoryName?: string | null): string =>
   `${productPagePrefix(categoryName)}${slug}`;
 
-/** Código del error "ese slug ya lo usa otro producto" (409 del backend). */
+/** Error code for "another product already uses that slug" (backend 409). */
 export const PRODUCT_SLUG_TAKEN = 'PRODUCT_SLUG_TAKEN';
 
-/** Las filas habituales de "Detalles" (en inglés, como el sitio): se ofrecen con el valor vacío. */
+/** The usual "Details" rows (in English, like the site): offered with an empty value. */
 export const USUAL_SPEC_LABELS = ['Type', 'Vase Life', 'Bud Size', 'Bud Diameter', 'Petal Count', 'Role'] as const;
 
-/** Resultado de consultar si un slug está libre. */
+/** Result of checking whether a slug is free. */
 export interface SlugAvailability {
-  /** El slug como lo guardaría el backend (recortado y en minúsculas). */
+  /** The slug as the backend would store it (trimmed and lowercase). */
   slug: string;
   valid: boolean;
   available: boolean;
 }
 
 /**
- * El slug que el backend genera a partir de un nombre: minúsculas, sin acentos, '&' → 'and',
- * lo demás que no sea letra o número → '-', sin guiones en los extremos, hasta 120 caracteres.
+ * The slug the backend generates from a name: lowercase, no accents, '&' → 'and',
+ * anything else that isn't a letter or number → '-', no leading/trailing hyphens, up to 120 characters.
  */
 export function slugify(text: string): string {
   return text
@@ -172,12 +172,12 @@ export function slugify(text: string): string {
     .replace(/-+$/, '');
 }
 
-/** Lo que se escribió a mano, ordenado sin reinterpretarlo: sin espacios en los extremos, en minúsculas y con guiones por espacios. */
+/** What was typed by hand, tidied without reinterpreting it: trimmed, lowercase and with hyphens for spaces. */
 export const tidySlug = (text: string): string => text.trim().toLowerCase().replace(/\s+/g, '-');
 
 export const isValidSlug = (slug: string): boolean => slug.length <= PRODUCT_LIMITS.slug && SLUG_PATTERN.test(slug);
 
-/** La página del producto tal como está guardada (vacía, si es nuevo). */
+/** The product page as saved (empty, if new). */
 export function pageOf(product: Product | null): ProductPageContent {
   return {
     slug: product?.slug ?? '',
@@ -187,38 +187,38 @@ export function pageOf(product: Product | null): ProductPageContent {
   };
 }
 
-/** Valida y limpia la página antes de enviarla. Texto vacío = null. */
+/** Validates and cleans up the page before sending it. Empty text = null. */
 export function normalizeProductPage(page: ProductPageContent): ProductPageContent {
   const slug = tidySlug(page.slug);
-  if (!slug) throw new DomainError('La URL del producto es obligatoria', 'PRODUCT_SLUG_REQUIRED');
+  if (!slug) throw new DomainError('Product URL is required', 'PRODUCT_SLUG_REQUIRED');
   if (!isValidSlug(slug)) {
     throw new DomainError(
-      `La URL solo admite minúsculas, números y guiones entre palabras (hasta ${PRODUCT_LIMITS.slug} caracteres)`,
+      `URL can only contain lowercase letters, numbers and hyphens between words (up to ${PRODUCT_LIMITS.slug} characters)`,
       'PRODUCT_SLUG_INVALID',
     );
   }
   const subtitle = page.subtitle?.trim() || null;
   if (subtitle && subtitle.length > PRODUCT_LIMITS.subtitle) {
-    throw new DomainError(`El subtítulo admite hasta ${PRODUCT_LIMITS.subtitle} caracteres`, 'PRODUCT_SUBTITLE_TOO_LONG');
+    throw new DomainError(`Subtitle can be up to ${PRODUCT_LIMITS.subtitle} characters`, 'PRODUCT_SUBTITLE_TOO_LONG');
   }
   const description = page.description?.trim() || null;
   if (description && description.length > PRODUCT_LIMITS.description) {
     throw new DomainError(
-      `La descripción admite hasta ${PRODUCT_LIMITS.description} caracteres`,
+      `Description can be up to ${PRODUCT_LIMITS.description} characters`,
       'PRODUCT_DESCRIPTION_TOO_LONG',
     );
   }
   if (page.specs.length > PRODUCT_LIMITS.specs) {
-    throw new DomainError(`Se admiten hasta ${PRODUCT_LIMITS.specs} detalles`, 'PRODUCT_TOO_MANY_SPECS');
+    throw new DomainError(`Up to ${PRODUCT_LIMITS.specs} details are allowed`, 'PRODUCT_TOO_MANY_SPECS');
   }
   const specs = page.specs.map(({ label, value }) => ({ label: label.trim(), value: value.trim() }));
   for (const spec of specs) {
     if (!spec.label || !spec.value) {
-      throw new DomainError('Cada detalle necesita su nombre y su valor', 'PRODUCT_SPEC_REQUIRED');
+      throw new DomainError('Each detail needs a name and a value', 'PRODUCT_SPEC_REQUIRED');
     }
     if (spec.label.length > PRODUCT_LIMITS.specLabel || spec.value.length > PRODUCT_LIMITS.specValue) {
       throw new DomainError(
-        `Cada detalle admite hasta ${PRODUCT_LIMITS.specLabel} caracteres en el nombre y ${PRODUCT_LIMITS.specValue} en el valor`,
+        `Each detail can have up to ${PRODUCT_LIMITS.specLabel} characters in the name and ${PRODUCT_LIMITS.specValue} in the value`,
         'PRODUCT_SPEC_TOO_LONG',
       );
     }
@@ -229,9 +229,9 @@ export function normalizeProductPage(page: ProductPageContent): ProductPageConte
 export const EMPTY_PRODUCT: ProductContent = { name: '', isActive: true, isBestSeller: false, categoryId: null };
 
 /**
- * Solo el contenido editable: el PUT del backend reemplaza estos campos, así que se envían completos.
- * Sin las variaciones ni la página (slug, subtítulo, descripción, detalles) a propósito: al omitirlas
- * el backend las conserva (los switches de la lista de productos usan esto y no deben tocarlas).
+ * Only the editable content: the backend PUT replaces these fields, so they're sent in full.
+ * Without the variations or the page (slug, subtitle, description, details) on purpose: when omitted
+ * the backend keeps them (the product list switches use this and must not touch them).
  */
 export function contentOf(product: ProductContent): ProductContent {
   return {
@@ -242,13 +242,13 @@ export function contentOf(product: ProductContent): ProductContent {
   };
 }
 
-/** Igual que el backend. */
+/** Same as the backend. */
 export const STEMS_PER_BOX = { min: 1, max: 10000 } as const;
 
 export const isValidStemsPerBox = (n: unknown): n is number =>
   typeof n === 'number' && Number.isInteger(n) && n >= STEMS_PER_BOX.min && n <= STEMS_PER_BOX.max;
 
-/** Las variaciones guardadas del producto, como se envían. */
+/** The product's saved variations, as sent. */
 export function variationsOf(product: Product | null): ProductVariations {
   return {
     colorIds: (product?.colors ?? []).map((c) => c.id),
@@ -257,7 +257,7 @@ export function variationsOf(product: Product | null): ProductVariations {
   };
 }
 
-/** Índices de las cajas que repiten tipo y cantidad de una anterior. */
+/** Indexes of boxes that repeat the type and count of an earlier one. */
 export function duplicateBoxIndexes(boxes: readonly { boxTypeId: string | null; stemsPerBox: number | null }[]): number[] {
   const seen = new Set<string>();
   const duplicates: number[] = [];
@@ -272,16 +272,16 @@ export function duplicateBoxIndexes(boxes: readonly { boxTypeId: string | null; 
 
 export function normalizeVariations(variations: ProductVariations): ProductVariations {
   for (const box of variations.boxes) {
-    if (!box.boxTypeId) throw new DomainError('Elige el tipo de cada caja', 'PRODUCT_BOX_TYPE_REQUIRED');
+    if (!box.boxTypeId) throw new DomainError('Choose the type of each box', 'PRODUCT_BOX_TYPE_REQUIRED');
     if (!isValidStemsPerBox(box.stemsPerBox)) {
       throw new DomainError(
-        `La cantidad de tallos por caja debe ser un número entero entre ${STEMS_PER_BOX.min} y ${STEMS_PER_BOX.max}`,
+        `Stems per box must be a whole number between ${STEMS_PER_BOX.min} and ${STEMS_PER_BOX.max}`,
         'PRODUCT_BOX_STEMS_INVALID',
       );
     }
   }
   if (duplicateBoxIndexes(variations.boxes).length) {
-    throw new DomainError('Hay cajas repetidas con la misma cantidad de tallos', 'PRODUCT_BOX_DUPLICATED');
+    throw new DomainError('Some boxes are repeated with the same stem count', 'PRODUCT_BOX_DUPLICATED');
   }
   return {
     colorIds: [...new Set(variations.colorIds)],
@@ -291,8 +291,8 @@ export function normalizeVariations(variations: ProductVariations): ProductVaria
 }
 
 /**
- * Lo que se ofrece en el editor: las opciones activas del catálogo, más las que el producto ya tiene
- * aunque estén desactivadas (o no hayan cargado), al final.
+ * What the editor offers: the catalog's active options, plus the ones the product already has
+ * even if inactive (or not loaded), at the end.
  */
 export function choicesFor<T extends { id: string; isActive: boolean }>(catalog: readonly T[], assigned: readonly T[]): T[] {
   const assignedIds = new Set(assigned.map((a) => a.id));
@@ -306,50 +306,50 @@ export function choicesFor<T extends { id: string; isActive: boolean }>(catalog:
   return choices;
 }
 
-/** Lo que verá el sitio: en Best Sellers solo si está activo y marcado. */
+/** What the site will show: in Best Sellers only if active and marked. */
 export const showsInBestSellers = (p: ProductContent): boolean => p.isActive && p.isBestSeller;
 
-/** Una foto de la galería mientras se edita: ya guardada, o elegida y pendiente de subir. */
+/** A gallery photo while editing: already saved, or picked and pending upload. */
 export type GalleryItem =
   | { kind: 'saved'; id: string; url: string }
   | { kind: 'new'; id: string; url: string; file: Blob };
 
 export function normalizeProductContent(content: ProductContent): ProductContent {
   const name = content.name.trim();
-  if (!name) throw new DomainError('El nombre es obligatorio', 'PRODUCT_NAME_REQUIRED');
+  if (!name) throw new DomainError('Name is required', 'PRODUCT_NAME_REQUIRED');
   if (name.length > PRODUCT_LIMITS.name) {
-    throw new DomainError(`El nombre admite hasta ${PRODUCT_LIMITS.name} caracteres`, 'PRODUCT_NAME_TOO_LONG');
+    throw new DomainError(`Name can be up to ${PRODUCT_LIMITS.name} characters`, 'PRODUCT_NAME_TOO_LONG');
   }
   return { name, isActive: content.isActive, isBestSeller: content.isBestSeller, categoryId: content.categoryId ?? null };
 }
 
 export function assertValidGallery(gallery: readonly GalleryItem[], isActive: boolean): void {
   if (gallery.length > MAX_PRODUCT_IMAGES) {
-    throw new DomainError(`Un producto admite hasta ${MAX_PRODUCT_IMAGES} fotos`, 'PRODUCT_TOO_MANY_IMAGES');
+    throw new DomainError(`A product can have up to ${MAX_PRODUCT_IMAGES} photos`, 'PRODUCT_TOO_MANY_IMAGES');
   }
   if (isActive && gallery.length === 0) {
     throw new DomainError(
-      'Agrega al menos una foto para activar el producto: sin foto no se puede mostrar en el sitio.',
+      "Add at least one photo to activate the product: without a photo it can't be shown on the site.",
       'PRODUCT_ACTIVE_WITHOUT_IMAGES',
     );
   }
 }
 
-/** La galería tal como está guardada. */
+/** The gallery as saved. */
 export function galleryOf(product: Product | null): GalleryItem[] {
   return (product?.images ?? []).map((image) => ({ kind: 'saved', id: image.id, url: image.url }));
 }
 
-/** ¿La galería en edición difiere de la guardada (fotos nuevas, quitadas o reordenadas)? */
+/** Does the gallery being edited differ from the saved one (new, removed or reordered photos)? */
 export function galleryChanged(product: Product | null, gallery: readonly GalleryItem[]): boolean {
   const saved = (product?.images ?? []).map((i) => i.id);
   return gallery.length !== saved.length || gallery.some((item, i) => item.kind === 'new' || item.id !== saved[i]);
 }
 
-/** La lista con el elemento de `from` movido a `to`. */
+/** The list with the item at `from` moved to `to`. */
 export function moveInList<T>(items: readonly T[], from: number, to: number): T[] {
   if (from < 0 || from >= items.length || to < 0 || to >= items.length) {
-    throw new DomainError('No se puede mover el elemento fuera de la lista', 'MOVE_OUT_OF_RANGE');
+    throw new DomainError("Can't move the item outside the list", 'MOVE_OUT_OF_RANGE');
   }
   const next = [...items];
   const [moved] = next.splice(from, 1);

@@ -2,8 +2,8 @@ import { Routes } from '@angular/router';
 import { provideDashboard } from './infrastructure/dashboard.providers';
 
 /**
- * Rutas del módulo dashboard (montadas en /dashboard). Lo ve cualquier usuario con sesión;
- * cada sección aparece solo si tiene el permiso de lectura correspondiente.
+ * Dashboard module routes (mounted at /dashboard). Any signed-in user can see it;
+ * each section only appears with the matching read permission.
  */
 export const DASHBOARD_ROUTES: Routes = [
   {

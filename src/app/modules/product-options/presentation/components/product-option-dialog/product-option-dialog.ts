@@ -11,19 +11,19 @@ import { AnyOption, AnyOptionInput, OPTION_KIND_UI, catalogOf, viewOf } from '..
 
 export interface ProductOptionDialogData {
   kind: OptionKind;
-  /** Con opción: editarla. Sin ella: crear una nueva. */
+  /** With an option: edit it. Without one: create a new one. */
   option?: AnyOption;
 }
 
-/** Color de partida al crear uno. */
+/** Starting color when creating one. */
 const DEFAULT_HEX = '#C8102E';
 
 const hexValidator = (control: AbstractControl<string>): ValidationErrors | null =>
   isHexColor(control.value) ? null : { hex: true };
 
 /**
- * Formulario de una opción (color, longitud o caja) en un modal: crea o edita y devuelve la opción guardada.
- * Colores: nombre + selector de color con su hex. Longitudes y cajas: texto principal + detalle opcional.
+ * Form for an option (color, stem length or box) in a modal: creates or edits and returns the saved option.
+ * Colors: name + color picker with its hex. Stem lengths and boxes: main text + optional detail.
  */
 @Component({
   selector: 'app-product-option-dialog',
@@ -53,16 +53,16 @@ const hexValidator = (control: AbstractControl<string>): ValidationErrors | null
               <div class="flex items-center gap-2">
                 <input type="color" id="option-hex-picker"
                   class="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-line bg-surface p-1"
-                  [value]="pickerValue()" (input)="pick($event)" aria-label="Elegir el color" />
+                  [value]="pickerValue()" (input)="pick($event)" aria-label="Pick the color" />
                 <input id="option-hex" class="ui-input font-mono uppercase" formControlName="hex" maxlength="7"
                   autocomplete="off" placeholder="#RRGGBB" [attr.aria-invalid]="hexError()"
                   aria-describedby="option-hex-hint" />
               </div>
               <span uiFieldHint id="option-hex-hint">
                 @if (hexError()) {
-                  <span class="text-danger">Usa el formato #RRGGBB (6 dígitos hexadecimales)</span>
+                  <span class="text-danger">Use the #RRGGBB format (6 hex digits)</span>
                 } @else {
-                  Elígelo con el selector o escribe su código #RRGGBB.
+                  Pick it with the picker or type its #RRGGBB code.
                 }
               </span>
             </ui-field>
@@ -80,9 +80,9 @@ const hexValidator = (control: AbstractControl<string>): ValidationErrors | null
         }
       </mat-dialog-content>
       <mat-dialog-actions align="end" class="gap-2">
-        <button type="button" class="ui-btn ui-btn-ghost" mat-dialog-close>Cancelar</button>
+        <button type="button" class="ui-btn ui-btn-ghost" mat-dialog-close>Cancel</button>
         <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving()">
-          {{ saving() ? 'Guardando…' : option ? 'Guardar' : 'Crear' }}
+          {{ saving() ? 'Saving…' : option ? 'Save' : 'Create' }}
         </button>
       </mat-dialog-actions>
     </form>
@@ -112,7 +112,7 @@ export class ProductOptionDialog {
     this.form.events.pipe(map(() => this.form.controls.hex.invalid && this.form.controls.hex.touched)),
     { initialValue: false },
   );
-  /** El selector nativo solo acepta #rrggbb: mientras el texto no es válido, muestra el último válido. */
+  /** The native picker only accepts #rrggbb: while the text is invalid, it shows the last valid one. */
   protected readonly pickerValue = signal(this.form.controls.hex.value.toLowerCase());
 
   constructor() {
@@ -132,7 +132,7 @@ export class ProductOptionDialog {
     if (!main.trim()) this.form.controls.main.setErrors({ required: true });
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      // El formulario avisa "touched" antes que sus campos: re-emite para que se vean los errores.
+      // The form reports "touched" before its fields do: re-emit so the errors show.
       this.form.updateValueAndValidity();
       return;
     }
@@ -146,13 +146,13 @@ export class ProductOptionDialog {
       const input = this.inputOf();
       this.ref.close(this.option ? await this.catalog.update(this.option, input) : await this.catalog.create(input));
     } catch (error) {
-      this.error.set(error instanceof DomainError ? error.message : 'Ocurrió un error inesperado. Inténtalo de nuevo.');
+      this.error.set(error instanceof DomainError ? error.message : 'Something went wrong. Please try again.');
     } finally {
       this.saving.set(false);
     }
   }
 
-  /** El cuerpo que espera el catálogo. */
+  /** The body the catalog expects. */
   private inputOf(): AnyOptionInput {
     const { main, detail, hex } = this.form.getRawValue();
     switch (this.kind) {
@@ -170,7 +170,7 @@ export class ProductOptionDialog {
     const isColor = this.kind === 'colors';
     return inject(NonNullableFormBuilder).group({
       main: [current?.title ?? '', [Validators.required, Validators.maxLength(OPTION_LIMITS.name)]],
-      // Solo los colores tienen hex; en los otros catálogos el campo no existe ni valida.
+      // Only colors have a hex; in the other catalogs the field neither exists nor validates.
       hex: [isColor ? (current?.hex ?? DEFAULT_HEX) : DEFAULT_HEX, isColor ? [hexValidator] : []],
       detail: [isColor ? '' : (current?.secondary ?? ''), [Validators.maxLength(OPTION_LIMITS.detail)]],
     });
@@ -183,8 +183,8 @@ export class ProductOptionDialog {
 }
 
 /**
- * Abre el formulario de una opción. `injector` debe ver los casos de uso de product-options
- * (provideProductOptions() en la ruta). Devuelve la opción guardada, o undefined si se canceló.
+ * Opens an option's form. `injector` must see the product-options use cases
+ * (provideProductOptions() on the route). Returns the saved option, or undefined if canceled.
  */
 export function openProductOptionDialog(
   dialog: MatDialog,

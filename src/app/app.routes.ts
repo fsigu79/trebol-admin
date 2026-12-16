@@ -4,8 +4,8 @@ import { FullComponent } from '@core/layout/full/full.component';
 import { authGuard } from '@core/session/session.guards';
 
 /**
- * Rutas raíz. Cada módulo expone su propio `<modulo>.routes.ts` y se carga de forma diferida.
- * Los providers de un módulo (puerto → adaptador) se registran en sus rutas, no aquí.
+ * Root routes. Each module exposes its own `<module>.routes.ts` and is lazy-loaded.
+ * A module's providers (port → adapter) are registered in its routes, not here.
  */
 export const routes: Routes = [
   {

@@ -6,7 +6,7 @@ import { RestoreSessionUseCase } from '../application/use-cases/restore-session.
 import { hasPermission } from '../domain/models/auth-session';
 import { MemorySessionStore } from './adapters/memory-session.store';
 
-/** Implementa el puerto CurrentSession de core con la sesión del módulo auth. */
+/** Implements core's CurrentSession port with the auth module's session. */
 @Injectable()
 export class AuthSessionFacade extends CurrentSession {
   private readonly store = inject(MemorySessionStore);

@@ -1,69 +1,69 @@
-/** Estado de una solicitud (cotización o mensaje de contacto) en el buzón del admin. */
+/** Status of a request (quote or contact message) in the admin inbox. */
 export type QuoteRequestStatus = 'new' | 'in_progress' | 'closed';
 
 export const QUOTE_REQUEST_STATUSES: readonly QuoteRequestStatus[] = ['new', 'in_progress', 'closed'];
 
 export const QUOTE_REQUEST_STATUS_LABELS: Readonly<Record<QuoteRequestStatus, string>> = {
-  new: 'Nueva',
-  in_progress: 'En proceso',
-  closed: 'Cerrada',
+  new: 'New',
+  in_progress: 'In progress',
+  closed: 'Closed',
 };
 
-/** Filtro de la lista: un estado o todas. */
+/** List filter: one status or all. */
 export type QuoteRequestFilter = QuoteRequestStatus | 'all';
 
 /**
- * Tipo de solicitud: 'quote' llega del formulario "Get your quote" (con productos);
- * 'contact', del formulario "Contact us" (mensaje sin productos).
+ * Request type: 'quote' comes from the "Get your quote" form (with products);
+ * 'contact', from the "Contact us" form (a message without products).
  */
 export type QuoteRequestType = 'quote' | 'contact';
 
 export const QUOTE_REQUEST_TYPES: readonly QuoteRequestType[] = ['quote', 'contact'];
 
 export const QUOTE_REQUEST_TYPE_LABELS: Readonly<Record<QuoteRequestType, string>> = {
-  quote: 'Cotización',
-  contact: 'Contacto',
+  quote: 'Quote',
+  contact: 'Contact',
 };
 
-/** Filtro de la lista por tipo: uno o todos. */
+/** List filter by type: one or all. */
 export type QuoteRequestTypeFilter = QuoteRequestType | 'all';
 
-/** Igual que el backend (pageSize admite de 1 a 100). */
+/** Same as the backend (pageSize accepts 1 to 100). */
 export const QUOTE_REQUEST_PAGE_SIZES = [10, 20, 50] as const;
 export const DEFAULT_QUOTE_REQUEST_PAGE_SIZE = 20;
 
-/** Lo que llega de los formularios "Get your quote" y "Contact us" del sitio. */
+/** What comes in from the site's "Get your quote" and "Contact us" forms. */
 export interface QuoteRequestSummary {
   id: string;
-  /** Correlativo que asigna el backend (una sola serie para cotizaciones y contactos). */
+  /** Sequential number assigned by the backend (a single series for quotes and contacts). */
   number: number;
-  /** Referencia legible que ve el cliente, p. ej. 'TR-00004'. */
+  /** Human-readable reference the customer sees, e.g. 'TR-00004'. */
   reference: string;
   type: QuoteRequestType;
   firstName: string;
   lastName: string;
   company: string | null;
   email: string;
-  /** Código ISO 3166-1 alfa-2 (p. ej. 'EC'). */
+  /** ISO 3166-1 alpha-2 code (e.g. 'EC'). */
   country: string;
-  /** E.164 (p. ej. '+593991234567'). */
+  /** E.164 (e.g. '+593991234567'). */
   phone: string;
   importsFromEcuador: boolean;
   message: string | null;
   status: QuoteRequestStatus;
   createdAt: Date;
   updatedAt: Date;
-  /** Cuántos productos pidió (0 en un mensaje de contacto). */
+  /** How many products were requested (0 for a contact message). */
   itemCount: number;
 }
 
 /**
- * Ficha actual del producto en el catálogo (no se guarda en la solicitud): foto, las opciones
- * que hoy ofrece (solo activas) y su ficha técnica.
+ * The product's current catalog data (not stored in the request): photo, the options
+ * it offers today (active only) and its specifications.
  */
 export interface QuoteProductReference {
   id: string;
-  /** Activo y con foto: hoy se ve en el sitio. */
+  /** Active and with a photo: currently shown on the site. */
   isPublished: boolean;
   imageUrl: string | null;
   colors: { name: string; hex: string }[];
@@ -73,8 +73,8 @@ export interface QuoteProductReference {
 }
 
 /**
- * Un producto pedido: la copia que se guardó al enviarla (nombre, slug, categoría) y la ficha actual.
- * `productId` null: el producto se borró del catálogo después (y `product` también es null).
+ * A requested product: the copy saved on submission (name, slug, category) and its current data.
+ * `productId` null: the product was later deleted from the catalog (and `product` is null too).
  */
 export interface QuoteRequestItem {
   productId: string | null;
@@ -84,7 +84,7 @@ export interface QuoteRequestItem {
   product: QuoteProductReference | null;
 }
 
-/** La solicitud completa, con los productos en el orden en que el cliente los eligió. */
+/** The full request, with products in the order the customer chose them. */
 export interface QuoteRequest extends QuoteRequestSummary {
   items: QuoteRequestItem[];
 }
@@ -94,25 +94,25 @@ export type QuoteRequestCounts = Readonly<Record<QuoteRequestStatus, number>>;
 export type QuoteRequestTypeCounts = Readonly<Record<QuoteRequestType, number>>;
 
 export interface QuoteRequestQuery {
-  /** Sin estado: todas. */
+  /** No status: all. */
   status?: QuoteRequestStatus;
-  /** Sin tipo: todas. */
+  /** No type: all. */
   type?: QuoteRequestType;
-  /** Desde 1. */
+  /** 1-based. */
   page: number;
   pageSize: number;
 }
 
 export interface QuoteRequestPage {
-  /** Las más nuevas primero. */
+  /** Newest first. */
   items: QuoteRequestSummary[];
-  /** Cuántas hay con el filtro aplicado. */
+  /** How many match the applied filter. */
   total: number;
   page: number;
   pageSize: number;
-  /** Cuántas hay en cada estado, sin importar los filtros. */
+  /** How many are in each status, regardless of filters. */
   counts: QuoteRequestCounts;
-  /** Cuántas hay de cada tipo, sin importar los filtros. */
+  /** How many are of each type, regardless of filters. */
   typeCounts: QuoteRequestTypeCounts;
 }
 
@@ -120,7 +120,7 @@ export function isQuoteRequestStatus(value: unknown): value is QuoteRequestStatu
   return typeof value === 'string' && (QUOTE_REQUEST_STATUSES as readonly string[]).includes(value);
 }
 
-/** Filtro desde la URL (?status=…): cualquier otro valor es "todas". */
+/** Filter from the URL (?status=…): any other value means "all". */
 export function parseQuoteRequestFilter(value: string | null | undefined): QuoteRequestFilter {
   return isQuoteRequestStatus(value) ? value : 'all';
 }
@@ -129,18 +129,18 @@ export function isQuoteRequestType(value: unknown): value is QuoteRequestType {
   return typeof value === 'string' && (QUOTE_REQUEST_TYPES as readonly string[]).includes(value);
 }
 
-/** Filtro por tipo desde la URL (?type=…): cualquier otro valor es "todas". */
+/** Type filter from the URL (?type=…): any other value means "all". */
 export function parseQuoteRequestTypeFilter(value: string | null | undefined): QuoteRequestTypeFilter {
   return isQuoteRequestType(value) ? value : 'all';
 }
 
-/** Página desde la URL (?page=…, desde 1): lo que no sea un entero positivo es la 1. */
+/** Page from the URL (?page=…, 1-based): anything that isn't a positive integer is page 1. */
 export function parsePageNumber(value: string | null | undefined): number {
   const page = Number(value);
   return Number.isInteger(page) && page >= 1 ? page : 1;
 }
 
-/** Filas por página desde la URL: solo los tamaños que ofrece la lista. */
+/** Rows per page from the URL: only the sizes the list offers. */
 export function parsePageSize(value: string | null | undefined): number {
   const size = Number(value);
   return (QUOTE_REQUEST_PAGE_SIZES as readonly number[]).includes(size) ? size : DEFAULT_QUOTE_REQUEST_PAGE_SIZE;

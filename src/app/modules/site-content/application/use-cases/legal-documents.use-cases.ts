@@ -14,7 +14,7 @@ export class GetLegalDocumentUseCase {
   }
 }
 
-/** Publica el documento completo (banner, fecha y secciones en orden). */
+/** Publishes the full document (banner, date and sections in order). */
 export class SaveLegalDocumentUseCase {
   constructor(private readonly repository: LegalDocumentRepository) {}
 

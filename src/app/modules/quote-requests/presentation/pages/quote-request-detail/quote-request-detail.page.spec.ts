@@ -27,7 +27,7 @@ const REQUEST: QuoteRequest = {
   country: 'US',
   phone: '+1 555 123 4567',
   importsFromEcuador: true,
-  message: 'Hola,\nnecesito precios para San Valentín.',
+  message: 'Hi,\nI need prices for Valentine\'s Day.',
   status: 'new',
   createdAt: new Date('2026-12-10T10:00:00Z'),
   updatedAt: new Date('2026-12-10T10:00:00Z'),
@@ -37,18 +37,18 @@ const REQUEST: QuoteRequest = {
       productId: 'p1',
       productName: 'Freedom',
       productSlug: 'freedom',
-      categoryName: 'Rosas',
+      categoryName: 'Roses',
       product: {
         id: 'p1',
         isPublished: true,
         imageUrl: 'https://cdn/freedom.png',
-        colors: [{ name: 'Rojo intenso', hex: '#B91C1C' }],
+        colors: [{ name: 'Deep red', hex: '#B91C1C' }],
         stemLengths: [{ label: '60 cm', detail: null }],
         boxes: [{ name: 'QB', detail: 'Quarter box', stemsPerBox: 100 }],
-        specs: [{ label: 'Tamaño de cabeza', value: '5.5 - 6.0 cm' }],
+        specs: [{ label: 'Head size', value: '5.5 - 6.0 cm' }],
       },
     },
-    { productId: null, productName: 'Vieja variedad', productSlug: 'vieja', categoryName: null, product: null },
+    { productId: null, productName: 'Old variety', productSlug: 'old', categoryName: null, product: null },
   ],
 };
 
@@ -95,28 +95,28 @@ describe('QuoteRequestDetailPage', () => {
     return { el, fixture, settle, get, change, remove, snack, navigate, statusButton };
   }
 
-  it('muestra el contacto con enlaces mailto: y tel:, el país en español y si importa de Ecuador', async () => {
+  it('shows the contact with mailto: and tel: links, the country in English and whether they import from Ecuador', async () => {
     const { el, get } = await setup();
     expect(get).toHaveBeenCalledWith('q1');
     expect(el.querySelector('h1')!.textContent!.trim()).toBe('Ana Torres');
     expect(el.querySelector('#quote-request-reference')!.textContent!.trim()).toBe('TR-00004');
     expect(el.querySelector('#quote-request-email')!.getAttribute('href')).toBe('mailto:ana@example.com');
     expect(el.querySelector('#quote-request-phone')!.getAttribute('href')).toBe('tel:+15551234567');
-    expect(el.querySelector('#quote-request-country')!.textContent).toContain('Estados Unidos');
-    expect(el.querySelector('#quote-request-imports')!.textContent!.trim()).toBe('Sí');
+    expect(el.querySelector('#quote-request-country')!.textContent).toContain('United States');
+    expect(el.querySelector('#quote-request-imports')!.textContent!.trim()).toBe('Yes');
     expect(el.querySelector('#quote-request-contact')!.textContent).toContain('Flores Ana LLC');
     expect(TestBed.inject(PageDetail).label()).toBe('Ana Torres');
   });
 
-  it('conserva los saltos de línea del mensaje', async () => {
+  it('keeps the message line breaks', async () => {
     const { el } = await setup();
     const message = el.querySelector('#quote-request-message')!;
-    expect(message.textContent).toBe('Hola,\nnecesito precios para San Valentín.');
+    expect(message.textContent).toBe('Hi,\nI need prices for Valentine\'s Day.');
     expect(message.className).toContain('whitespace-pre-line');
   });
 
-  it('muestra el texto del cliente como texto, nunca como HTML', async () => {
-    const html = '<img src=x onerror="alert(1)"><b>hola</b>';
+  it('shows the customer text as text, never as HTML', async () => {
+    const html = '<img src=x onerror="alert(1)"><b>hello</b>';
     const { el } = await setup({ get: async () => ({ ...REQUEST, company: html, message: html }) });
     expect(el.querySelector('#quote-request-message')!.textContent).toBe(html);
     expect(el.querySelector('#quote-request-message img, #quote-request-message b')).toBeNull();
@@ -124,23 +124,23 @@ describe('QuoteRequestDetailPage', () => {
     expect(el.querySelector('#quote-request-contact')!.textContent).toContain(html);
   });
 
-  it('lista los productos: enlace al editor si existe, "Producto eliminado" si no, y su categoría', async () => {
+  it('lists the products: link to the editor if it exists, "Product deleted" if not, and its category', async () => {
     const { el } = await setup();
     const items = [...el.querySelectorAll('.quote-request-item')];
     expect(items).toHaveLength(2);
     expect(items[0].querySelector('a.item-name')!.getAttribute('href')).toBe('/products/p1');
-    expect(items[0].querySelector('.item-category')!.textContent!.trim()).toBe('Rosas');
+    expect(items[0].querySelector('.item-category')!.textContent!.trim()).toBe('Roses');
     expect(items[0].querySelector('.item-deleted')).toBeNull();
     expect(items[1].querySelector('a')).toBeNull();
-    expect(items[1].querySelector('.item-deleted')!.textContent!.trim()).toBe('Producto eliminado');
-    expect(items[1].querySelector('.item-category')!.textContent!.trim()).toBe('Sin categoría');
-    expect(el.querySelector('#quote-request-type')!.textContent!.trim()).toBe('Cotización');
+    expect(items[1].querySelector('.item-deleted')!.textContent!.trim()).toBe('Product deleted');
+    expect(items[1].querySelector('.item-category')!.textContent!.trim()).toBe('No category');
+    expect(el.querySelector('#quote-request-type')!.textContent!.trim()).toBe('Quote');
   });
 
-  it('muestra la ficha actual de cada producto: foto, colores, largos, cajas y ficha técnica', async () => {
+  it('shows each product\'s current data: photo, colors, stem lengths, boxes and specifications', async () => {
     const { el, fixture } = await setup();
     const [freedom, deleted] = [...el.querySelectorAll('.quote-request-item')];
-    // Cerrado: solo el encabezado y la flecha; el eliminado no tiene detalle que desplegar.
+    // Collapsed: only the header and the arrow; the deleted one has no details to expand.
     const toggle = freedom.querySelector<HTMLButtonElement>('button.item-toggle')!;
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(freedom.querySelector('.item-options')).toBeNull();
@@ -152,10 +152,10 @@ describe('QuoteRequestDetailPage', () => {
     expect(freedom.querySelector('img.item-image')!.getAttribute('src')).toBe('https://cdn/freedom.png');
     expect(freedom.querySelector('img.item-image')!.getAttribute('alt')).toBe('Freedom');
     const text = (selector: string) => freedom.querySelector(`${selector} > dd`)!.textContent!.replace(/\s+/g, ' ').trim();
-    expect(text('.item-colors')).toBe('Rojo intenso');
+    expect(text('.item-colors')).toBe('Deep red');
     expect(text('.item-lengths')).toBe('60 cm');
-    expect(text('.item-boxes')).toBe('QB · 100 tallos');
-    expect(text('.item-specs')).toBe('Tamaño de cabeza5.5 - 6.0 cm');
+    expect(text('.item-boxes')).toBe('QB · 100 stems');
+    expect(text('.item-specs')).toBe('Head size5.5 - 6.0 cm');
     expect(freedom.querySelector('.item-unpublished')).toBeNull();
     expect(deleted.querySelector('img, .item-options')).toBeNull();
     toggle.click();
@@ -163,7 +163,7 @@ describe('QuoteRequestDetailPage', () => {
     expect(freedom.querySelector('.item-options')).toBeNull();
   });
 
-  it('un producto sin publicar ni opciones lo indica', async () => {
+  it('flags a product that is not published and has no options', async () => {
     const bare = {
       ...REQUEST.items[0],
       product: { ...REQUEST.items[0].product!, isPublished: false, imageUrl: null, colors: [], stemLengths: [], boxes: [], specs: [] },
@@ -172,56 +172,56 @@ describe('QuoteRequestDetailPage', () => {
     const item = el.querySelector('.quote-request-item')!;
     item.querySelector<HTMLButtonElement>('button.item-toggle')!.click();
     fixture.detectChanges();
-    expect(item.querySelector('.item-unpublished')!.textContent!.trim()).toBe('No publicado');
+    expect(item.querySelector('.item-unpublished')!.textContent!.trim()).toBe('Not published');
     expect(item.querySelector('img')).toBeNull();
-    expect(item.querySelector('.item-colors')!.textContent).toContain('Sin configurar');
+    expect(item.querySelector('.item-colors')!.textContent).toContain('Not set');
     expect(item.querySelector('.item-specs')).toBeNull();
   });
 
-  it('un mensaje de contacto muestra su tipo, el mensaje y no la tarjeta de productos', async () => {
+  it('a contact message shows its type and message, and no products card', async () => {
     const contact: QuoteRequest = { ...REQUEST, type: 'contact', itemCount: 0, items: [] };
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { el, settle, snack } = await setup({ get: async () => contact });
-    expect(el.querySelector('#quote-request-type')!.textContent!.trim()).toBe('Contacto');
-    expect(el.textContent).toContain('Mensaje de contacto (sin productos)');
-    expect(el.textContent).not.toContain('Productos solicitados');
+    expect(el.querySelector('#quote-request-type')!.textContent!.trim()).toBe('Contact');
+    expect(el.textContent).toContain('Contact message (no products)');
+    expect(el.textContent).not.toContain('Requested products');
     expect(el.querySelector('#quote-request-items')).toBeNull();
-    expect(el.querySelector('#quote-request-message')!.textContent).toContain('San Valentín');
+    expect(el.querySelector('#quote-request-message')!.textContent).toContain('Valentine');
     expect(el.querySelector('#quote-request-contact')!.textContent).toContain('Flores Ana LLC');
     el.querySelector<HTMLButtonElement>('#quote-request-delete')!.click();
     await settle();
-    expect(confirm).toHaveBeenCalledWith('¿Borrar el mensaje de contacto de Ana Torres? No se puede deshacer.');
-    expect(snack).toHaveBeenCalledWith('Mensaje de contacto borrado', 'OK', expect.anything());
+    expect(confirm).toHaveBeenCalledWith("Delete the contact message from Ana Torres? This can't be undone.");
+    expect(snack).toHaveBeenCalledWith('Contact message deleted', 'OK', expect.anything());
   });
 
-  it('abrir una solicitud nueva no cambia su estado', async () => {
+  it('opening a new request does not change its status', async () => {
     const { el, change } = await setup();
-    expect(el.querySelector('#quote-request-status')!.textContent!.trim()).toBe('Nueva');
+    expect(el.querySelector('#quote-request-status')!.textContent!.trim()).toBe('New');
     expect(change).not.toHaveBeenCalled();
   });
 
-  it('cambia el estado y avisa', async () => {
+  it('changes the status and notifies', async () => {
     const { el, settle, change, snack, statusButton } = await setup();
-    expect(statusButton('Nueva').getAttribute('aria-pressed')).toBe('true');
-    statusButton('En proceso').click();
+    expect(statusButton('New').getAttribute('aria-pressed')).toBe('true');
+    statusButton('In progress').click();
     await settle();
     expect(change).toHaveBeenCalledWith(REQUEST, 'in_progress');
-    expect(el.querySelector('#quote-request-status')!.textContent!.trim()).toBe('En proceso');
-    expect(statusButton('En proceso').getAttribute('aria-pressed')).toBe('true');
-    expect(snack).toHaveBeenCalledWith('Marcada como "En proceso"', 'OK', expect.anything());
+    expect(el.querySelector('#quote-request-status')!.textContent!.trim()).toBe('In progress');
+    expect(statusButton('In progress').getAttribute('aria-pressed')).toBe('true');
+    expect(snack).toHaveBeenCalledWith('Marked as "In progress"', 'OK', expect.anything());
   });
 
-  it('borra tras confirmar y vuelve a la lista', async () => {
+  it('deletes after confirming and goes back to the list', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { el, settle, remove, navigate } = await setup();
     el.querySelector<HTMLButtonElement>('#quote-request-delete')!.click();
     await settle();
-    expect(confirm).toHaveBeenCalledWith('¿Borrar la cotización de Ana Torres? No se puede deshacer.');
+    expect(confirm).toHaveBeenCalledWith("Delete the quote from Ana Torres? This can't be undone.");
     expect(remove).toHaveBeenCalledWith('q1');
     expect(navigate).toHaveBeenCalledWith(['/quote-requests'], expect.anything());
   });
 
-  it('si no se confirma, no borra', async () => {
+  it('does not delete if not confirmed', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(false);
     const { el, settle, remove } = await setup();
     el.querySelector<HTMLButtonElement>('#quote-request-delete')!.click();
@@ -229,20 +229,20 @@ describe('QuoteRequestDetailPage', () => {
     expect(remove).not.toHaveBeenCalled();
   });
 
-  it('sin permisos de escritura no ofrece cambiar el estado ni borrar, ni enlaza productos sin products.read', async () => {
+  it('without write permissions offers no status change or delete, and no product links without products.read', async () => {
     const { el } = await setup({ permissions: ['quote-requests.read'] });
     expect(el.querySelector('#quote-request-status-control')).toBeNull();
     expect(el.querySelector('#quote-request-delete')).toBeNull();
     expect(el.querySelector('.quote-request-item a')).toBeNull();
   });
 
-  it('si no existe muestra el error del backend', async () => {
+  it('shows the backend error if it does not exist', async () => {
     const { el } = await setup({
       get: async () => {
         throw new DomainError('Quote request not found', 'HTTP_404');
       },
     });
     expect(el.querySelector('[role=alert]')!.textContent).toContain('Quote request not found');
-    expect(el.textContent).toContain('Volver a solicitudes');
+    expect(el.textContent).toContain('Back to requests');
   });
 });

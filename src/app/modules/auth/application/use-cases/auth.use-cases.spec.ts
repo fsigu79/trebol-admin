@@ -53,7 +53,7 @@ class FakeGateway extends AuthGateway {
 }
 
 describe('LoginUseCase', () => {
-  it('normaliza el correo y guarda el usuario', async () => {
+  it('normalizes the email and saves the user', async () => {
     const gateway = new FakeGateway();
     const store = new MemoryStore();
     await new LoginUseCase(gateway, store).execute({ email: ' Admin@Trebol.Local ', password: 'x' });
@@ -61,23 +61,23 @@ describe('LoginUseCase', () => {
     expect(store.user()?.id).toBe('u1');
   });
 
-  it('no llama al backend con datos inválidos', async () => {
+  it('does not call the backend with invalid data', async () => {
     const gateway = new FakeGateway();
     await expect(
-      new LoginUseCase(gateway, new MemoryStore()).execute({ email: 'no-correo', password: 'x' }),
+      new LoginUseCase(gateway, new MemoryStore()).execute({ email: 'not-an-email', password: 'x' }),
     ).rejects.toBeInstanceOf(DomainError);
     expect(gateway.logins).toHaveLength(0);
   });
 });
 
 describe('RestoreSessionUseCase', () => {
-  it('con cookie válida carga el usuario', async () => {
+  it('loads the user with a valid cookie', async () => {
     const store = new MemoryStore();
     expect(await new RestoreSessionUseCase(new FakeGateway(), store).execute()).toEqual(user);
     expect(store.user()).toEqual(user);
   });
 
-  it('sin sesión, o sin red, arranca sin usuario', async () => {
+  it('starts without a user when there is no session or no network', async () => {
     const gateway = new FakeGateway();
     gateway.current = null;
     const store = new MemoryStore();
@@ -91,7 +91,7 @@ describe('RestoreSessionUseCase', () => {
 });
 
 describe('LogoutUseCase', () => {
-  it('cierra la sesión en el backend y borra el usuario', async () => {
+  it('signs out on the backend and clears the user', async () => {
     const gateway = new FakeGateway();
     const store = new MemoryStore();
     store.save(user);
@@ -100,7 +100,7 @@ describe('LogoutUseCase', () => {
     expect(store.user()).toBeNull();
   });
 
-  it('borra el usuario aunque el backend no responda', async () => {
+  it('clears the user even if the backend does not respond', async () => {
     const gateway = new FakeGateway();
     gateway.failLogout = true;
     const store = new MemoryStore();

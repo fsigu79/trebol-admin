@@ -1,6 +1,6 @@
 /**
- * API pública del módulo de categorías: lo único que otros módulos pueden usar de él
- * (el chequeo de arquitectura no deja entrar en su presentation ni en su infrastructure).
+ * Public API of the categories module: the only thing other modules may use from it
+ * (the architecture check blocks access to its presentation and infrastructure).
  */
 export type { Category } from './domain/models/category';
 export { ListCategoriesUseCase } from './application/use-cases/categories.use-cases';

@@ -1,8 +1,8 @@
 import { AuthUser } from '../models/auth-session';
 
 /**
- * Puerto: el usuario de la sesión, solo en memoria. Al recargar la página se vuelve a pedir
- * al backend (GET /auth/me), que es quien sabe si la cookie sigue valiendo.
+ * Port: the session user, in memory only. On page reload it is requested again
+ * from the backend (GET /auth/me), which is the one that knows if the cookie is still valid.
  */
 export abstract class SessionStore {
   abstract load(): AuthUser | null;

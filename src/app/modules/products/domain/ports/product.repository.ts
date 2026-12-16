@@ -1,19 +1,19 @@
 import { Product, ProductWrite, SlugAvailability } from '../models/product';
 
-/** Puerto hacia donde viven los productos (backend /products). */
+/** Port to where products live (backend /products). */
 export abstract class ProductRepository {
-  /** Todos, activos e inactivos, en orden. */
+  /** All of them, active and inactive, in order. */
   abstract list(): Promise<Product[]>;
   abstract get(id: string): Promise<Product>;
-  /** Lo crea al final, sin fotos. Slug ocupado: DomainError PRODUCT_SLUG_TAKEN. */
+  /** Creates it at the end, without photos. Slug taken: DomainError PRODUCT_SLUG_TAKEN. */
   abstract create(content: ProductWrite): Promise<Product>;
-  /** Las variaciones y los campos de la página omitidos se conservan. Slug ocupado: DomainError PRODUCT_SLUG_TAKEN. */
+  /** Variations and omitted page fields are kept. Slug taken: DomainError PRODUCT_SLUG_TAKEN. */
   abstract update(id: string, content: ProductWrite): Promise<Product>;
-  /** ¿Ese slug está libre? `excludeId`: el producto que se edita (su propio slug cuenta como libre). */
+  /** Is that slug free? `excludeId`: the product being edited (its own slug counts as free). */
   abstract slugAvailability(slug: string, excludeId?: string): Promise<SlugAvailability>;
   abstract remove(id: string): Promise<void>;
   abstract reorder(ids: string[]): Promise<Product[]>;
-  /** Agrega la foto al final de la galería. */
+  /** Adds the photo at the end of the gallery. */
   abstract uploadImage(id: string, image: Blob): Promise<Product>;
   abstract removeImage(id: string, imageId: string): Promise<Product>;
   abstract reorderImages(id: string, imageIds: string[]): Promise<Product>;

@@ -25,7 +25,7 @@ export interface UserChanges {
   isActive?: boolean;
 }
 
-/** Puerto hacia el backend de roles y permisos (/roles, /permissions). */
+/** Port to the roles and permissions backend (/roles, /permissions). */
 export abstract class RoleRepository {
   abstract listPermissions(): Promise<Permission[]>;
   abstract list(): Promise<Role[]>;
@@ -36,7 +36,7 @@ export abstract class RoleRepository {
   abstract remove(id: string): Promise<void>;
 }
 
-/** Puerto hacia el backend de usuarios (/users). */
+/** Port to the users backend (/users). */
 export abstract class UserRepository {
   abstract list(query: UserQuery): Promise<UserPage>;
   abstract create(input: NewUserInput): Promise<AdminUser>;

@@ -3,8 +3,8 @@ import { permissionGuard } from '@core/session/session.guards';
 import { provideSettings } from './infrastructure/settings.providers';
 
 /**
- * Configuración (montado en /settings): usuarios, roles y permisos. Cada pantalla exige su permiso
- * de lectura; crear, editar y borrar los valida el backend (también el alcance de quien lo hace).
+ * Settings (mounted at /settings): users, roles and permissions. Each screen requires its read
+ * permission; create, edit and delete are validated by the backend (including the actor's scope).
  */
 export const SETTINGS_ROUTES: Routes = [
   {
@@ -15,26 +15,26 @@ export const SETTINGS_ROUTES: Routes = [
       {
         path: 'users',
         canActivate: [permissionGuard('users.read')],
-        title: 'Usuarios · Trébol Admin',
+        title: 'Users · Trébol Admin',
         loadComponent: () => import('./presentation/pages/users/users.page').then((m) => m.UsersPage),
       },
       {
         path: 'roles',
         canActivate: [permissionGuard('roles.read')],
-        title: 'Roles y permisos · Trébol Admin',
+        title: 'Roles & permissions · Trébol Admin',
         loadComponent: () => import('./presentation/pages/roles/roles.page').then((m) => m.RolesPage),
       },
       {
         path: 'roles/new',
         canActivate: [permissionGuard('roles.create')],
-        title: 'Nuevo rol · Trébol Admin',
+        title: 'New role · Trébol Admin',
         loadComponent: () =>
           import('./presentation/pages/role-editor/role-editor.page').then((m) => m.RoleEditorPage),
       },
       {
         path: 'roles/:id',
         canActivate: [permissionGuard('roles.read')],
-        title: 'Rol · Trébol Admin',
+        title: 'Role · Trébol Admin',
         loadComponent: () =>
           import('./presentation/pages/role-editor/role-editor.page').then((m) => m.RoleEditorPage),
       },

@@ -26,8 +26,8 @@ import {
 } from '../../../domain/models/product-line';
 
 /**
- * Home › Product lines: título y descripción de la sección, y las tarjetas de la grilla.
- * Activar, ordenar y borrar se publican al instante; cada tarjeta se edita en su editor.
+ * Home › Product lines: the section title and description, and the grid cards.
+ * Activating, reordering and deleting publish right away; each card is edited in its own editor.
  */
 @Component({
   selector: 'app-product-lines-page',
@@ -59,7 +59,7 @@ export class ProductLinesPage implements OnInit {
   protected readonly headerDirty = toSignal(this.header.events.pipe(map(() => this.header.dirty)), {
     initialValue: false,
   });
-  /** Valores en edición (para los contadores de caracteres). */
+  /** Values being edited (for the character counters). */
   protected readonly headerDraft = toSignal(
     this.header.valueChanges.pipe(
       startWith(null),
@@ -67,7 +67,7 @@ export class ProductLinesPage implements OnInit {
     ),
     { initialValue: this.header.getRawValue() },
   );
-  /** Campos obligatorios vacíos ya tocados: se marcan. */
+  /** Empty required fields already touched: they get flagged. */
   protected readonly titleError = toSignal(
     this.header.events.pipe(map(() => this.header.controls.title.invalid && this.header.controls.title.touched)),
     { initialValue: false },
@@ -80,7 +80,7 @@ export class ProductLinesPage implements OnInit {
   protected readonly canAdd = computed(() => canAddProductLine(this.lines()?.length ?? 0));
   protected readonly activeCount = computed(() => this.lines()?.filter((l) => l.isActive).length ?? 0);
 
-  /** Lugar en la grilla del sitio de cada línea activa (las inactivas no ocupan lugar). */
+  /** Site grid slot of each active line (inactive ones don't take a slot). */
   protected readonly slotOf = computed(() => {
     const slots = new Map<string, string>();
     let next = 0;
@@ -114,7 +114,7 @@ export class ProductLinesPage implements OnInit {
     this.errorMessage.set(null);
     try {
       this.header.reset(await this.saveHeaderUseCase.execute(this.header.getRawValue()));
-      this.notify('Título y descripción publicados');
+      this.notify('Title and description published');
     } catch (error) {
       this.errorMessage.set(this.messageOf(error));
     } finally {
@@ -126,7 +126,7 @@ export class ProductLinesPage implements OnInit {
     return this.run(line.id, async () => {
       const updated = await this.setActive.execute(line, isActive);
       this.lines.update((list) => list?.map((l) => (l.id === updated.id ? updated : l)) ?? null);
-      this.notify(isActive ? 'Línea activada: ya se muestra en el sitio' : 'Línea desactivada: ya no se muestra');
+      this.notify(isActive ? 'Line activated: now shown on the site' : 'Line deactivated: no longer shown');
     });
   }
 
@@ -139,11 +139,11 @@ export class ProductLinesPage implements OnInit {
   }
 
   protected remove(line: ProductLine): Promise<void> {
-    if (!confirm(`¿Borrar la línea "${line.name}"? También se borra su imagen.`)) return Promise.resolve();
+    if (!confirm(`Delete the line "${line.name}"? Its image is deleted too.`)) return Promise.resolve();
     return this.run(line.id, async () => {
       await this.deleteLine.execute(line.id);
       this.lines.update((list) => list?.filter((l) => l.id !== line.id) ?? null);
-      this.notify('Línea borrada');
+      this.notify('Line deleted');
     });
   }
 
@@ -161,7 +161,7 @@ export class ProductLinesPage implements OnInit {
   }
 
   private messageOf(error: unknown): string {
-    return error instanceof DomainError ? error.message : 'Ocurrió un error inesperado. Inténtalo de nuevo.';
+    return error instanceof DomainError ? error.message : 'Something went wrong. Please try again.';
   }
 
   private notify(message: string): void {

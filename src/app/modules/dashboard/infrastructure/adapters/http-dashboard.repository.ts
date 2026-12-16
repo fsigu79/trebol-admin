@@ -14,11 +14,11 @@ import {
 } from '../../domain/models/dashboard';
 import { DashboardRepository } from '../../domain/ports/dashboard.repository';
 
-/** Solo los campos que usa el dashboard; el backend envía más. */
+/** Only the fields the dashboard uses; the backend sends more. */
 interface RecentRequestDto {
   id: string;
   reference: string;
-  /** Las anteriores al campo no lo traen: son cotizaciones. */
+  /** Those created before the field existed don't have it: they are quotes. */
   type?: RequestType;
   firstName: string;
   lastName: string;

@@ -1,15 +1,15 @@
 import { IMAGE_UPLOAD_RULES, assertValidImage } from '@shared/domain/image-rules';
 
-/** Reglas compartidas por las secciones editables del sitio (hero, product lines…). */
+/** Rules shared by the editable site sections (hero, product lines…). */
 
 export type { ImageFile } from '@shared/domain/image-rules';
 export { moveItem } from '@shared/domain/move-item';
 
-/** Mismos tipos y tamaño que acepta el backend (los detecta por los bytes del archivo). */
+/** Same types and size the backend accepts (it detects them from the file bytes). */
 export const SITE_IMAGE_RULES = IMAGE_UPLOAD_RULES;
 export const assertValidSiteImage = assertValidImage;
 
-/** Igual que el backend: #ancla, /ruta, http(s)://, mailto: o tel:. Bloquea javascript:, data: y //. */
+/** Same as the backend: #anchor, /path, http(s)://, mailto: or tel:. Blocks javascript:, data: and //. */
 const SAFE_HREF =
   /^(#[\w-]*|\/(?!\/)[^\s]*|https?:\/\/[^\s/$.?#][^\s]*|mailto:[^\s@]+@[^\s@]+|tel:\+?[\d\s()-]{6,})$/i;
 

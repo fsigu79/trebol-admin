@@ -30,14 +30,14 @@ import {
 } from '../../quote-request-format';
 
 export const QUOTE_REQUESTS_URL = '/quote-requests';
-/** Editor de productos del admin (módulo products): se enlaza por URL. */
+/** Admin product editor (products module): linked by URL. */
 export const PRODUCTS_URL = '/products';
 
 /**
- * Ventas › Solicitudes › <nombre>: el tipo (cotización o mensaje de contacto), los datos de contacto,
- * el mensaje y, en una cotización, los productos pedidos.
- * Abrirla no cambia su estado; cambiarlo (quote-requests.update) y borrarla (quote-requests.delete)
- * se hacen desde la barra superior. Los filtros de la lista viajan en la URL para volver a ella igual.
+ * Sales › Requests › <name>: the type (quote or contact message), the contact details,
+ * the message and, for a quote, the requested products.
+ * Opening it doesn't change its status; changing it (quote-requests.update) and deleting it (quote-requests.delete)
+ * happen from the top bar. The list filters travel in the URL so going back restores them.
  */
 @Component({
   selector: 'app-quote-request-detail-page',
@@ -54,12 +54,12 @@ export class QuoteRequestDetailPage implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
   private readonly session = inject(CurrentSession);
 
-  /** Parámetro de ruta (withComponentInputBinding). */
+  /** Route parameter (withComponentInputBinding). */
   readonly id = input.required<string>();
 
   protected readonly canUpdate = this.session.hasPermission('quote-requests.update');
   protected readonly canDelete = this.session.hasPermission('quote-requests.delete');
-  /** El enlace al editor de productos solo si se puede abrir. */
+  /** Link to the product editor only if it can be opened. */
   protected readonly canOpenProducts = this.session.hasPermission('products.read');
 
   protected readonly listUrl = QUOTE_REQUESTS_URL;
@@ -73,9 +73,9 @@ export class QuoteRequestDetailPage implements OnInit {
   protected readonly request = signal<QuoteRequest | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
-  /** Productos con el detalle desplegado (por posición). Empiezan todos cerrados. */
+  /** Products with their details expanded (by position). All start collapsed. */
   private readonly expandedItems = signal<ReadonlySet<number>>(new Set());
-  /** 'status' o 'delete' mientras se guarda. */
+  /** 'status' or 'delete' while saving. */
   protected readonly busy = signal<'status' | 'delete' | null>(null);
 
   protected readonly name = computed(() => {
@@ -92,7 +92,7 @@ export class QuoteRequestDetailPage implements OnInit {
   });
 
   constructor() {
-    // Último tramo de la ruta en la barra superior: Ventas › Solicitudes › <nombre>.
+    // Last breadcrumb segment in the top bar: Sales › Requests › <name>.
     const pageDetail = inject(PageDetail);
     effect(() => pageDetail.set(this.name() || null));
   }
@@ -117,7 +117,7 @@ export class QuoteRequestDetailPage implements OnInit {
     this.errorMessage.set(null);
     try {
       this.request.set(await this.changeStatus.execute(current, status));
-      this.notify(`Marcada como "${this.labels[status]}"`);
+      this.notify(`Marked as "${this.labels[status]}"`);
     } catch (error) {
       this.errorMessage.set(this.messageOf(error));
     } finally {
@@ -128,13 +128,13 @@ export class QuoteRequestDetailPage implements OnInit {
   protected async remove(): Promise<void> {
     const current = this.request();
     if (!current || this.busy()) return;
-    const what = current.type === 'contact' ? 'el mensaje de contacto' : 'la cotización';
-    if (!confirm(`¿Borrar ${what} de ${fullNameOf(current)}? No se puede deshacer.`)) return;
+    const what = current.type === 'contact' ? 'the contact message' : 'the quote';
+    if (!confirm(`Delete ${what} from ${fullNameOf(current)}? This can't be undone.`)) return;
     this.busy.set('delete');
     this.errorMessage.set(null);
     try {
       await this.deleteQuoteRequest.execute(current.id);
-      this.notify(current.type === 'contact' ? 'Mensaje de contacto borrado' : 'Cotización borrada');
+      this.notify(current.type === 'contact' ? 'Contact message deleted' : 'Quote deleted');
       await this.router.navigate([this.listUrl], { queryParams: this.route.snapshot.queryParams });
     } catch (error) {
       this.errorMessage.set(this.messageOf(error));
@@ -160,7 +160,7 @@ export class QuoteRequestDetailPage implements OnInit {
   }
 
   private messageOf(error: unknown): string {
-    return error instanceof DomainError ? error.message : 'Ocurrió un error inesperado. Inténtalo de nuevo.';
+    return error instanceof DomainError ? error.message : 'Something went wrong. Please try again.';
   }
 
   private notify(message: string): void {

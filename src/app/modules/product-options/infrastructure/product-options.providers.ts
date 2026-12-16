@@ -10,7 +10,7 @@ import { BOX_TYPE_SPEC, COLOR_SPEC, STEM_LENGTH_SPEC } from '../domain/models/pr
 import { BoxTypeRepository, ColorRepository, StemLengthRepository } from '../domain/ports/option.repository';
 import { HttpOptionRepository, toBoxType, toColor, toStemLength } from './adapters/http-option.repository';
 
-/** Composition root de product-options: cada puerto → el adaptador HTTP de su recurso, y sus casos de uso. */
+/** Composition root for product-options: each port → the HTTP adapter for its resource, and its use cases. */
 export function provideProductOptions(): EnvironmentProviders {
   const api = () => ({ http: inject(HttpClient), url: inject(API_BASE_URL) });
   return makeEnvironmentProviders([

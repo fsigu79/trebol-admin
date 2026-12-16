@@ -1,7 +1,7 @@
 import { DomainError } from '@shared/domain/domain-error';
 import { isSafeHref } from './site-rules';
 
-/** Sección de certificaciones del home: título, introducción, botón, imagen de fondo y la lista. */
+/** Home certifications section: title, intro, button, background image and the list. */
 export interface Certification {
   name: string;
   text: string;
@@ -11,18 +11,18 @@ export interface CertificationsContent {
   title: string;
   intro: string;
   cta: { label: string; href: string };
-  /** En orden; el sitio las muestra en una grilla de 2 columnas. */
+  /** In order; the site shows them in a 2-column grid. */
   items: Certification[];
 }
 
 export interface CertificationsSection extends CertificationsContent {
-  /** null = sin imagen propia: el sitio usa la suya por defecto. */
+  /** null = no custom image: the site uses its default one. */
   imageUrl: string | null;
-  /** null = nunca se editó (contenido por defecto). */
+  /** null = never edited (default content). */
   updatedAt: Date | null;
 }
 
-/** Igual que el backend. */
+/** Same as the backend. */
 export const MAX_CERTIFICATIONS = 4;
 export const CERTIFICATIONS_LIMITS = {
   title: 120,
@@ -39,25 +39,25 @@ export function normalizeCertificationsContent(content: CertificationsContent): 
   const label = content.cta.label.trim();
   const href = content.cta.href.trim();
   if (!title || !intro || !label || !href) {
-    throw new DomainError('Completa el título, la introducción y el botón', 'CERTIFICATIONS_REQUIRED');
+    throw new DomainError('Fill in the title, intro and button', 'CERTIFICATIONS_REQUIRED');
   }
   if (!isSafeHref(href)) {
     throw new DomainError(
-      'El enlace del botón debe empezar con #, /, http(s)://, mailto: o tel:',
+      'The button link must start with #, /, http(s)://, mailto: or tel:',
       'CERTIFICATIONS_UNSAFE_HREF',
     );
   }
   if (content.items.length === 0) {
-    throw new DomainError('Agrega al menos una certificación', 'CERTIFICATIONS_EMPTY');
+    throw new DomainError('Add at least one certification', 'CERTIFICATIONS_EMPTY');
   }
   if (content.items.length > MAX_CERTIFICATIONS) {
-    throw new DomainError(`La sección admite hasta ${MAX_CERTIFICATIONS} certificaciones`, 'CERTIFICATIONS_LIMIT');
+    throw new DomainError(`The section allows up to ${MAX_CERTIFICATIONS} certifications`, 'CERTIFICATIONS_LIMIT');
   }
   const items = content.items.map((item, i) => {
     const name = item.name.trim();
     const text = item.text.trim();
     if (!name || !text) {
-      throw new DomainError(`La certificación ${i + 1} necesita nombre y texto`, 'CERTIFICATION_INCOMPLETE');
+      throw new DomainError(`Certification ${i + 1} needs a name and text`, 'CERTIFICATION_INCOMPLETE');
     }
     return { name, text };
   });

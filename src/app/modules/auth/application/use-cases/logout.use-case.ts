@@ -1,7 +1,7 @@
 import { AuthGateway } from '../../domain/ports/auth.gateway';
 import { SessionStore } from '../../domain/ports/session.store';
 
-/** Cierra la sesión. La local se borra siempre, aunque el backend no responda. */
+/** Signs out. The local session is always cleared, even if the backend does not respond. */
 export class LogoutUseCase {
   constructor(
     private readonly gateway: AuthGateway,

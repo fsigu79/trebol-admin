@@ -35,30 +35,30 @@ class FakeCategoryRepository extends CategoryRepository {
 
 const cat = (productCount: number): Category => ({ id: 'c1', name: 'Rosas', isActive: true, productCount, updatedAt: new Date() });
 
-describe('Casos de uso de categorías', () => {
-  it('crea y renombra con el nombre limpio', async () => {
+describe('Category use cases', () => {
+  it('creates and renames with the cleaned-up name', async () => {
     const repo = new FakeCategoryRepository();
     await new CreateCategoryUseCase(repo).execute('  Mix   boxes ');
     await new RenameCategoryUseCase(repo).execute(cat(0), ' Rosas premium ');
     expect(repo.calls).toEqual(['create:Mix boxes', 'rename:c1:Rosas premium']);
   });
 
-  it('no envía nombres vacíos ni demasiado largos', async () => {
+  it('does not send empty or too-long names', async () => {
     const repo = new FakeCategoryRepository();
     await expect(new CreateCategoryUseCase(repo).execute('   ')).rejects.toThrow(DomainError);
     await expect(new CreateCategoryUseCase(repo).execute('x'.repeat(61))).rejects.toThrow(DomainError);
     expect(repo.calls).toEqual([]);
   });
 
-  it('activa y desactiva', async () => {
+  it('activates and deactivates', async () => {
     const repo = new FakeCategoryRepository();
     expect((await new SetCategoryActiveUseCase(repo).execute(cat(2), false)).isActive).toBe(false);
     expect(repo.calls).toEqual(['active:c1:false']);
   });
 
-  it('no borra una categoría en uso', async () => {
+  it('does not delete a category in use', async () => {
     const repo = new FakeCategoryRepository();
-    await expect(new DeleteCategoryUseCase(repo).execute(cat(3))).rejects.toThrow(/3 productos la usan/);
+    await expect(new DeleteCategoryUseCase(repo).execute(cat(3))).rejects.toThrow(/Used by 3 products/);
     await new DeleteCategoryUseCase(repo).execute(cat(0));
     expect(repo.calls).toEqual(['remove:c1']);
   });

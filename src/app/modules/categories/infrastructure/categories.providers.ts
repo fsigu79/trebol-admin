@@ -17,7 +17,7 @@ const CATEGORY_USE_CASES = [
   DeleteCategoryUseCase,
 ] as const;
 
-/** Composition root de categories: puerto → adaptador, y casos de uso. */
+/** Composition root for categories: port → adapter, and use cases. */
 export function provideCategories(): EnvironmentProviders {
   return makeEnvironmentProviders([
     { provide: CategoryRepository, useClass: HttpCategoryRepository },

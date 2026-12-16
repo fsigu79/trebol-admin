@@ -5,7 +5,7 @@ import { API_BASE_URL } from '@core/config/api.config';
 import { NAV_BADGE_SOURCES, NavBadgeSource } from '@core/navigation/nav-badges';
 import { CurrentSession } from '@core/session/current-session';
 
-/** Contador "Productos (N)" del menú lateral. Se registra en app.config.ts. */
+/** "Products (N)" counter in the side menu. Registered in app.config.ts. */
 export function provideProductsNavBadge(): Provider {
   return {
     provide: NAV_BADGE_SOURCES,

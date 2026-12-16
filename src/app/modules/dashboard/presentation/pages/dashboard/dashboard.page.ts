@@ -30,15 +30,15 @@ import {
   totalOfMonth,
 } from '../../../domain/models/dashboard';
 
-/** Estado de carga de una sección: cada una carga y falla por su cuenta. */
+/** Loading state of a section: each one loads and fails on its own. */
 type Section<T> = { status: 'loading' } | { status: 'ready'; data: T } | { status: 'error'; message: string };
 
-const ERROR_FALLBACK = 'No se pudieron cargar los datos.';
-const todayFormat = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' });
+const ERROR_FALLBACK = "Couldn't load the data.";
+const todayFormat = new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'long' });
 
 /**
- * Inicio del admin con datos reales: bandeja de solicitudes, actividad de los últimos 6 meses,
- * productos y países que más piden, y el estado del catálogo. Cada sección exige su permiso de lectura.
+ * Admin home with real data: request inbox, activity over the last 6 months,
+ * most requested products and countries, and the catalog status. Each section requires its read permission.
  */
 @Component({
   selector: 'app-dashboard-page',
@@ -89,7 +89,7 @@ export class DashboardPage {
     return section.status === 'error' ? section.message : null;
   });
 
-  /** Columnas del gráfico mensual, con alturas en % del tope del eje. */
+  /** Monthly chart columns, with heights as % of the axis max. */
   protected readonly chart = computed(() => {
     const months = this.overview()?.stats.months ?? [];
     const max = niceMax(Math.max(0, ...months.map(totalOfMonth)));
@@ -114,7 +114,7 @@ export class DashboardPage {
 
   protected readonly trend = computed(() => monthOverMonth(this.overview()?.stats.months ?? []));
 
-  /** Barras de los rankings: ancho relativo al primero. */
+  /** Ranking bars: width relative to the first one. */
   protected readonly topProducts = computed(() => ranked(this.overview()?.stats.topProducts ?? []));
   protected readonly topCountries = computed(() => ranked(this.overview()?.stats.topCountries ?? []));
 

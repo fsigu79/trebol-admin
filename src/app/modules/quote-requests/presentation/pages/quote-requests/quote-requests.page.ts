@@ -29,26 +29,33 @@ import {
   relativeTime,
 } from '../../quote-request-format';
 
-/** Cómo se nombra cada tipo en el texto de la lista (plural y género, para el estado vacío). */
-const TYPE_NOUNS: Readonly<Record<QuoteRequestTypeFilter, { plural: string; feminine: boolean }>> = {
-  all: { plural: 'solicitudes', feminine: true },
-  quote: { plural: 'cotizaciones', feminine: true },
-  contact: { plural: 'mensajes de contacto', feminine: false },
+/** How each type is named in the list text (plural, for the empty state). */
+const TYPE_NOUNS: Readonly<Record<QuoteRequestTypeFilter, string>> = {
+  all: 'requests',
+  quote: 'quotes',
+  contact: 'contact messages',
+};
+
+/** Status adjective for the empty state ("No new quotes."). */
+const STATUS_ADJECTIVES: Readonly<Record<Exclude<QuoteRequestFilter, 'all'>, string>> = {
+  new: 'new',
+  in_progress: 'in-progress',
+  closed: 'closed',
 };
 
 interface ListState {
   filter: QuoteRequestFilter;
   type: QuoteRequestTypeFilter;
-  /** Desde 1, como en la URL. */
+  /** 1-based, as in the URL. */
   page: number;
   pageSize: number;
 }
 
 /**
- * Ventas › Solicitudes: el buzón de los formularios "Get your quote" (cotizaciones) y "Contact us"
- * (mensajes de contacto) del sitio, las más nuevas primero. Los filtros por estado y por tipo, la página
- * y las filas por página viven en la URL (?status=new&type=contact&page=2&pageSize=50),
- * así se pueden recargar o compartir.
+ * Sales › Requests: the inbox for the site's "Get your quote" (quotes) and "Contact us"
+ * (contact messages) forms, newest first. The status and type filters, the page
+ * and the rows per page live in the URL (?status=new&type=contact&page=2&pageSize=50),
+ * so they can be reloaded or shared.
  */
 @Component({
   selector: 'app-quote-requests-page',
@@ -61,7 +68,7 @@ export class QuoteRequestsPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  /** Parámetros de la URL (withComponentInputBinding). */
+  /** URL parameters (withComponentInputBinding). */
   readonly status = input<string>();
   readonly type = input<string>();
   readonly page = input<string>();
@@ -89,53 +96,46 @@ export class QuoteRequestsPage {
   protected readonly absoluteDate = absoluteDate;
   protected readonly relativeTime = (date: Date) => relativeTime(date, this.now);
 
-  /** Pestañas de estado con su contador (los contadores son globales, no dependen del filtro). */
+  /** Status tabs with their counter (counters are global, independent of the filter). */
   protected readonly tabs = computed(() => {
     const counts = this.result()?.counts;
     const tabs: { value: QuoteRequestFilter; label: string; count: number | null }[] = [
-      { value: 'all', label: 'Todas', count: counts ? totalOf(counts) : null },
-      { value: 'new', label: 'Nuevas', count: counts?.new ?? null },
-      { value: 'in_progress', label: 'En proceso', count: counts?.in_progress ?? null },
-      { value: 'closed', label: 'Cerradas', count: counts?.closed ?? null },
+      { value: 'all', label: 'All', count: counts ? totalOf(counts) : null },
+      { value: 'new', label: 'New', count: counts?.new ?? null },
+      { value: 'in_progress', label: 'In progress', count: counts?.in_progress ?? null },
+      { value: 'closed', label: 'Closed', count: counts?.closed ?? null },
     ];
     return tabs;
   });
 
-  /** Filtro por tipo con su contador (también global). */
+  /** Type filter with its counter (also global). */
   protected readonly typeTabs = computed(() => {
     const typeCounts = this.result()?.typeCounts;
     const tabs: { value: QuoteRequestTypeFilter; label: string; count: number | null }[] = [
-      { value: 'all', label: 'Todas', count: typeCounts ? typeCounts.quote + typeCounts.contact : null },
-      { value: 'quote', label: 'Cotizaciones', count: typeCounts?.quote ?? null },
-      { value: 'contact', label: 'Mensajes de contacto', count: typeCounts?.contact ?? null },
+      { value: 'all', label: 'All', count: typeCounts ? typeCounts.quote + typeCounts.contact : null },
+      { value: 'quote', label: 'Quotes', count: typeCounts?.quote ?? null },
+      { value: 'contact', label: 'Contact messages', count: typeCounts?.contact ?? null },
     ];
     return tabs;
   });
 
-  /** Hay algún filtro aplicado (estado o tipo). */
+  /** Some filter is applied (status or type). */
   protected readonly filtered = computed(() => this.state().filter !== 'all' || this.state().type !== 'all');
 
-  /** Texto del estado vacío según los filtros ("No hay mensajes de contacto nuevos."). */
+  /** Empty-state text for the filters ("No new contact messages."). */
   protected readonly emptyMessage = computed(() => {
     const { filter, type } = this.state();
     const noun = TYPE_NOUNS[type];
-    if (filter === 'all') {
-      return type === 'all' ? 'Aún no llegan solicitudes.' : `Aún no llegan ${noun.plural}.`;
-    }
-    const adjective = {
-      new: noun.feminine ? 'nuevas' : 'nuevos',
-      in_progress: 'en proceso',
-      closed: noun.feminine ? 'cerradas' : 'cerrados',
-    }[filter];
-    return `No hay ${noun.plural} ${adjective}.`;
+    if (filter === 'all') return `No ${noun} yet.`;
+    return `No ${STATUS_ADJECTIVES[filter]} ${noun}.`;
   });
 
-  /** Para el paginador (que cuenta desde 0). */
+  /** For the paginator (which counts from 0). */
   protected readonly pageIndex = computed(() => this.state().page - 1);
 
-  /** "Ahora" fijo por carga: así "hace 5 minutos" no cambia entre una detección de cambios y otra. */
+  /** "Now" fixed per load: so "5 minutes ago" doesn't change between change detection runs. */
   private now = new Date();
-  /** Cambios de la URL pedidos en el mismo instante (p. ej. filas por página + página) van juntos. */
+  /** URL changes requested at the same moment (e.g. rows per page + page) go together. */
   private pending: Partial<ListState> | null = null;
   private request = 0;
 
@@ -184,7 +184,7 @@ export class QuoteRequestsPage {
         pageSize: state.pageSize,
       });
       if (request !== this.request) return;
-      // Una página que ya no existe (p. ej. ?page=99): a la última que tiene algo.
+      // A page that no longer exists (e.g. ?page=99): go to the last one with items.
       const last = pageCountOf(result.total, state.pageSize);
       if (state.page > last && result.total > 0) {
         this.navigate({ page: last }, true);
@@ -194,7 +194,7 @@ export class QuoteRequestsPage {
       this.result.set(result);
     } catch (error) {
       if (request !== this.request) return;
-      this.loadError.set(error instanceof DomainError ? error.message : 'Ocurrió un error inesperado. Inténtalo de nuevo.');
+      this.loadError.set(error instanceof DomainError ? error.message : 'Something went wrong. Please try again.');
     } finally {
       if (request === this.request) this.loading.set(false);
     }

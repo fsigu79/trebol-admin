@@ -1,4 +1,4 @@
-/** Error de negocio. Lo lanzan las entidades/use cases; la presentación lo traduce a mensajes. */
+/** Business error. Thrown by entities/use cases; the presentation layer turns it into messages. */
 export class DomainError extends Error {
   constructor(
     message: string,

@@ -1,27 +1,27 @@
 import { NavItem } from './nav-item.model';
 
-/** Una página (o acción) del admin a la que se puede ir: para el buscador y la ruta actual. */
+/** An admin page (or action) you can go to: for search and the current route. */
 export interface NavEntry {
   label: string;
   route: string;
-  /** Icono Tabler del menú (p. ej. 'package'). */
+  /** Menu Tabler icon (e.g. 'package'). */
   icon?: string;
-  /** Dónde está: sección del menú y padres, p. ej. ['Sitio web', 'Home']. */
+  /** Where it lives: menu section and parents, e.g. ['Website', 'Home']. */
   trail: string[];
-  /** true = es una acción (crear algo), no una página. */
+  /** true = it's an action (create something), not a page. */
   action?: boolean;
 }
 
-/** Acción rápida del botón "Crear" (y del buscador). */
+/** Quick action of the "Create" button (and of search). */
 export interface QuickAction {
   label: string;
   route: string;
-  /** Icono Tabler. */
+  /** Tabler icon. */
   icon: string;
   permission?: string;
 }
 
-/** Aplana el menú en entradas navegables, respetando los permisos de cada una. */
+/** Flattens the menu into navigable entries, honoring each one's permissions. */
 export function flattenNav(items: readonly NavItem[], canSee: (permission: string) => boolean): NavEntry[] {
   const entries: NavEntry[] = [];
   let section: string[] = [];
@@ -43,7 +43,7 @@ export function flattenNav(items: readonly NavItem[], canSee: (permission: strin
   return entries;
 }
 
-/** La entrada de la página actual: la ruta más larga que coincide con la URL (o null). */
+/** The current page's entry: the longest route matching the URL (or null). */
 export function findCurrent(entries: readonly NavEntry[], url: string): NavEntry | null {
   const path = url.split(/[?#]/)[0];
   let best: NavEntry | null = null;
@@ -55,12 +55,12 @@ export function findCurrent(entries: readonly NavEntry[], url: string): NavEntry
   return best;
 }
 
-/** Minúsculas y sin tildes, para buscar "certificacion" o "CATALOGO" sin importar cómo se escriba. */
+/** Lowercase without accents, so "certificacion" or "CATALOGO" match however they are typed. */
 export function normalizeText(text: string): string {
   return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
 }
 
-/** Busca por nombre y por ubicación. Primero lo que empieza igual, luego lo que lo contiene. */
+/** Searches by name and by location. Prefix matches first, then substring matches. */
 export function searchNav(entries: readonly NavEntry[], query: string, limit = 8): NavEntry[] {
   const words = normalizeText(query).split(/\s+/).filter(Boolean);
   if (!words.length) return [];

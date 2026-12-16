@@ -1,35 +1,35 @@
 import { DomainError } from '@shared/domain/domain-error';
 
-/** Categoría de productos. Un producto tiene una o ninguna. */
+/** Product category. A product has one or none. */
 export interface Category {
   id: string;
   name: string;
   /**
-   * Desactivada: no se ofrece al asignar categorías y el sitio no muestra su nombre.
-   * Los productos que ya la tienen la conservan.
+   * Inactive: not offered when assigning categories, and the site doesn't show its name.
+   * Products that already have it keep it.
    */
   isActive: boolean;
-  /** Cuántos productos la usan: con alguno no se puede borrar. */
+  /** How many products use it: if any do, it can't be deleted. */
   productCount: number;
   updatedAt: Date;
 }
 
-/** Igual que el backend. */
+/** Same as the backend. */
 export const CATEGORY_LIMITS = { name: 60 } as const;
 
 export function normalizeCategoryName(input: string): string {
   const name = input.trim().replace(/\s+/g, ' ');
-  if (!name) throw new DomainError('El nombre es obligatorio', 'CATEGORY_NAME_REQUIRED');
+  if (!name) throw new DomainError('Name is required', 'CATEGORY_NAME_REQUIRED');
   if (name.length > CATEGORY_LIMITS.name) {
-    throw new DomainError(`El nombre admite hasta ${CATEGORY_LIMITS.name} caracteres`, 'CATEGORY_NAME_TOO_LONG');
+    throw new DomainError(`Name can be up to ${CATEGORY_LIMITS.name} characters`, 'CATEGORY_NAME_TOO_LONG');
   }
   return name;
 }
 
-/** Aviso antes de que el backend lo rechace. */
+/** Warns before the backend rejects it. */
 export function assertCanDeleteCategory(category: Category): void {
   if (category.productCount > 0) {
-    const who = category.productCount === 1 ? 'Un producto la usa' : `${category.productCount} productos la usan`;
-    throw new DomainError(`${who}. Cámbiales la categoría antes de borrarla.`, 'CATEGORY_IN_USE');
+    const who = category.productCount === 1 ? 'Used by 1 product' : `Used by ${category.productCount} products`;
+    throw new DomainError(`${who}. Change their category before deleting it.`, 'CATEGORY_IN_USE');
   }
 }

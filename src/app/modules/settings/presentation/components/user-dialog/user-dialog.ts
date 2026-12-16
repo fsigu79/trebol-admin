@@ -9,58 +9,58 @@ import { SaveUserUseCase } from '../../../application/use-cases/users.use-cases'
 import { AdminUser, Grantor, PASSWORD_MIN_LENGTH, Role, canManageRole } from '../../../domain/models/access';
 
 export interface UserDialogData {
-  /** Con usuario: editarlo. Sin él: crear uno nuevo. */
+  /** With a user: edit it. Without one: create a new one. */
   user?: AdminUser;
   roles: Role[];
   grantor: Grantor;
 }
 
-/** Crea o edita un usuario con sus roles. Solo se ofrecen los roles que uno puede asignar. */
+/** Creates or edits a user with their roles. Only the roles you can assign are offered. */
 @Component({
   selector: 'app-user-dialog',
   imports: [ReactiveFormsModule, MatDialogModule, MaterialModule, UiFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <h2 mat-dialog-title>{{ editing ? 'Editar usuario' : 'Nuevo usuario' }}</h2>
+      <h2 mat-dialog-title>{{ editing ? 'Edit user' : 'New user' }}</h2>
       <mat-dialog-content>
         <div class="grid gap-4 sm:grid-cols-2">
-          <ui-field label="Nombre" for="user-first-name" [required]="true">
+          <ui-field label="First name" for="user-first-name" [required]="true">
             <input id="user-first-name" class="ui-input" formControlName="firstName" maxlength="100" autocomplete="off" />
           </ui-field>
-          <ui-field label="Apellido" for="user-last-name" [required]="true">
+          <ui-field label="Last name" for="user-last-name" [required]="true">
             <input id="user-last-name" class="ui-input" formControlName="lastName" maxlength="100" autocomplete="off" />
           </ui-field>
-          <ui-field class="sm:col-span-2" label="Correo" for="user-email" [required]="true">
+          <ui-field class="sm:col-span-2" label="Email" for="user-email" [required]="true">
             <input id="user-email" class="ui-input" type="email" formControlName="email" maxlength="255" autocomplete="off" />
           </ui-field>
-          <ui-field label="Teléfono" for="user-phone">
+          <ui-field label="Phone" for="user-phone">
             <input id="user-phone" class="ui-input" type="tel" formControlName="phone" maxlength="30" autocomplete="off" />
           </ui-field>
           @if (!editing) {
-            <ui-field label="Contraseña" for="user-password" [required]="true">
+            <ui-field label="Password" for="user-password" [required]="true">
               <input id="user-password" class="ui-input" type="password" formControlName="password"
                 autocomplete="new-password" aria-describedby="user-password-hint" />
-              <span uiFieldHint id="user-password-hint">Mínimo {{ passwordMin }} caracteres. Compártela por un canal seguro.</span>
+              <span uiFieldHint id="user-password-hint">At least {{ passwordMin }} characters. Share it through a secure channel.</span>
             </ui-field>
           }
         </div>
 
-        <mat-slide-toggle class="mt-4" formControlName="isActive" [matTooltip]="isSelf ? 'No puedes desactivar tu propio usuario' : ''">
-          <span class="text-sm">Activo (puede iniciar sesión)</span>
+        <mat-slide-toggle class="mt-4" formControlName="isActive" [matTooltip]="isSelf ? 'You cannot deactivate your own user' : ''">
+          <span class="text-sm">Active (can sign in)</span>
         </mat-slide-toggle>
 
         <fieldset class="m-0 mt-4 border-0 p-0">
           <legend class="mb-1 text-sm font-semibold text-ink">Roles</legend>
           @if (isSelf) {
-            <p class="m-0 mb-1 text-xs text-ink-muted">No puedes cambiar tus propios roles: pídeselo a otro administrador.</p>
+            <p class="m-0 mb-1 text-xs text-ink-muted">You can't change your own roles: ask another administrator.</p>
           }
           <ul class="m-0 list-none p-0">
             @for (role of data.roles; track role.id) {
               <li>
                 <mat-checkbox [id]="'user-role-' + role.code" [checked]="roleIds().has(role.id)"
                   [disabled]="isSelf || !canAssign(role)" (change)="toggleRole(role.id, $event.checked)"
-                  [matTooltip]="!isSelf && !canAssign(role) ? 'Este rol otorga permisos que tú no tienes' : ''">
+                  [matTooltip]="!isSelf && !canAssign(role) ? 'This role grants permissions you do not have' : ''">
                   <span class="text-sm">{{ role.name }}</span>
                   <span class="ml-1 font-mono text-xs text-ink-muted">{{ role.code }}</span>
                 </mat-checkbox>
@@ -74,9 +74,9 @@ export interface UserDialogData {
         }
       </mat-dialog-content>
       <mat-dialog-actions align="end" class="gap-2">
-        <button type="button" class="ui-btn ui-btn-ghost" mat-dialog-close>Cancelar</button>
+        <button type="button" class="ui-btn ui-btn-ghost" mat-dialog-close>Cancel</button>
         <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving()">
-          {{ saving() ? 'Guardando…' : editing ? 'Guardar' : 'Crear usuario' }}
+          {{ saving() ? 'Saving…' : editing ? 'Save' : 'Create user' }}
         </button>
       </mat-dialog-actions>
     </form>
@@ -119,7 +119,7 @@ export class UserDialog {
   protected async submit(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.error.set('Revisa los campos marcados.');
+      this.error.set('Check the highlighted fields.');
       return;
     }
     this.saving.set(true);
@@ -130,7 +130,7 @@ export class UserDialog {
         await this.saveUser.execute({ ...value, roleIds: [...this.roleIds()] }, this.data.user),
       );
     } catch (error) {
-      this.error.set(error instanceof DomainError ? error.message : 'Ocurrió un error inesperado. Inténtalo de nuevo.');
+      this.error.set(error instanceof DomainError ? error.message : 'Something went wrong. Please try again.');
     } finally {
       this.saving.set(false);
     }

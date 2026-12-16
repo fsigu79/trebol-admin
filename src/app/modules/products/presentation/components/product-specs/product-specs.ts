@@ -8,8 +8,8 @@ import { PRODUCT_LIMITS, USUAL_SPEC_LABELS } from '../../../domain/models/produc
 import { SpecsForm, createSpecRow, specRowError } from './specs-form';
 
 /**
- * Tarjeta "Detalles" del editor de productos: la ficha de la página del producto, una fila por
- * detalle (nombre y valor), en el orden en que se muestra. Edita la lista `specs` del formulario.
+ * "Details" card of the product editor: the product page's specifications, one row per
+ * detail (name and value), in display order. Edits the form's `specs` list.
  */
 @Component({
   selector: 'app-product-specs',
@@ -26,7 +26,7 @@ export class ProductSpecsCard implements OnInit {
   protected readonly limits = PRODUCT_LIMITS;
   protected readonly usualLabels = USUAL_SPEC_LABELS.join(', ');
 
-  /** Cambia con cada evento de la lista: los computed de abajo la leen de nuevo. */
+  /** Changes on every list event: the computeds below read it again. */
   private readonly version = signal(0);
   protected readonly rows = computed(() => (this.version(), [...this.form().controls]));
   protected readonly errors = computed(() => this.rows().map((row) => specRowError(row)));
@@ -45,7 +45,7 @@ export class ProductSpecsCard implements OnInit {
     this.focusRow(this.form().length - 1);
   }
 
-  /** Las filas habituales (Type, Vase Life…) con el valor por llenar. */
+  /** The usual rows (Type, Vase Life…) with the value left to fill in. */
   protected addUsual(): void {
     const specs = this.form();
     for (const label of USUAL_SPEC_LABELS) {
@@ -70,7 +70,7 @@ export class ProductSpecsCard implements OnInit {
     specs.markAsDirty();
   }
 
-  /** Lleva el foco a la fila nueva, cuando ya está dibujada. */
+  /** Moves focus to the new row once it's rendered. */
   private focusRow(index: number, field: 'label' | 'value' = 'label'): void {
     setTimeout(() => document.getElementById(`spec-${field}-${index}`)?.focus());
   }

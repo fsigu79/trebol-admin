@@ -27,7 +27,7 @@ describe('HowToBuySectionPage', () => {
 
   async function setup() {
     const save = vi.fn(async ({ content }) => ({ section: { ...current, ...content, updatedAt: new Date() } }));
-    // MaterialModule trae su propio MatSnackBar: sin el stub, el aviso deja un temporizador de 3 s.
+    // MaterialModule brings its own MatSnackBar: without the stub, the toast leaves a 3 s timer behind.
     vi.spyOn(MatSnackBar.prototype, 'open').mockReturnValue({} as never);
     TestBed.configureTestingModule({
       imports: [HowToBuySectionPage],
@@ -47,24 +47,24 @@ describe('HowToBuySectionPage', () => {
       await fixture.whenStable();
       fixture.detectChanges();
     };
-    /** Campos de los caminos (dentro de cada bloque [data-index]). */
+    /** Path fields (inside each [data-index] block). */
     const pathField = (i: number, field: 'title' | 'text') =>
       el.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[data-index="${i}"] [formcontrolname=${field}]`)!;
     return { el, button, settle, save, pathField };
   }
 
-  it('carga los caminos actuales', async () => {
+  it('loads the current paths', async () => {
     const { el, button, pathField } = await setup();
     expect(pathField(0, 'title').value).toBe('I Already Import From Ecuador');
     expect(pathField(1, 'title').value).toBe("I'm New to Importing");
-    expect(el.querySelector('#how-to-buy-count')!.textContent!.trim()).toBe('2 de 4');
-    expect(el.querySelector('#how-to-buy-status')!.textContent).toContain('Por defecto');
-    expect(button('Publicar cambios').disabled).toBe(true);
+    expect(el.querySelector('#how-to-buy-count')!.textContent!.trim()).toBe('2 of 4');
+    expect(el.querySelector('#how-to-buy-status')!.textContent).toContain('Default');
+    expect(button('Publish changes').disabled).toBe(true);
   });
 
-  it('agregar un camino y completarlo publica los tres en orden', async () => {
+  it('adding a path and filling it in publishes all three in order', async () => {
     const { el, button, settle, save, pathField } = await setup();
-    button('Agregar camino').click();
+    button('Add path').click();
     await settle();
     const title = pathField(2, 'title');
     title.value = 'I Am a Distributor';
@@ -73,9 +73,9 @@ describe('HowToBuySectionPage', () => {
     text.value = 'Ask for volume pricing.';
     text.dispatchEvent(new Event('input'));
     await settle();
-    expect(el.querySelector('[aria-label="Vista previa"]')!.textContent).toContain('I Am a Distributor');
+    expect(el.querySelector('[aria-label="Preview"]')!.textContent).toContain('I Am a Distributor');
 
-    button('Publicar cambios').click();
+    button('Publish changes').click();
     await settle();
     expect(save.mock.calls[0][0].content.items.map((i: { title: string }) => i.title)).toEqual([
       'I Already Import From Ecuador',

@@ -39,58 +39,58 @@ describe('LoginPage', () => {
     return { el, fixture, execute, navigate, type, submit };
   }
 
-  it('no llama al backend y muestra errores si el formulario está vacío', async () => {
+  it('does not call the backend and shows errors if the form is empty', async () => {
     const { el, execute, submit } = setup();
     await submit();
     expect(execute).not.toHaveBeenCalled();
-    expect(el.textContent).toContain('El correo es obligatorio');
-    expect(el.textContent).toContain('La contraseña es obligatoria');
+    expect(el.textContent).toContain('Email is required');
+    expect(el.textContent).toContain('Password is required');
   });
 
-  it('con datos válidos inicia sesión y va al dashboard', async () => {
+  it('signs in with valid data and goes to the dashboard', async () => {
     const { execute, navigate, type, submit } = setup();
     type('email', 'admin@trebol.local');
-    type('password', 'secreto');
+    type('password', 'secret');
     await submit();
-    expect(execute).toHaveBeenCalledWith({ email: 'admin@trebol.local', password: 'secreto' });
+    expect(execute).toHaveBeenCalledWith({ email: 'admin@trebol.local', password: 'secret' });
     expect(navigate).toHaveBeenCalledWith('/dashboard');
   });
 
-  it('vuelve a la página que pedía (solo rutas internas)', async () => {
+  it('returns to the requested page (internal routes only)', async () => {
     const ok = setup('/site/hero');
     ok.type('email', 'admin@trebol.local');
-    ok.type('password', 'secreto');
+    ok.type('password', 'secret');
     await ok.submit();
     expect(ok.navigate).toHaveBeenCalledWith('/site/hero');
 
     TestBed.resetTestingModule();
     const evil = setup('//evil.com');
     evil.type('email', 'admin@trebol.local');
-    evil.type('password', 'secreto');
+    evil.type('password', 'secret');
     await evil.submit();
     expect(evil.navigate).toHaveBeenCalledWith('/dashboard');
   });
 
-  it('muestra el error del backend', async () => {
+  it('shows the backend error', async () => {
     const { el, execute, navigate, type, submit } = setup();
     execute.mockRejectedValueOnce(
-      new DomainError('Correo o contraseña incorrectos', 'AUTH_INVALID_CREDENTIALS'),
+      new DomainError('Incorrect email or password', 'AUTH_INVALID_CREDENTIALS'),
     );
     type('email', 'admin@trebol.local');
-    type('password', 'mala');
+    type('password', 'wrong');
     await submit();
-    expect(el.textContent).toContain('Correo o contraseña incorrectos');
+    expect(el.textContent).toContain('Incorrect email or password');
     expect(navigate).not.toHaveBeenCalled();
   });
-  it('muestra y oculta la contraseña sin enviar el formulario', async () => {
+  it('shows and hides the password without submitting the form', async () => {
     const { el, fixture, execute } = setup();
     const input = el.querySelector<HTMLInputElement>('input[formcontrolname="password"]')!;
-    const toggle = el.querySelector<HTMLButtonElement>('button[aria-label="Mostrar contraseña"]')!;
+    const toggle = el.querySelector<HTMLButtonElement>('button[aria-label="Show password"]')!;
     expect(input.type).toBe('password');
     toggle.click();
     fixture.detectChanges();
     expect(input.type).toBe('text');
-    expect(toggle.getAttribute('aria-label')).toBe('Ocultar contraseña');
+    expect(toggle.getAttribute('aria-label')).toBe('Hide password');
     expect(execute).not.toHaveBeenCalled();
   });
 });

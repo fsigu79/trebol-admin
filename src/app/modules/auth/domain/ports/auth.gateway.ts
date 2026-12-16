@@ -1,16 +1,16 @@
 import { AuthUser, Credentials } from '../models/auth-session';
 
 /**
- * Puerto hacia el servicio de autenticación (backend /auth). La sesión vive en una cookie
- * HttpOnly que maneja el navegador: este lado nunca ve ni guarda un token.
+ * Port to the authentication service (backend /auth). The session lives in an HttpOnly
+ * cookie handled by the browser: this side never sees or stores a token.
  */
 export abstract class AuthGateway {
   /**
-   * Abre la sesión. Lanza DomainError 'AUTH_INVALID_CREDENTIALS' si el correo o la contraseña
-   * no coinciden, o 'AUTH_TOO_MANY_ATTEMPTS' si la cuenta está bloqueada un rato.
+   * Opens the session. Throws DomainError 'AUTH_INVALID_CREDENTIALS' if the email or password
+   * don't match, or 'AUTH_TOO_MANY_ATTEMPTS' if the account is temporarily locked.
    */
   abstract login(credentials: Credentials): Promise<AuthUser>;
-  /** El usuario de la sesión actual, o null si no hay sesión (o venció). */
+  /** The current session's user, or null if there is no session (or it expired). */
   abstract me(): Promise<AuthUser | null>;
   abstract logout(): Promise<void>;
 }

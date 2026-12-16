@@ -16,9 +16,9 @@ export interface NavSection {
 }
 
 /**
- * Agrupa el menú en secciones visibles: un título sin enlaces permitidos no se muestra.
- * Una entrada con `children` es un submenú (p. ej. Página web › Home): se muestra si le queda
- * algún hijo visible, y solo con esos hijos.
+ * Groups the menu into visible sections: a title with no allowed links is not shown.
+ * An entry with `children` is a submenu (e.g. Website › Home): it is shown if it has
+ * any visible child left, and only with those children.
  */
 export function navSections(items: readonly NavItem[], canSee: (permission: string) => boolean): NavSection[] {
   const sections: NavSection[] = [];
@@ -39,7 +39,7 @@ export function navSections(items: readonly NavItem[], canSee: (permission: stri
   return sections.filter((s) => s.caption && s.items.length);
 }
 
-/** Menú lateral: marca, secciones con sus enlaces (y contadores), submenús desplegables y pie. */
+/** Side menu: brand, sections with their links (and counters), collapsible submenus and footer. */
 @Component({
   selector: 'app-sidebar',
   imports: [NgTemplateOutlet, RouterLink, TablerIconsModule, UiPillComponent],
@@ -48,9 +48,9 @@ export function navSections(items: readonly NavItem[], canSee: (permission: stri
   templateUrl: './sidebar.component.html',
 })
 export class SidebarComponent {
-  /** En móvil el menú flota: muestra el botón de cerrar. */
+  /** On mobile the menu floats: shows the close button. */
   readonly showClose = input(false);
-  /** Se pidió cerrar (botón o un enlace elegido en móvil). */
+  /** Close was requested (button, or a link picked on mobile). */
   readonly closeNav = output<void>();
 
   private readonly session = inject(CurrentSession);
@@ -60,17 +60,17 @@ export class SidebarComponent {
   private readonly canSee = (permission: string) => this.session.hasPermission(permission);
 
   protected readonly sections = computed(() => {
-    this.session.user(); // recalcular si cambia la sesión
+    this.session.user(); // recompute if the session changes
     return navSections(menuItems, this.canSee);
   });
 
-  /** Solo una entrada activa: la ruta más larga que coincide (también en subpáginas, p. ej. /products/123). */
+  /** Only one active entry: the longest matching route (also on subpages, e.g. /products/123). */
   protected readonly activeRoute = computed(() => {
     this.session.user();
     return findCurrent(flattenNav(menuItems, this.canSee), this.currentUrl() ?? '')?.route ?? null;
   });
 
-  /** Submenús que el usuario abrió o cerró a mano; los demás se abren solos si contienen la página actual. */
+  /** Submenus the user opened or closed by hand; the rest open on their own if they contain the current page. */
   private readonly toggled = signal<Record<string, boolean>>({});
 
   protected isOpen(group: NavItem): boolean {

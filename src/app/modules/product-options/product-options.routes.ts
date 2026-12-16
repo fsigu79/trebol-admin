@@ -6,15 +6,15 @@ import { provideProductOptions } from './infrastructure/product-options.provider
 const page = (path: string, kind: OptionKind, title: string) => ({
   path,
   title: `${title} · Trébol Admin`,
-  // `kind` llega a la página como input (withComponentInputBinding).
+  // `kind` reaches the page as an input (withComponentInputBinding).
   data: { kind },
   loadComponent: () =>
     import('./presentation/pages/product-options/product-options.page').then((m) => m.ProductOptionsPage),
 });
 
 /**
- * Opciones de las variaciones de producto (montado en /product-options): colores, longitudes y cajas.
- * Requiere product-options.read; escribir lo valida el backend.
+ * Product variation options (mounted at /product-options): colors, stem lengths and boxes.
+ * Requires product-options.read; the backend validates writes.
  */
 export const PRODUCT_OPTIONS_ROUTES: Routes = [
   {
@@ -23,9 +23,9 @@ export const PRODUCT_OPTIONS_ROUTES: Routes = [
     providers: [provideProductOptions()],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'colors' },
-      page('colors', 'colors', 'Colores'),
-      page('stem-lengths', 'stem-lengths', 'Longitudes'),
-      page('box-types', 'box-types', 'Cajas'),
+      page('colors', 'colors', 'Colors'),
+      page('stem-lengths', 'stem-lengths', 'Stem lengths'),
+      page('box-types', 'box-types', 'Boxes'),
     ],
   },
 ];

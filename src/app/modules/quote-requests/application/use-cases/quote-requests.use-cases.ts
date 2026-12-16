@@ -16,7 +16,7 @@ export class ListQuoteRequestsUseCase {
   }
 }
 
-/** Solo lee: abrir una solicitud nueva no la marca como "En proceso". */
+/** Read-only: opening a new request does not mark it "In progress". */
 export class GetQuoteRequestUseCase {
   constructor(private readonly repository: QuoteRequestRepository) {}
 
@@ -29,7 +29,7 @@ export class ChangeQuoteRequestStatusUseCase {
   constructor(private readonly repository: QuoteRequestRepository) {}
 
   async execute(request: QuoteRequest, status: QuoteRequestStatus): Promise<QuoteRequest> {
-    if (!isQuoteRequestStatus(status)) throw new DomainError('Estado no válido', 'QUOTE_REQUEST_INVALID_STATUS');
+    if (!isQuoteRequestStatus(status)) throw new DomainError('Invalid status', 'QUOTE_REQUEST_INVALID_STATUS');
     if (request.status === status) return request;
     return this.repository.setStatus(request.id, status);
   }

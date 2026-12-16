@@ -3,8 +3,8 @@ import { permissionGuard } from '@core/session/session.guards';
 import { provideQuoteRequests } from './infrastructure/quote-requests.providers';
 
 /**
- * Solicitudes del sitio: cotizaciones y mensajes de contacto (montado en /quote-requests). Requiere quote-requests.read;
- * cambiar el estado y borrar lo valida el backend (y la página oculta esos controles sin permiso).
+ * Site requests: quotes and contact messages (mounted at /quote-requests). Requires quote-requests.read;
+ * the backend validates status changes and deletes (and the page hides those controls without permission).
  */
 export const QUOTE_REQUESTS_ROUTES: Routes = [
   {
@@ -14,13 +14,13 @@ export const QUOTE_REQUESTS_ROUTES: Routes = [
     children: [
       {
         path: '',
-        title: 'Solicitudes · Trébol Admin',
+        title: 'Requests · Trébol Admin',
         loadComponent: () =>
           import('./presentation/pages/quote-requests/quote-requests.page').then((m) => m.QuoteRequestsPage),
       },
       {
         path: ':id',
-        title: 'Solicitud · Trébol Admin',
+        title: 'Request · Trébol Admin',
         loadComponent: () =>
           import('./presentation/pages/quote-request-detail/quote-request-detail.page').then(
             (m) => m.QuoteRequestDetailPage,

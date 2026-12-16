@@ -37,8 +37,8 @@ import {
 } from '../../../domain/models/access';
 
 /**
- * Crea o edita un rol: datos y matriz de permisos por módulo. Solo se marcan o desmarcan los
- * permisos que uno mismo tiene (la misma regla del backend), y el rol SUPER_ADMIN es de solo lectura.
+ * Creates or edits a role: details and permission matrix by module. You can only check or uncheck the
+ * permissions you have yourself (the same rule as the backend), and the SUPER_ADMIN role is read-only.
  */
 @Component({
   selector: 'app-role-editor-page',
@@ -47,7 +47,7 @@ import {
   templateUrl: './role-editor.page.html',
 })
 export class RoleEditorPage {
-  /** De la ruta /settings/roles/:id; sin él, rol nuevo. */
+  /** From the /settings/roles/:id route; without it, a new role. */
   readonly id = input<string>();
 
   private readonly getRole = inject(GetRoleUseCase);
@@ -78,7 +78,7 @@ export class RoleEditorPage {
     const user = this.session.user();
     return { id: user?.id ?? '', roles: user?.roles ?? [], permissions: user?.permissions ?? [] };
   });
-  /** El rol otorga permisos que uno no tiene: se puede ver, no cambiar. */
+  /** The role grants permissions you don't have: it can be viewed, not changed. */
   protected readonly outOfReach = computed(() => {
     const role = this.role();
     return !!role && !canManageRole(this.grantor(), role);
@@ -140,7 +140,7 @@ export class RoleEditorPage {
     });
   }
 
-  /** Estado de la casilla del módulo: todos, ninguno o algunos. */
+  /** State of the module checkbox: all, none or some. */
   protected groupState(group: PermissionGroup): 'all' | 'none' | 'some' {
     const count = group.permissions.filter((p) => this.selected().has(p.code)).length;
     return count === 0 ? 'none' : count === group.permissions.length ? 'all' : 'some';
@@ -150,7 +150,7 @@ export class RoleEditorPage {
     return group.permissions.some((p) => this.canToggle(p.code));
   }
 
-  /** Marca o desmarca los permisos del módulo que uno puede tocar. */
+  /** Checks or unchecks the module permissions you are allowed to change. */
   protected toggleGroup(group: PermissionGroup, checked: boolean): void {
     for (const permission of group.permissions) this.toggle(permission.code, checked);
   }
@@ -171,9 +171,9 @@ export class RoleEditorPage {
       const { code, name, description } = this.form.getRawValue();
       const current = this.role() ?? undefined;
       const saved = await this.saveRole.execute({ code, name, description, permissions: [...this.selected()] }, current);
-      // Si es un rol propio, el menú y los permisos de esta sesión cambian.
+      // If it's one of your own roles, this session's menu and permissions change.
       if (this.session.user()?.roles.includes(saved.code)) await this.session.refresh();
-      this.snackBar.open(current ? 'Rol guardado' : `Rol "${saved.name}" creado`, 'OK', { duration: 3000 });
+      this.snackBar.open(current ? 'Role saved' : `Role "${saved.name}" created`, 'OK', { duration: 3000 });
       if (current) {
         this.role.set(saved);
         this.form.markAsPristine();
@@ -189,12 +189,12 @@ export class RoleEditorPage {
 
   protected async remove(): Promise<void> {
     const role = this.role();
-    if (!role || !confirm(`¿Eliminar el rol "${role.name}"?`)) return;
+    if (!role || !confirm(`Delete the role "${role.name}"?`)) return;
     this.saving.set(true);
     this.error.set(null);
     try {
       await this.deleteRole.execute(role);
-      this.snackBar.open('Rol eliminado', 'OK', { duration: 3000 });
+      this.snackBar.open('Role deleted', 'OK', { duration: 3000 });
       await this.router.navigate(['/settings/roles']);
     } catch (error) {
       this.error.set(this.messageOf(error));
@@ -204,6 +204,6 @@ export class RoleEditorPage {
   }
 
   private messageOf(error: unknown): string {
-    return error instanceof DomainError ? error.message : 'Ocurrió un error inesperado. Inténtalo de nuevo.';
+    return error instanceof DomainError ? error.message : 'Something went wrong. Please try again.';
   }
 }

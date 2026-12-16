@@ -10,7 +10,7 @@ const TONES: Record<PillTone, string> = {
   caution: 'bg-caution-soft text-caution',
 };
 
-/** Pastilla de estado ("Cambios sin publicar", "En vivo", contadores del menú…). */
+/** Status pill ("Unpublished changes", "Live", menu counters…). */
 @Component({
   selector: 'ui-pill',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,7 +24,7 @@ const TONES: Record<PillTone, string> = {
 })
 export class UiPillComponent {
   readonly tone = input<PillTone>('neutral');
-  /** Punto de color delante del texto. */
+  /** Colored dot before the text. */
   readonly dot = input(false);
 
   protected readonly classes = computed(

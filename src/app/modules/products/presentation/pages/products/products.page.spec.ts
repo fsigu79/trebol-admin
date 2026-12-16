@@ -71,26 +71,26 @@ describe('ProductsPage', () => {
     return { el, rows, names, settle, setBestSeller };
   }
 
-  it('muestra una fila por producto, en orden, con su categoría y encabezados de tabla', async () => {
+  it('shows one row per product, in order, with its category and table headers', async () => {
     const { el, rows, names } = await setup();
     expect([...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim())).toEqual([
-      'Orden', 'Producto', 'Categoría', 'Fotos', 'Estado', 'Best seller', 'Actualizado', 'Acciones',
+      'Order', 'Product', 'Category', 'Photos', 'Status', 'Best seller', 'Updated', 'Actions',
     ]);
     expect(names()).toEqual(['Red Mix Box', 'Freedom Rosé', 'Cupid Love']);
     expect(rows().map((r) => r.querySelector('.product-category')!.textContent!.trim())).toEqual([
-      'Mix boxes', 'Rosas', 'Sin categoría',
+      'Mix boxes', 'Rosas', 'No category',
     ]);
   });
 
-  it('filtra por nombre o categoría (sin tildes) y por estado; con filtro no se reordena', async () => {
+  it('filters by name or category (accent-insensitive) and by status; no reordering while filtered', async () => {
     const { el, names, settle } = await setup();
     const input = el.querySelector<HTMLInputElement>('#products-filter')!;
     input.value = 'rose';
     input.dispatchEvent(new Event('input'));
     await settle();
     expect(names()).toEqual(['Freedom Rosé']);
-    expect(el.querySelector<HTMLButtonElement>('button[aria-label="Subir"]')!.disabled).toBe(true);
-    expect(el.textContent).toContain('Con un filtro activo no se puede cambiar el orden');
+    expect(el.querySelector<HTMLButtonElement>('button[aria-label="Move up"]')!.disabled).toBe(true);
+    expect(el.textContent).toContain("The order can't be changed while a filter is active");
 
     input.value = 'mix';
     input.dispatchEvent(new Event('input'));
@@ -99,48 +99,48 @@ describe('ProductsPage', () => {
 
     input.value = '';
     input.dispatchEvent(new Event('input'));
-    [...el.querySelectorAll<HTMLButtonElement>('[aria-label="Estado"] button')].find((b) => b.textContent!.includes('Activos'))!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('[aria-label="Status"] button')].find((b) => b.textContent!.includes('Active'))!.click();
     await settle();
     expect(names()).toEqual(['Red Mix Box', 'Cupid Love']);
   });
 
-  it('pagina de a 10: muestra "1–10 de 12", la página 2 tiene el resto y filtrar vuelve a la 1', async () => {
+  it('pages by 10: shows "1–10 of 12", page 2 has the rest and filtering goes back to page 1', async () => {
     const many = Array.from({ length: 12 }, (_, n) => product(`p${n}`, `Producto ${n + 1}`, true, null));
     const { el, rows, names, settle } = await setup(many);
     const summary = () => el.querySelector('ui-paginator [aria-live]')!.textContent!.replace(/\s+/g, ' ').trim();
     expect(rows()).toHaveLength(10);
-    expect(summary()).toBe('1–10 de 12');
+    expect(summary()).toBe('1–10 of 12');
 
-    el.querySelector<HTMLButtonElement>('button[aria-label="Página 2"]')!.click();
+    el.querySelector<HTMLButtonElement>('button[aria-label="Page 2"]')!.click();
     await settle();
     expect(names()).toEqual(['Producto 11', 'Producto 12']);
-    expect(summary()).toBe('11–12 de 12');
-    // El orden mostrado es la posición real en el sitio, no la fila de la página.
+    expect(summary()).toBe('11–12 of 12');
+    // The order shown is the real position on the site, not the row on the page.
     expect(rows()[0].querySelector('td')!.textContent!.trim()).toBe('11');
 
     const input = el.querySelector<HTMLInputElement>('#products-filter')!;
     input.value = 'producto 1';
     input.dispatchEvent(new Event('input'));
     await settle();
-    expect(summary()).toBe('1–4 de 4');
-    expect(el.querySelector('button[aria-label="Página 1"]')!.getAttribute('aria-current')).toBe('page');
+    expect(summary()).toBe('1–4 of 4');
+    expect(el.querySelector('button[aria-label="Page 1"]')!.getAttribute('aria-current')).toBe('page');
   });
 
-  it('la columna Best seller marca y desmarca; el filtro "Best sellers" los muestra', async () => {
+  it('the Best seller column marks and unmarks; the "Best sellers" filter shows them', async () => {
     const list = [
       product('a', 'Red Mix Box', true, null, true),
       product('b', 'Cupid Love', true, null, false),
       product('c', 'Freedom', false, null, true),
     ];
     const { el, names, settle, setBestSeller } = await setup(list);
-    expect(el.textContent).toContain('3 productos · 2 activos · 1 en Best Sellers');
+    expect(el.textContent).toContain('3 products · 2 active · 1 in Best Sellers');
     const sw = (id: string) => el.querySelector<HTMLButtonElement>(`#product-${id} .product-best-seller button[role="switch"]`)!;
     expect(['a', 'b', 'c'].map((id) => sw(id).getAttribute('aria-checked'))).toEqual(['true', 'false', 'true']);
 
     sw('b').click();
     await settle();
     expect(setBestSeller).toHaveBeenCalledWith(list[1], true);
-    expect(el.textContent).toContain('2 en Best Sellers');
+    expect(el.textContent).toContain('2 in Best Sellers');
 
     [...el.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')].find((b) => b.textContent!.includes('Best sellers'))!.click();
     await settle();

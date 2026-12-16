@@ -31,7 +31,7 @@ const USER_USE_CASES = [
   DeleteUserUseCase,
 ] as const;
 
-/** Composition root de Configuración: usuarios, roles y permisos. */
+/** Settings composition root: users, roles and permissions. */
 export function provideSettings(): EnvironmentProviders {
   return makeEnvironmentProviders([
     { provide: RoleRepository, useClass: HttpRoleRepository },

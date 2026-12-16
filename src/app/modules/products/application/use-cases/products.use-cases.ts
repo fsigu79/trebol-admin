@@ -33,26 +33,26 @@ export class GetProductUseCase {
 }
 
 export interface SaveProductInput {
-  /** null = producto nuevo. */
+  /** null = new product. */
   original: Product | null;
   content: ProductContent;
-  /** La galería deseada, en orden (la primera es la principal). */
+  /** The desired gallery, in order (the first one is the main one). */
   gallery: readonly GalleryItem[];
-  /** Colores, longitudes y cajas. Sin ellas, se conservan las guardadas. */
+  /** Colors, stem lengths and boxes. Without them, the saved ones are kept. */
   variations?: ProductVariations;
-  /** Slug, subtítulo, descripción y detalles. Sin ella, se conservan los guardados (o se generan, si es nuevo). */
+  /** Slug, subtitle, description and details. Without it, the saved ones are kept (or generated, if new). */
   page?: ProductPageContent;
 }
 
 export interface SaveProductResult {
   product: Product;
-  /** Los datos se guardaron pero algo de las fotos falló: se puede reintentar. */
+  /** The data was saved but something with the photos failed: it can be retried. */
   imageError?: DomainError;
 }
 
 /**
- * Guarda un producto de una vez: datos, fotos nuevas, fotos quitadas, orden y estado.
- * El backend exige fotos para un producto activo, así que se activa al final, cuando ya las tiene.
+ * Saves a product in one go: data, new photos, removed photos, order and status.
+ * The backend requires photos for an active product, so it's activated last, once it has them.
  */
 export class SaveProductUseCase {
   constructor(private readonly repository: ProductRepository) {}
@@ -64,14 +64,14 @@ export class SaveProductUseCase {
     assertValidGallery(gallery, normalized.isActive);
     for (const item of gallery) if (item.kind === 'new') assertValidImage(item.file);
 
-    // 1) Datos, variaciones y página. Si ya estaba activo y sigue activo, se mantiene; activarlo queda para el final.
+    // 1) Data, variations and page. If it was active and stays active, it's kept; activating it is left for the end.
     const keepActive = !!original?.isActive && normalized.isActive;
     let product = original
       ? await this.repository.update(original.id, { ...normalized, ...variationsToSave, ...pageToSave, isActive: keepActive })
       : await this.repository.create({ ...normalized, ...variationsToSave, ...pageToSave, isActive: false });
 
     try {
-      // 2) Sube las fotos nuevas primero: así nunca se queda sin fotos mientras está activo.
+      // 2) Upload new photos first: that way it's never left without photos while active.
       const savedId = new Map<GalleryItem, string>();
       for (const item of gallery) {
         if (item.kind === 'saved') {
@@ -84,19 +84,19 @@ export class SaveProductUseCase {
         if (added) savedId.set(item, added.id);
       }
 
-      // 3) Quita las que ya no están en la galería.
+      // 3) Remove the ones no longer in the gallery.
       const keep = new Set(savedId.values());
       for (const image of product.images.filter((i) => !keep.has(i.id))) {
         product = await this.repository.removeImage(product.id, image.id);
       }
 
-      // 4) Orden (la primera es la principal).
+      // 4) Order (the first one is the main one).
       const wanted = gallery.map((item) => savedId.get(item)).filter((id): id is string => !!id);
       if (wanted.join() !== product.images.map((i) => i.id).join()) {
         product = await this.repository.reorderImages(product.id, wanted);
       }
 
-      // 5) Activar, ya con fotos (sin variaciones ni página: ya se guardaron y omitirlas las conserva).
+      // 5) Activate, now with photos (no variations or page: already saved, and omitting them keeps them).
       if (normalized.isActive && !product.isActive) {
         product = await this.repository.update(product.id, normalized);
       }
@@ -114,15 +114,15 @@ export class SetProductActiveUseCase {
 
   async execute(product: Product, isActive: boolean): Promise<Product> {
     if (isActive && product.images.length === 0) {
-      throw new DomainError('Agrega al menos una foto antes de activar el producto', 'PRODUCT_ACTIVE_WITHOUT_IMAGES');
+      throw new DomainError('Add at least one photo before activating the product', 'PRODUCT_ACTIVE_WITHOUT_IMAGES');
     }
-    // El PUT reemplaza el contenido: se envía el resto tal cual (categoría, best seller).
-    // Las variaciones y la página (slug, textos, detalles) no van: omitidas, el backend las conserva.
+    // The PUT replaces the content: the rest is sent as is (category, best seller).
+    // Variations and the page (slug, texts, details) are left out: when omitted, the backend keeps them.
     return this.repository.update(product.id, { ...contentOf(product), isActive });
   }
 }
 
-/** Marca o desmarca el producto para la sección "Best Sellers" del home. */
+/** Marks or unmarks the product for the home page "Best Sellers" section. */
 export class SetProductBestSellerUseCase {
   constructor(private readonly repository: ProductRepository) {}
 
@@ -131,7 +131,7 @@ export class SetProductBestSellerUseCase {
   }
 }
 
-/** ¿La URL (slug) está libre? Para avisar en el editor antes de guardar. */
+/** Is the URL (slug) free? To warn in the editor before saving. */
 export class CheckProductSlugUseCase {
   constructor(private readonly repository: ProductRepository) {}
 

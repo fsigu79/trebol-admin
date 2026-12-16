@@ -6,7 +6,7 @@ import {
 import { DashboardRepository } from '../domain/ports/dashboard.repository';
 import { HttpDashboardRepository } from './adapters/http-dashboard.repository';
 
-/** Composition root del dashboard: puerto → adaptador, y casos de uso. */
+/** Dashboard composition root: port → adapter, and use cases. */
 export function provideDashboard(): EnvironmentProviders {
   return makeEnvironmentProviders([
     { provide: DashboardRepository, useClass: HttpDashboardRepository },

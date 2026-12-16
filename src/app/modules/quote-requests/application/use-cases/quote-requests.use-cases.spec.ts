@@ -55,22 +55,22 @@ class FakeQuoteRequestRepository extends QuoteRequestRepository {
   }
 }
 
-describe('Casos de uso de cotizaciones', () => {
-  it('lista con el filtro y la página pedidos', async () => {
+describe('Quote request use cases', () => {
+  it('lists with the requested filter and page', async () => {
     const repo = new FakeQuoteRequestRepository();
     await new ListQuoteRequestsUseCase(repo).execute({ status: 'new', page: 2, pageSize: 20 });
     await new ListQuoteRequestsUseCase(repo).execute({ page: 1, pageSize: 10 });
     expect(repo.calls).toEqual(['list:new:2:20', 'list:all:1:10']);
   });
 
-  it('abrir una solicitud solo la lee: no cambia su estado', async () => {
+  it('opening a request only reads it: its status does not change', async () => {
     const repo = new FakeQuoteRequestRepository();
     const opened = await new GetQuoteRequestUseCase(repo).execute('q1');
     expect(opened.status).toBe('new');
     expect(repo.calls).toEqual(['get:q1']);
   });
 
-  it('cambia el estado, y no llama al backend si ya lo tiene', async () => {
+  it('changes the status, and skips the backend if it already has it', async () => {
     const repo = new FakeQuoteRequestRepository();
     const useCase = new ChangeQuoteRequestStatusUseCase(repo);
     expect((await useCase.execute(request('new'), 'in_progress')).status).toBe('in_progress');
@@ -78,7 +78,7 @@ describe('Casos de uso de cotizaciones', () => {
     expect(repo.calls).toEqual(['status:q1:in_progress']);
   });
 
-  it('rechaza un estado desconocido', async () => {
+  it('rejects an unknown status', async () => {
     const repo = new FakeQuoteRequestRepository();
     await expect(
       new ChangeQuoteRequestStatusUseCase(repo).execute(request(), 'archived' as QuoteRequestStatus),
@@ -86,21 +86,21 @@ describe('Casos de uso de cotizaciones', () => {
     expect(repo.calls).toEqual([]);
   });
 
-  it('borra por id', async () => {
+  it('deletes by id', async () => {
     const repo = new FakeQuoteRequestRepository();
     await new DeleteQuoteRequestUseCase(repo).execute('q1');
     expect(repo.calls).toEqual(['remove:q1']);
   });
 });
 
-describe('Parámetros de la lista (URL)', () => {
-  it('el filtro acepta solo estados conocidos', () => {
+describe('List parameters (URL)', () => {
+  it('the filter accepts only known statuses', () => {
     expect(parseQuoteRequestFilter('in_progress')).toBe('in_progress');
-    expect(parseQuoteRequestFilter('otro')).toBe('all');
+    expect(parseQuoteRequestFilter('other')).toBe('all');
     expect(parseQuoteRequestFilter(undefined)).toBe('all');
   });
 
-  it('la página es un entero desde 1 y el tamaño uno de los ofrecidos', () => {
+  it('the page is an integer from 1 and the size one of those offered', () => {
     expect([parsePageNumber('3'), parsePageNumber('0'), parsePageNumber('-2'), parsePageNumber('1.5'), parsePageNumber(null)]).toEqual([
       3, 1, 1, 1, 1,
     ]);

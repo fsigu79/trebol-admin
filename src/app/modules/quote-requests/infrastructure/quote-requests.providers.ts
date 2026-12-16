@@ -15,7 +15,7 @@ const QUOTE_REQUEST_USE_CASES = [
   DeleteQuoteRequestUseCase,
 ] as const;
 
-/** Composition root de quote-requests: puerto → adaptador, y casos de uso. */
+/** quote-requests composition root: port → adapter, and use cases. */
 export function provideQuoteRequests(): EnvironmentProviders {
   return makeEnvironmentProviders([
     { provide: QuoteRequestRepository, useClass: HttpQuoteRequestRepository },

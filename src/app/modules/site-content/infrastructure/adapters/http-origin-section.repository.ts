@@ -6,25 +6,25 @@ import { toDomainError } from '@shared/infrastructure/http-error';
 import { OriginContent, OriginSection } from '../../domain/models/origin-section';
 import { OriginSectionRepository } from '../../domain/ports/origin-section.repository';
 
-/** Respuesta del backend (fechas como texto ISO). */
+/** Backend response (dates as ISO strings). */
 interface OriginSectionDto extends OriginContent {
   imageUrl: string | null;
   updatedAt: string | null;
 }
 
-/** Adaptador HTTP: {apiUrl}/site/home/origin. Traduce errores HTTP a DomainError. */
+/** HTTP adapter: {apiUrl}/site/home/origin. Maps HTTP errors to DomainError. */
 @Injectable()
 export class HttpOriginSectionRepository extends OriginSectionRepository {
   private readonly http = inject(HttpClient);
   private readonly base = `${inject(API_BASE_URL)}/site/home/origin`;
 
   override async get(): Promise<OriginSection> {
-    return toSection(await this.call(this.http.get<OriginSectionDto>(this.base), 'No se pudo cargar la sección.'));
+    return toSection(await this.call(this.http.get<OriginSectionDto>(this.base), "Couldn't load the section."));
   }
 
   override async save(content: OriginContent): Promise<OriginSection> {
     return toSection(
-      await this.call(this.http.put<OriginSectionDto>(this.base, content), 'No se pudieron guardar los cambios.'),
+      await this.call(this.http.put<OriginSectionDto>(this.base, content), "Couldn't save the changes."),
     );
   }
 
@@ -32,13 +32,13 @@ export class HttpOriginSectionRepository extends OriginSectionRepository {
     const body = new FormData();
     body.append('image', image);
     return toSection(
-      await this.call(this.http.post<OriginSectionDto>(`${this.base}/image`, body), 'No se pudo subir la imagen.'),
+      await this.call(this.http.post<OriginSectionDto>(`${this.base}/image`, body), "Couldn't upload the image."),
     );
   }
 
   override async removeImage(): Promise<OriginSection> {
     return toSection(
-      await this.call(this.http.delete<OriginSectionDto>(`${this.base}/image`), 'No se pudo quitar la imagen.'),
+      await this.call(this.http.delete<OriginSectionDto>(`${this.base}/image`), "Couldn't remove the image."),
     );
   }
 

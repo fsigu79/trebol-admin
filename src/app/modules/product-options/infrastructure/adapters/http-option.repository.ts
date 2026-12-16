@@ -4,7 +4,7 @@ import { toDomainError } from '@shared/infrastructure/http-error';
 import { BoxType, Color, OptionBase, OptionNoun, StemLength } from '../../domain/models/product-option';
 import { OptionRepository } from '../../domain/ports/option.repository';
 
-/** Lo común de las respuestas del backend (fechas como texto ISO). */
+/** What backend responses share (dates as ISO strings). */
 interface OptionDto {
   id: string;
   isActive: boolean;
@@ -25,9 +25,9 @@ export interface BoxTypeDto extends OptionDto {
 }
 
 /**
- * Adaptador HTTP de un catálogo de opciones: {apiUrl}/<recurso>. Las rutas son iguales en los tres
- * (GET /, POST /, PUT /:id, PATCH /:id/active, DELETE /:id); cambian el recurso y cómo se lee cada opción.
- * Traduce errores HTTP a DomainError (un 409 trae el motivo en `message`).
+ * HTTP adapter for an option catalog: {apiUrl}/<resource>. Routes are the same for all three
+ * (GET /, POST /, PUT /:id, PATCH /:id/active, DELETE /:id); the resource and how each option is read change.
+ * Translates HTTP errors to DomainError (a 409 carries the reason in `message`).
  */
 export class HttpOptionRepository<T extends OptionBase, I, D extends OptionDto> extends OptionRepository<T, I> {
   constructor(
@@ -40,34 +40,28 @@ export class HttpOptionRepository<T extends OptionBase, I, D extends OptionDto> 
   }
 
   override async list(): Promise<T[]> {
-    const many = `${this.noun.feminine ? 'las' : 'los'} ${this.noun.many}`;
-    return (await this.call(this.http.get<D[]>(this.base), `No se pudieron cargar ${many}.`)).map(this.toModel);
+    return (await this.call(this.http.get<D[]>(this.base), `Couldn't load the ${this.noun.many}.`)).map(this.toModel);
   }
 
   override async create(input: I): Promise<T> {
-    return this.toModel(await this.call(this.http.post<D>(this.base, input), `No se pudo crear ${this.one}.`));
+    return this.toModel(await this.call(this.http.post<D>(this.base, input), `Couldn't create the ${this.noun.one}.`));
   }
 
   override async update(id: string, input: I): Promise<T> {
-    return this.toModel(await this.call(this.http.put<D>(`${this.base}/${id}`, input), `No se pudo guardar ${this.one}.`));
+    return this.toModel(await this.call(this.http.put<D>(`${this.base}/${id}`, input), `Couldn't save the ${this.noun.one}.`));
   }
 
   override async setActive(id: string, isActive: boolean): Promise<T> {
     return this.toModel(
       await this.call(
         this.http.patch<D>(`${this.base}/${id}/active`, { isActive }),
-        `No se pudo ${isActive ? 'activar' : 'desactivar'} ${this.one}.`,
+        `Couldn't ${isActive ? 'activate' : 'deactivate'} the ${this.noun.one}.`,
       ),
     );
   }
 
   override async remove(id: string): Promise<void> {
-    await this.call(this.http.delete<void>(`${this.base}/${id}`), `No se pudo borrar ${this.one}.`);
-  }
-
-  /** "el color", "la caja". */
-  private get one(): string {
-    return `${this.noun.feminine ? 'la' : 'el'} ${this.noun.one}`;
+    await this.call(this.http.delete<void>(`${this.base}/${id}`), `Couldn't delete the ${this.noun.one}.`);
   }
 
   private async call<R>(request: Observable<R>, fallback: string): Promise<R> {

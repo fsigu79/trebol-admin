@@ -16,7 +16,7 @@ const TABLET_VIEW = 'screen and (min-width: 769px) and (max-width: 1024px)';
 const MONITOR_VIEW = 'screen and (min-width: 1024px)';
 const BELOW_MONITOR = 'screen and (max-width: 1023px)';
 
-/** Layout principal (sidebar + header + contenido) para las páginas autenticadas. */
+/** Main layout (sidebar + header + content) for authenticated pages. */
 @Component({
   selector: 'app-full',
   imports: [
@@ -59,7 +59,7 @@ export class FullComponent {
 
     this.receiveOptions(this.options);
 
-    // Volver arriba en cada navegación
+    // Scroll back to top on every navigation
     inject(Router)
       .events.pipe(
         filter((event) => event instanceof NavigationEnd),
@@ -90,7 +90,7 @@ export class FullComponent {
   }
 
   private applyColorTheme(options: AppSettings): void {
-    // Copia la lista: borrar mientras se recorre un DOMTokenList salta elementos
+    // Copy the list: removing while iterating a DOMTokenList skips items
     Array.from(this.htmlElement.classList)
       .filter((className) => className.endsWith('_theme'))
       .forEach((className) => this.htmlElement.classList.remove(className));

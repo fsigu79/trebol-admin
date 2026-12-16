@@ -11,7 +11,7 @@ import {
   SaveProductLinesHeaderUseCase,
   SetProductLineActiveUseCase,
 } from '../../../application/use-cases/product-lines.use-cases';
-import { ProductLine } from '../../../domain/models/product-line';
+import { GRID_SLOTS, ProductLine } from '../../../domain/models/product-line';
 import { ProductLinesPage } from './product-lines.page';
 
 const line = (id: string, name: string, isActive = true): ProductLine => ({
@@ -56,18 +56,18 @@ describe('ProductLinesPage', () => {
     return { el, settle, saveHeader };
   }
 
-  it('lista las líneas con su lugar en la grilla (las inactivas no ocupan lugar)', async () => {
-    const { el } = await setup([line('a', 'Fresh-Cut Roses'), line('b', 'Oculta', false), line('c', 'Bouquets')]);
+  it('lists the lines with their grid slot (inactive ones take no slot)', async () => {
+    const { el } = await setup([line('a', 'Fresh-Cut Roses'), line('b', 'Hidden', false), line('c', 'Bouquets')]);
     const slots = [...el.querySelectorAll('tbody tr .product-line-slot')].map((td) => td.textContent!.trim());
-    expect(slots).toEqual(['Columna izquierda (alta)', 'Sin lugar', 'Centro arriba']);
-    expect(el.querySelector('#product-lines-count')!.textContent).toContain('3 de 4 · 2 activas');
+    expect(slots).toEqual([GRID_SLOTS[0], 'No slot', GRID_SLOTS[1]]);
+    expect(el.querySelector('#product-lines-count')!.textContent).toContain('3 of 4 · 2 active');
   });
 
-  it('carga y publica el título y la descripción de la sección', async () => {
+  it('loads and publishes the section title and description', async () => {
     const { el, settle, saveHeader } = await setup([line('a', 'Roses')]);
     const title = el.querySelector<HTMLInputElement>('input[formcontrolname=title]')!;
     expect(title.value).toBe('Explore Our Product Lines');
-    const publish = [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Publicar título'))!;
+    const publish = [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Publish title'))!;
     expect(publish.disabled).toBe(true);
 
     title.value = 'Our Lines';
@@ -79,14 +79,14 @@ describe('ProductLinesPage', () => {
     expect(saveHeader).toHaveBeenCalledWith({ title: 'Our Lines', text: 'Roses and more.' });
   });
 
-  it('con menos de 4 líneas enlaza al editor de una nueva', async () => {
+  it('with fewer than 4 lines it links to the editor for a new one', async () => {
     const { el } = await setup([line('a', 'A')]);
     const create = el.querySelector<HTMLAnchorElement>('#new-product-line')!;
     expect(create.tagName).toBe('A');
     expect(create.getAttribute('href')).toBe('/new');
   });
 
-  it('con 4 líneas no deja crear más', async () => {
+  it('with 4 lines it does not allow creating more', async () => {
     const { el } = await setup([line('a', 'A'), line('b', 'B'), line('c', 'C'), line('d', 'D')]);
     const create = el.querySelector<HTMLButtonElement>('#new-product-line')!;
     expect(create.tagName).toBe('BUTTON');

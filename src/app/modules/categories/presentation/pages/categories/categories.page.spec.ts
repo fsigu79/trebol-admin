@@ -19,14 +19,14 @@ const cat = (id: string, name: string, productCount = 0): Category => ({ id, nam
 describe('CategoriesPage', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  /** `dialogResult`: lo que devuelve el formulario de categoría al cerrarse. */
+  /** `dialogResult`: what the category form returns when it closes. */
   async function setup(initial: Category[], dialogResult?: Category) {
-    // MaterialModule (en los imports del componente) trae sus propios MatDialog y MatSnackBar: se espían
-    // los métodos. El aviso real deja un temporizador de 3 s que hace esperar a whenStable.
+    // MaterialModule (in the component's imports) brings its own MatDialog and MatSnackBar: we spy on
+    // the methods. The real snackbar leaves a 3 s timer that makes whenStable wait.
     const open = vi.spyOn(MatDialog.prototype, 'open').mockReturnValue({ afterClosed: () => of(dialogResult) } as never);
     const snack = vi.spyOn(MatSnackBar.prototype, 'open').mockReturnValue({} as never);
     const remove = vi.fn(async (c: Category) => {
-      if (c.productCount) throw new DomainError('Un producto la usa. Cámbiales la categoría antes de borrarla.', 'X');
+      if (c.productCount) throw new DomainError('Used by 1 product. Change their category before deleting it.', 'X');
     });
     const setActive = vi.fn(async (c: Category, isActive: boolean) => ({ ...c, isActive }));
     TestBed.configureTestingModule({
@@ -51,51 +51,51 @@ describe('CategoriesPage', () => {
     return { el, settle, names, open, snack, setActive };
   }
 
-  it('"Nueva categoría" abre el formulario y agrega la creada, por nombre', async () => {
+  it('"New category" opens the form and adds the created one, by name', async () => {
     const { el, settle, names, open, snack } = await setup([cat('a', 'Rosas')], cat('new', 'Mix boxes'));
     el.querySelector<HTMLButtonElement>('#new-category')!.click();
     await settle();
     expect(open).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: {} }));
     expect(names()).toEqual(['Mix boxes', 'Rosas']);
-    expect(snack).toHaveBeenCalledWith('Categoría "Mix boxes" creada', 'OK', expect.anything());
+    expect(snack).toHaveBeenCalledWith('Category "Mix boxes" created', 'OK', expect.anything());
   });
 
-  it('renombrar abre el mismo formulario con la categoría', async () => {
+  it('rename opens the same form with the category', async () => {
     const rosas = cat('a', 'Rosas');
     const { el, settle, names, open } = await setup([rosas], { ...rosas, name: 'Rosas premium' });
-    el.querySelector<HTMLButtonElement>('button[aria-label="Renombrar Rosas"]')!.click();
+    el.querySelector<HTMLButtonElement>('button[aria-label="Rename Rosas"]')!.click();
     await settle();
     expect(open).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: { category: rosas } }));
     expect(names()).toEqual(['Rosas premium']);
   });
 
-  it('cancelar el formulario no cambia nada', async () => {
+  it('canceling the form changes nothing', async () => {
     const { el, settle, names } = await setup([cat('a', 'Rosas')], undefined);
     el.querySelector<HTMLButtonElement>('#new-category')!.click();
     await settle();
     expect(names()).toEqual(['Rosas']);
   });
 
-  it('una categoría en uso muestra cuántos productos la usan y no se borra', async () => {
+  it('a category in use shows how many products use it and is not deleted', async () => {
     const { el, settle } = await setup([cat('a', 'Rosas', 1)]);
-    expect(el.querySelector('#category-a')!.textContent).toContain('1 producto');
-    el.querySelector<HTMLButtonElement>('button[aria-label="Borrar Rosas"]')!.click();
+    expect(el.querySelector('#category-a')!.textContent).toContain('1 product');
+    el.querySelector<HTMLButtonElement>('button[aria-label="Delete Rosas"]')!.click();
     await settle();
-    expect(el.querySelector('[role=alert]')!.textContent).toContain('Un producto la usa');
+    expect(el.querySelector('[role=alert]')!.textContent).toContain('Used by 1 product');
     expect(el.querySelector('#category-a')).not.toBeNull();
   });
 
-  it('el switch desactiva y activa la categoría', async () => {
+  it('the switch deactivates and activates the category', async () => {
     const rosas = cat('a', 'Rosas');
     const { el, settle, setActive, snack } = await setup([rosas, { ...cat('b', 'Spray'), isActive: false }]);
-    expect(el.textContent).toContain('2 categorías · 1 activas');
+    expect(el.textContent).toContain('2 categories · 1 active');
     const toggle = () => el.querySelector<HTMLButtonElement>('#category-a .category-active button[role="switch"]')!;
     expect(toggle().getAttribute('aria-checked')).toBe('true');
     toggle().click();
     await settle();
     expect(setActive).toHaveBeenCalledWith(rosas, false);
-    expect(snack).toHaveBeenCalledWith('"Rosas" desactivada', 'OK', expect.anything());
-    expect(el.querySelector('#category-a')!.textContent).toContain('Desactivada');
-    expect(el.textContent).toContain('2 categorías · 0 activas');
+    expect(snack).toHaveBeenCalledWith('"Rosas" deactivated', 'OK', expect.anything());
+    expect(el.querySelector('#category-a')!.textContent).toContain('Inactive');
+    expect(el.textContent).toContain('2 categories · 0 active');
   });
 });

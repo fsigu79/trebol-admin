@@ -54,7 +54,7 @@ function contentOf(line: ProductLineContent): ProductLineContent {
 
 export const PRODUCT_LINES_URL = '/site/home/product-lines';
 
-/** Crea (`/site/home/product-lines/new`) o edita (`/site/home/product-lines/:id`) una línea. */
+/** Creates (`/site/home/product-lines/new`) or edits (`/site/home/product-lines/:id`) a line. */
 @Component({
   selector: 'app-product-line-editor-page',
   imports: [
@@ -79,7 +79,7 @@ export class ProductLineEditorPage implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
   private readonly fb = inject(NonNullableFormBuilder);
 
-  /** Parámetro de ruta (withComponentInputBinding): 'new' o el id de la línea. */
+  /** Route parameter (withComponentInputBinding): 'new' or the line id. */
   readonly id = input<string>('new');
 
   protected readonly listUrl = PRODUCT_LINES_URL;
@@ -91,7 +91,7 @@ export class ProductLineEditorPage implements OnInit {
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
-  /** Lugar que ocupa (u ocuparía) en la grilla: define si la tarjeta es alta o baja. */
+  /** Slot it takes (or would take) in the grid: decides whether the card is tall or short. */
   protected readonly slotIndex = signal(0);
   private lineCount = 0;
 
@@ -119,10 +119,10 @@ export class ProductLineEditorPage implements OnInit {
 
   private readonly formDirty = toSignal(this.form.events.pipe(map(() => this.form.dirty)), { initialValue: false });
 
-  /** Campos inválidos ya tocados: se marcan. */
+  /** Invalid fields already touched: they get flagged. */
   protected readonly nameError = this.touchedError('name');
   protected readonly linkLabelError = this.touchedError('linkLabel');
-  /** 'required' o 'unsafeHref' si el destino ya tocado es inválido. */
+  /** 'required' or 'unsafeHref' if the touched link is invalid. */
   protected readonly hrefError = toSignal(
     this.form.events.pipe(
       map(() => {
@@ -143,23 +143,23 @@ export class ProductLineEditorPage implements OnInit {
   protected readonly formDirtyOrImage = computed(() => this.formDirty() || this.imageChanged());
   protected readonly hasChanges = computed(() => this.isNew() || this.formDirtyOrImage());
 
-  /** Título de la página: el nombre guardado (o el que se escribe, si es nueva). */
+  /** Page title: the saved name (or the one being typed, if it's new). */
   protected readonly title = computed(() =>
-    this.isNew() ? this.draft().name.trim() || 'Nueva línea' : (this.line()?.name ?? ''),
+    this.isNew() ? this.draft().name.trim() || 'New line' : (this.line()?.name ?? ''),
   );
 
-  /** Estado junto al título. */
+  /** Status next to the title. */
   protected readonly status = computed<{ label: string; tone: PillTone }>(() => {
-    if (this.isNew()) return { label: 'Nueva', tone: 'neutral' };
-    if (this.formDirtyOrImage()) return { label: 'Cambios sin publicar', tone: 'caution' };
-    return this.line()?.isActive ? { label: 'Publicada', tone: 'positive' } : { label: 'Oculta', tone: 'neutral' };
+    if (this.isNew()) return { label: 'New', tone: 'neutral' };
+    if (this.formDirtyOrImage()) return { label: 'Unpublished changes', tone: 'caution' };
+    return this.line()?.isActive ? { label: 'Published', tone: 'positive' } : { label: 'Hidden', tone: 'neutral' };
   });
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.setPendingImage(null));
-    // Último tramo de la ruta en la barra superior: Home › Product lines › <nombre>.
+    // Last breadcrumb in the top bar: Home › Product lines › <name>.
     const pageDetail = inject(PageDetail);
-    effect(() => pageDetail.set(this.loaded() ? (this.isNew() ? 'Nueva línea' : (this.line()?.name ?? null)) : null));
+    effect(() => pageDetail.set(this.loaded() ? (this.isNew() ? 'New line' : (this.line()?.name ?? null)) : null));
   }
 
   ngOnInit(): void {
@@ -213,7 +213,7 @@ export class ProductLineEditorPage implements OnInit {
       if (imageError) {
         this.line.set(line);
         this.form.reset(contentOf(line));
-        this.errorMessage.set(`Se guardaron los datos, pero no la imagen: ${imageError.message}`);
+        this.errorMessage.set(`The details were saved, but the image wasn't: ${imageError.message}`);
         if (wasNew) void this.router.navigate([PRODUCT_LINES_URL, line.id], { replaceUrl: true });
         return;
       }
@@ -221,7 +221,7 @@ export class ProductLineEditorPage implements OnInit {
       this.setPendingImage(null);
       this.pendingRemoval.set(false);
       this.form.reset(contentOf(line));
-      this.notify(wasNew ? 'Línea creada y publicada' : 'Cambios publicados en el sitio');
+      this.notify(wasNew ? 'Line created and published' : 'Changes published to the site');
       await this.router.navigateByUrl(PRODUCT_LINES_URL);
     } catch (error) {
       this.errorMessage.set(this.messageOf(error));
@@ -270,7 +270,7 @@ export class ProductLineEditorPage implements OnInit {
   }
 
   private messageOf(error: unknown): string {
-    return error instanceof DomainError ? error.message : 'Ocurrió un error inesperado. Inténtalo de nuevo.';
+    return error instanceof DomainError ? error.message : 'Something went wrong. Please try again.';
   }
 
   private notify(message: string): void {

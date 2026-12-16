@@ -17,21 +17,21 @@ const content = (body: string): LegalDocumentContent => ({
   sections: [{ title: ' Who We Are ', body: ` ${body} ` }],
 });
 
-describe('Documento legal', () => {
-  it('normaliza y rechaza secciones incompletas o enlaces peligrosos', () => {
-    expect(normalizeLegalContent(content('Texto'))).toEqual({
+describe('Legal document', () => {
+  it('normalizes and rejects incomplete sections or dangerous links', () => {
+    expect(normalizeLegalContent(content('Text'))).toEqual({
       title: 'Privacy Policy',
       subtitle: 'Sub',
       lastUpdated: '2026-12-14',
-      sections: [{ title: 'Who We Are', body: 'Texto' }],
+      sections: [{ title: 'Who We Are', body: 'Text' }],
     });
     expect(() => normalizeLegalContent(content(''))).toThrow(DomainError);
-    expect(() => normalizeLegalContent(content('[x](javascript:alert(1))'))).toThrow('enlaces');
-    expect(() => normalizeLegalContent({ ...content('x'), lastUpdated: 'December 14, 2026' })).toThrow('fecha');
-    expect(() => normalizeLegalContent({ ...content('x'), lastUpdated: null })).toThrow('fecha');
+    expect(() => normalizeLegalContent(content('[x](javascript:alert(1))'))).toThrow('links');
+    expect(() => normalizeLegalContent({ ...content('x'), lastUpdated: 'December 14, 2026' })).toThrow('date');
+    expect(() => normalizeLegalContent({ ...content('x'), lastUpdated: null })).toThrow('date');
   });
 
-  it('detecta enlaces no permitidos y los datos entre corchetes que no son enlaces', () => {
+  it('detects disallowed links and bracketed details that are not links', () => {
     expect(unsafeLegalLinks('[a](/contact) [b](javascript:x) [c](mailto:a@b.co)')).toEqual(['javascript:x']);
     expect(legalPlaceholders({ sections: [{ title: 'S', body: 'Write [privacy email]. [Contact](/contact) [phone]' }] })).toEqual([
       '[privacy email]',
@@ -39,16 +39,16 @@ describe('Documento legal', () => {
     ]);
   });
 
-  it('la vista previa arma párrafos, listas y enlaces como el sitio', () => {
-    expect(previewLegalBody('Intro [Contact](/contact).\nSegunda\n\n- a\n- b')).toEqual([
-      { kind: 'paragraph', lines: [[{ text: 'Intro ' }, { text: 'Contact', href: '/contact' }, { text: '.' }], [{ text: 'Segunda' }]] },
+  it('the preview builds paragraphs, lists and links like the site', () => {
+    expect(previewLegalBody('Intro [Contact](/contact).\nSecond\n\n- a\n- b')).toEqual([
+      { kind: 'paragraph', lines: [[{ text: 'Intro ' }, { text: 'Contact', href: '/contact' }, { text: '.' }], [{ text: 'Second' }]] },
       { kind: 'list', items: [[{ text: 'a' }], [{ text: 'b' }]] },
     ]);
   });
 
-  it('la fecha se guarda como AAAA-MM-DD y se muestra en inglés, como en el sitio', () => {
+  it('the date is stored as YYYY-MM-DD and shown in English, as on the site', () => {
     expect(formatLegalDate('2026-12-14')).toBe('December 14, 2026');
-    expect(formatLegalDate('2026-01-01')).toBe('January 1, 2026'); // sin correrse un día por la zona horaria
+    expect(formatLegalDate('2026-01-01')).toBe('January 1, 2026'); // without shifting a day because of the time zone
     expect(formatLegalDate(null)).toBe('');
     expect(formatLegalDate('2026-02-30')).toBe('');
     expect(isIsoDate('2024-02-29')).toBe(true);

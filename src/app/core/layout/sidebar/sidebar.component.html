@@ -1,17 +1,17 @@
-<!-- Marca -->
+<!-- Brand -->
 <div class="flex items-center justify-between gap-2 px-5 pt-5 pb-3">
-  <a routerLink="/dashboard" class="flex min-w-0 items-center rounded-lg" aria-label="Trébol Roses · ir al inicio">
+  <a routerLink="/dashboard" class="flex min-w-0 items-center rounded-lg" aria-label="Trébol Roses · go to home">
     <img src="./assets/images/logos/trebol-roses.png" alt="Trébol Roses" width="169" height="80" class="h-12 w-auto" />
   </a>
   @if (showClose()) {
-    <button type="button" class="ui-icon-btn" (click)="closeNav.emit()" aria-label="Cerrar menú">
+    <button type="button" class="ui-icon-btn" (click)="closeNav.emit()" aria-label="Close menu">
       <i-tabler name="x" class="icon-20"></i-tabler>
     </button>
   }
 </div>
 
-<!-- Secciones -->
-<nav class="min-h-0 flex-1 overflow-y-auto px-3 pb-4" aria-label="Menú principal">
+<!-- Sections -->
+<nav class="min-h-0 flex-1 overflow-y-auto px-3 pb-4" aria-label="Main menu">
   @for (section of sections(); track section.caption) {
     <h2 class="px-3 pt-5 pb-2 text-[11px] font-semibold tracking-wider text-ink-muted uppercase">{{ section.caption }}</h2>
     <ul class="m-0 flex list-none flex-col gap-0.5 p-0">
@@ -56,7 +56,7 @@
 
 <footer class="border-t border-line px-5 py-3 text-xs text-ink-muted">Trébol Roses · Ecuador</footer>
 
-<!-- Un enlace del menú (también los de un submenú) -->
+<!-- A menu link (including submenu links) -->
 <ng-template #link let-item>
   @let active = item.route === activeRoute();
   <a

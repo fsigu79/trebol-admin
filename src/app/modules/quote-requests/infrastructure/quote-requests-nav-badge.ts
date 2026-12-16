@@ -5,7 +5,7 @@ import { API_BASE_URL } from '@core/config/api.config';
 import { NAV_BADGE_SOURCES, NavBadgeSource } from '@core/navigation/nav-badges';
 import { CurrentSession } from '@core/session/current-session';
 
-/** Contador "Solicitudes (N nuevas)" del menú lateral; sin nuevas no se muestra. Se registra en app.config.ts. */
+/** "Requests (N new)" counter in the side menu; hidden when there are none. Registered in app.config.ts. */
 export function provideQuoteRequestsNavBadge(): Provider {
   return {
     provide: NAV_BADGE_SOURCES,
@@ -19,7 +19,7 @@ export function provideQuoteRequestsNavBadge(): Provider {
         route: '/quote-requests',
         load: async () => {
           if (!session.hasPermission('quote-requests.read')) return null;
-          // Los totales por estado vienen en cualquier página: se pide la más chica.
+          // Totals by status come with any page: request the smallest one.
           const page = await firstValueFrom(
             http.get<{ counts?: { new?: number } }>(url, { params: { page: 1, pageSize: 1 } }),
           );

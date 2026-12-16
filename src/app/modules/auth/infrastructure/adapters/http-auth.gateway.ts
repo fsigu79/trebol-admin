@@ -8,8 +8,8 @@ import { AuthUser, Credentials } from '../../domain/models/auth-session';
 import { AuthGateway } from '../../domain/ports/auth.gateway';
 
 /**
- * Adaptador HTTP del backend: {apiUrl}/auth/login | me | logout. La cookie de sesión la envía
- * el navegador (el interceptor activa `withCredentials` para la API).
+ * Backend HTTP adapter: {apiUrl}/auth/login | me | logout. The session cookie is sent by
+ * the browser (the interceptor enables `withCredentials` for the API).
  */
 @Injectable()
 export class HttpAuthGateway extends AuthGateway {
@@ -24,15 +24,15 @@ export class HttpAuthGateway extends AuthGateway {
       return dto.user;
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 401) {
-        throw new DomainError('Correo o contraseña incorrectos', 'AUTH_INVALID_CREDENTIALS');
+        throw new DomainError('Incorrect email or password', 'AUTH_INVALID_CREDENTIALS');
       }
       if (error instanceof HttpErrorResponse && error.status === 429) {
         throw new DomainError(
-          'Demasiados intentos. Espera unos minutos antes de volver a intentarlo.',
+          'Too many attempts. Please wait a few minutes before trying again.',
           'AUTH_TOO_MANY_ATTEMPTS',
         );
       }
-      throw toDomainError(error, 'No se pudo iniciar sesión.');
+      throw toDomainError(error, "Couldn't sign in.");
     }
   }
 

@@ -2,7 +2,7 @@ import { AuthUser, Credentials, createCredentials } from '../../domain/models/au
 import { AuthGateway } from '../../domain/ports/auth.gateway';
 import { SessionStore } from '../../domain/ports/session.store';
 
-/** Inicia sesión (el backend pone la cookie) y guarda el usuario. */
+/** Signs in (the backend sets the cookie) and saves the user. */
 export class LoginUseCase {
   constructor(
     private readonly gateway: AuthGateway,

@@ -1,13 +1,13 @@
 <header class="flex h-16 items-center gap-2 border-b border-line bg-surface px-3 sm:gap-3 sm:px-6">
-  <!-- Menú (móvil) -->
+  <!-- Menu (mobile) -->
   @if (!showToggle) {
-    <button type="button" class="ui-icon-btn" (click)="toggleMobileNav.emit()" aria-label="Abrir menú">
+    <button type="button" class="ui-icon-btn" (click)="toggleMobileNav.emit()" aria-label="Open menu">
       <i-tabler name="menu-2" class="icon-20"></i-tabler>
     </button>
   }
 
-  <!-- Dónde estoy: sección › página › detalle -->
-  <nav class="hidden min-w-0 shrink lg:block" aria-label="Ruta">
+  <!-- Where am I: section › page › detail -->
+  <nav class="hidden min-w-0 shrink lg:block" aria-label="Breadcrumb">
     <ol class="m-0 flex list-none items-center gap-1.5 p-0 text-sm">
       @for (crumb of crumbs(); track $index; let first = $first, last = $last) {
         <li class="flex min-w-0 items-center gap-1.5">
@@ -27,15 +27,15 @@
 
   <span class="flex-1"></span>
 
-  <!-- Buscador (Ctrl+K o /) -->
+  <!-- Search (Ctrl+K or /) -->
   <div class="flex h-9 w-full max-w-64 min-w-0 items-center gap-2 rounded-lg border border-line bg-canvas px-3 transition-colors focus-within:border-brand focus-within:bg-surface">
     <i-tabler name="search" class="icon-16 shrink-0 text-ink-muted"></i-tabler>
     <input
       #searchInput
       type="search"
       class="min-w-0 flex-1 border-0 bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
-      placeholder="Buscar…"
-      aria-label="Buscar en el panel"
+      placeholder="Search…"
+      aria-label="Search the panel"
       autocomplete="off"
       [matAutocomplete]="searchPanel"
       (input)="onSearchInput($event)"
@@ -61,16 +61,16 @@
       </mat-option>
     } @empty {
       @if (query().trim()) {
-        <mat-option disabled>Sin resultados para "{{ query() }}"</mat-option>
+        <mat-option disabled>No results for "{{ query() }}"</mat-option>
       }
     }
   </mat-autocomplete>
 
-  <!-- Crear -->
+  <!-- Create -->
   @if (actions().length) {
-    <button type="button" class="ui-btn ui-btn-primary shrink-0 px-3" [matMenuTriggerFor]="createMenu" aria-label="Crear">
+    <button type="button" class="ui-btn ui-btn-primary shrink-0 px-3" [matMenuTriggerFor]="createMenu" aria-label="Create">
       <i-tabler name="plus" class="icon-16"></i-tabler>
-      <span class="hidden md:inline">Crear</span>
+      <span class="hidden md:inline">Create</span>
     </button>
     <mat-menu #createMenu="matMenu" xPosition="before">
       @for (action of actions(); track action.route) {
@@ -84,23 +84,23 @@
     </mat-menu>
   }
 
-  <!-- Ver sitio web -->
+  <!-- View website -->
   @if (siteUrl) {
-    <a [href]="siteUrl" target="_blank" rel="noopener" class="ui-icon-btn hidden sm:inline-flex" matTooltip="Ver sitio web"
-      aria-label="Ver sitio web (se abre en otra pestaña)">
+    <a [href]="siteUrl" target="_blank" rel="noopener" class="ui-icon-btn hidden sm:inline-flex" matTooltip="View website"
+      aria-label="View website (opens in a new tab)">
       <i-tabler name="world" class="icon-20"></i-tabler>
     </a>
   }
 
-  <!-- Tema claro / oscuro -->
+  <!-- Light / dark theme -->
   <button type="button" class="ui-icon-btn" (click)="setTheme(isDark() ? 'light' : 'dark')"
-    [matTooltip]="isDark() ? 'Tema claro' : 'Tema oscuro'"
-    [attr.aria-label]="isDark() ? 'Activar tema claro' : 'Activar tema oscuro'">
+    [matTooltip]="isDark() ? 'Light theme' : 'Dark theme'"
+    [attr.aria-label]="isDark() ? 'Switch to light theme' : 'Switch to dark theme'">
     <i-tabler [name]="isDark() ? 'sun' : 'moon'" class="icon-20"></i-tabler>
   </button>
 
-  <!-- Usuario -->
-  <button type="button" [matMenuTriggerFor]="profileMenu" aria-label="Menú de usuario"
+  <!-- User -->
+  <button type="button" [matMenuTriggerFor]="profileMenu" aria-label="User menu"
     class="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-lg py-1 pr-1 pl-1 transition-colors hover:bg-surface-muted xl:pr-2">
     <span class="flex size-8 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">{{ initials() }}</span>
     @if (session.user(); as user) {
@@ -127,18 +127,18 @@
       </div>
       <mat-divider></mat-divider>
     }
-    <!-- Se habilita al programar el módulo de perfil (GET/PATCH /profile) -->
+    <!-- Enabled once the profile module is built (GET/PATCH /profile) -->
     <button type="button" mat-menu-item disabled>
-      <span class="flex items-center gap-3"><i-tabler name="user-circle" class="icon-18"></i-tabler> Mi perfil</span>
+      <span class="flex items-center gap-3"><i-tabler name="user-circle" class="icon-18"></i-tabler> My profile</span>
     </button>
     @if (siteUrl) {
       <a mat-menu-item [href]="siteUrl" target="_blank" rel="noopener">
-        <span class="flex items-center gap-3"><i-tabler name="world" class="icon-18"></i-tabler> Ver sitio web</span>
+        <span class="flex items-center gap-3"><i-tabler name="world" class="icon-18"></i-tabler> View website</span>
       </a>
     }
     <mat-divider></mat-divider>
     <button type="button" mat-menu-item (click)="logout()">
-      <span class="flex items-center gap-3 text-danger"><i-tabler name="logout" class="icon-18"></i-tabler> Cerrar sesión</span>
+      <span class="flex items-center gap-3 text-danger"><i-tabler name="logout" class="icon-18"></i-tabler> Sign out</span>
     </button>
   </mat-menu>
 </header>

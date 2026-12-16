@@ -65,8 +65,8 @@ import {
 } from 'angular-tabler-icons/icons';
 
 /**
- * Solo los iconos Tabler que se usan (registrar todos añade ~2 MB).
- * Al usar uno nuevo con <i-tabler name="...">, agrégalo aquí (`npm run check:ui` lo exige).
+ * Only the Tabler icons in use (registering all of them adds ~2 MB).
+ * When you use a new one with <i-tabler name="...">, add it here (`npm run check:ui` enforces it).
  */
 export const TABLER_ICONS = {
   IconAlertTriangle,

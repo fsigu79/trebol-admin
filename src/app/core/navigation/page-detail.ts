@@ -4,8 +4,8 @@ import { NavigationStart, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
 
 /**
- * Último tramo de la ruta en la barra superior, p. ej. "Catálogo › Productos › Red Mix Box".
- * Lo fija la página (con el nombre de lo que edita); se borra solo al navegar.
+ * Last segment of the top bar breadcrumb, e.g. "Catalog › Products › Red Mix Box".
+ * Set by the page (with the name of what it edits); cleared automatically on navigation.
  */
 @Injectable({ providedIn: 'root' })
 export class PageDetail {

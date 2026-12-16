@@ -15,9 +15,9 @@ interface OptionRow extends OptionView {
 }
 
 /**
- * Catálogo › Colores, Longitudes y Cajas: la misma página para los tres catálogos (la ruta dice cuál, en `kind`).
- * Lista con cuántos productos usa cada opción; crear y editar abren el formulario de la opción.
- * Una opción en uso no se borra, pero se puede desactivar: deja de ofrecerse en el editor de productos.
+ * Catalog › Colors, Stem lengths and Boxes: the same page for all three catalogs (the route says which, in `kind`).
+ * Lists how many products use each option; create and edit open the option's form.
+ * An option in use can't be deleted, but it can be deactivated: it's no longer offered in the product editor.
  */
 @Component({
   selector: 'app-product-options-page',
@@ -30,13 +30,11 @@ export class ProductOptionsPage implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
-  /** Dato de la ruta (withComponentInputBinding). */
+  /** Route data (withComponentInputBinding). */
   readonly kind = input.required<OptionKind>();
 
   protected readonly ui = computed(() => OPTION_KIND_UI[this.kind()]);
   private readonly catalog = computed(() => catalogOf(this.injector, this.kind()));
-  /** "o" / "a": "creado" o "creada". */
-  protected readonly ending = computed(() => (this.catalog().spec.noun.feminine ? 'a' : 'o'));
 
   protected readonly options = signal<AnyOption[] | null>(null);
   protected readonly rows = computed<OptionRow[] | null>(
@@ -44,16 +42,15 @@ export class ProductOptionsPage implements OnInit {
   );
   protected readonly loadError = signal<string | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
-  /** Id de la opción que se está borrando o activando. */
+  /** Id of the option being deleted or toggled. */
   protected readonly busy = signal<string | null>(null);
 
   protected readonly activeCount = computed(() => this.options()?.filter((o) => o.isActive).length ?? 0);
   protected readonly usedCount = computed(() => this.options()?.filter((o) => o.productCount > 0).length ?? 0);
   protected readonly summary = computed(() => {
     const noun = this.catalog().spec.noun;
-    const e = this.ending();
     const total = this.options()?.length ?? 0;
-    return `${total} ${total === 1 ? noun.one : noun.many} · ${this.activeCount()} activ${e}s · ${this.usedCount()} en uso`;
+    return `${total} ${total === 1 ? noun.one : noun.many} · ${this.activeCount()} active · ${this.usedCount()} in use`;
   });
 
   ngOnInit(): void {
@@ -73,14 +70,14 @@ export class ProductOptionsPage implements OnInit {
     const created = await openProductOptionDialog(this.dialog, this.injector, { kind: this.kind() });
     if (!created) return;
     this.options.update((list) => this.sorted([...(list ?? []), created]));
-    this.notify(`"${viewOf(created).title}" cread${this.ending()}`);
+    this.notify(`"${viewOf(created).title}" created`);
   }
 
   protected async edit(option: AnyOption): Promise<void> {
     const saved = await openProductOptionDialog(this.dialog, this.injector, { kind: this.kind(), option });
     if (!saved || saved === option) return;
     this.options.update((list) => this.sorted((list ?? []).map((o) => (o.id === saved.id ? saved : o))));
-    this.notify('Cambios guardados');
+    this.notify('Changes saved');
   }
 
   protected async toggleActive(option: AnyOption, isActive: boolean): Promise<void> {
@@ -90,10 +87,10 @@ export class ProductOptionsPage implements OnInit {
       const saved = await this.catalog().setActive(option, isActive);
       this.options.update((list) => list?.map((o) => (o.id === saved.id ? saved : o)) ?? null);
       const title = viewOf(saved).title;
-      this.notify(isActive ? `"${title}" activad${this.ending()}` : `"${title}" desactivad${this.ending()}`);
+      this.notify(isActive ? `"${title}" activated` : `"${title}" deactivated`);
     } catch (error) {
       this.errorMessage.set(this.messageOf(error));
-      // El switch ya cambió en pantalla: se vuelve a dibujar con el estado guardado.
+      // The switch already flipped on screen: redraw it with the saved state.
       this.options.update((list) => (list ? [...list] : list));
     } finally {
       this.busy.set(null);
@@ -102,13 +99,13 @@ export class ProductOptionsPage implements OnInit {
 
   protected async remove(option: AnyOption): Promise<void> {
     const title = viewOf(option).title;
-    if (option.productCount === 0 && !confirm(`¿Borrar "${title}"?`)) return;
+    if (option.productCount === 0 && !confirm(`Delete "${title}"?`)) return;
     this.busy.set(option.id);
     this.errorMessage.set(null);
     try {
       await this.catalog().remove(option);
       this.options.update((list) => list?.filter((o) => o.id !== option.id) ?? null);
-      this.notify(`"${title}" borrad${this.ending()}`);
+      this.notify(`"${title}" deleted`);
     } catch (error) {
       this.errorMessage.set(this.messageOf(error));
     } finally {
@@ -121,7 +118,7 @@ export class ProductOptionsPage implements OnInit {
   }
 
   private messageOf(error: unknown): string {
-    return error instanceof DomainError ? error.message : 'Ocurrió un error inesperado. Inténtalo de nuevo.';
+    return error instanceof DomainError ? error.message : 'Something went wrong. Please try again.';
   }
 
   private notify(message: string): void {

@@ -1,7 +1,7 @@
 import { DomainError } from '@shared/domain/domain-error';
 import { isSafeHref } from './site-rules';
 
-/** "How to buy" del home: título, texto, imagen, botón y los caminos para comprar. */
+/** Home "How to buy": title, text, image, button and the paths to buy. */
 export interface HowToBuyPath {
   title: string;
   text: string;
@@ -11,18 +11,18 @@ export interface HowToBuyContent {
   title: string;
   text: string;
   cta: { label: string; href: string };
-  /** En orden; el sitio los muestra en dos columnas. */
+  /** In order; the site shows them in two columns. */
   items: HowToBuyPath[];
 }
 
 export interface HowToBuySection extends HowToBuyContent {
-  /** null = sin imagen propia: el sitio usa la suya por defecto. */
+  /** null = no custom image: the site uses its default one. */
   imageUrl: string | null;
-  /** null = nunca se editó (contenido por defecto). */
+  /** null = never edited (default content). */
   updatedAt: Date | null;
 }
 
-/** Igual que el backend. */
+/** Same as the backend. */
 export const MAX_HOW_TO_BUY_PATHS = 4;
 export const HOW_TO_BUY_LIMITS = {
   title: 120,
@@ -39,22 +39,22 @@ export function normalizeHowToBuyContent(content: HowToBuyContent): HowToBuyCont
   const label = content.cta.label.trim();
   const href = content.cta.href.trim();
   if (!title || !text || !label || !href) {
-    throw new DomainError('Completa el título, el texto y el botón', 'HOW_TO_BUY_REQUIRED');
+    throw new DomainError('Fill in the title, text and button', 'HOW_TO_BUY_REQUIRED');
   }
   if (!isSafeHref(href)) {
-    throw new DomainError('El enlace del botón debe empezar con #, /, http(s)://, mailto: o tel:', 'HOW_TO_BUY_UNSAFE_HREF');
+    throw new DomainError('The button link must start with #, /, http(s)://, mailto: or tel:', 'HOW_TO_BUY_UNSAFE_HREF');
   }
   if (content.items.length === 0) {
-    throw new DomainError('Agrega al menos un camino', 'HOW_TO_BUY_EMPTY');
+    throw new DomainError('Add at least one path', 'HOW_TO_BUY_EMPTY');
   }
   if (content.items.length > MAX_HOW_TO_BUY_PATHS) {
-    throw new DomainError(`La sección admite hasta ${MAX_HOW_TO_BUY_PATHS} caminos`, 'HOW_TO_BUY_LIMIT');
+    throw new DomainError(`The section allows up to ${MAX_HOW_TO_BUY_PATHS} paths`, 'HOW_TO_BUY_LIMIT');
   }
   const items = content.items.map((item, i) => {
     const pathTitle = item.title.trim();
     const pathText = item.text.trim();
     if (!pathTitle || !pathText) {
-      throw new DomainError(`El camino ${i + 1} necesita título y texto`, 'HOW_TO_BUY_PATH_INCOMPLETE');
+      throw new DomainError(`Path ${i + 1} needs a title and text`, 'HOW_TO_BUY_PATH_INCOMPLETE');
     }
     return { title: pathTitle, text: pathText };
   });

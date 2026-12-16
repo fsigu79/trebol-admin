@@ -32,9 +32,9 @@ import { openUserDialog } from '../../components/user-dialog/user-dialog';
 type StatusFilter = 'all' | 'active' | 'inactive';
 
 /**
- * Configuración › Usuarios: buscar, crear, editar, activar o desactivar, cambiar contraseña y borrar.
- * Las acciones sobre un usuario con permisos que uno no tiene aparecen deshabilitadas (el backend
- * también las rechaza), así nadie toma el control de una cuenta con más permisos que la suya.
+ * Settings › Users: search, create, edit, activate or deactivate, change password and delete.
+ * Actions on a user with permissions you don't have are disabled (the backend
+ * rejects them too), so nobody can take over an account with more permissions than their own.
  */
 @Component({
   selector: 'app-users-page',
@@ -62,7 +62,7 @@ export class UsersPage {
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(10);
   protected readonly status = signal<StatusFilter>('all');
-  /** Lo que se escribe; `search` se actualiza 300 ms después de la última tecla. */
+  /** What is typed; `search` updates 300 ms after the last keystroke. */
   protected readonly searchText = signal('');
   private readonly search = signal('');
 
@@ -76,7 +76,7 @@ export class UsersPage {
   protected readonly canDelete = computed(() => this.session.hasPermission('users.delete'));
 
   constructor() {
-    // Roles para el formulario y la regla de alcance (si no se pueden ver, el formulario no los ofrece).
+    // Roles for the form and the scope rule (if they can't be read, the form doesn't offer them).
     if (this.session.hasPermission('roles.read')) {
       this.listRoles.execute().then((roles) => this.roles.set(roles), () => this.roles.set([]));
     }
@@ -128,7 +128,7 @@ export class UsersPage {
     return user.id === this.grantor().id;
   }
 
-  /** Alcance sobre el usuario: tiene todos los permisos de sus roles. */
+  /** Scope over the user: you have all the permissions of their roles. */
   protected canManage(user: AdminUser): boolean {
     return canManageUser(this.grantor(), user, this.roles());
   }
@@ -136,7 +136,7 @@ export class UsersPage {
   protected async create(): Promise<void> {
     const created = await openUserDialog(this.dialog, this.injector, { roles: this.roles(), grantor: this.grantor() });
     if (!created) return;
-    this.notify(`Usuario ${created.email} creado`);
+    this.notify(`User ${created.email} created`);
     this.reload();
   }
 
@@ -145,7 +145,7 @@ export class UsersPage {
     if (!saved) return;
     this.replace(saved);
     if (this.isSelf(saved)) await this.session.refresh();
-    this.notify('Usuario guardado');
+    this.notify('User saved');
   }
 
   protected async toggleActive(user: AdminUser, isActive: boolean): Promise<void> {
@@ -153,10 +153,10 @@ export class UsersPage {
     this.errorMessage.set(null);
     try {
       this.replace(await this.setUserActive.execute(user, isActive));
-      this.notify(isActive ? `${user.email} activado` : `${user.email} desactivado: se cerraron sus sesiones`);
+      this.notify(isActive ? `${user.email} activated` : `${user.email} deactivated: their sessions were signed out`);
     } catch (error) {
       this.errorMessage.set(this.messageOf(error));
-      this.page.update((page) => (page ? { ...page, items: [...page.items] } : page)); // vuelve el switch
+      this.page.update((page) => (page ? { ...page, items: [...page.items] } : page)); // reverts the switch
     } finally {
       this.busy.set(null);
     }
@@ -164,17 +164,17 @@ export class UsersPage {
 
   protected async changePassword(user: AdminUser): Promise<void> {
     if (await openPasswordDialog(this.dialog, this.injector, user)) {
-      this.notify(`Contraseña de ${user.email} cambiada; sus sesiones se cerraron`);
+      this.notify(`Password for ${user.email} changed; their sessions were signed out`);
     }
   }
 
   protected async remove(user: AdminUser): Promise<void> {
-    if (!confirm(`¿Eliminar a ${fullName(user)} (${user.email})? No se puede deshacer.`)) return;
+    if (!confirm(`Delete ${fullName(user)} (${user.email})? This can't be undone.`)) return;
     this.busy.set(user.id);
     this.errorMessage.set(null);
     try {
       await this.deleteUser.execute(user);
-      this.notify('Usuario eliminado');
+      this.notify('User deleted');
       this.reload();
     } catch (error) {
       this.errorMessage.set(this.messageOf(error));
@@ -188,7 +188,7 @@ export class UsersPage {
   }
 
   private messageOf(error: unknown): string {
-    return error instanceof DomainError ? error.message : 'Ocurrió un error inesperado. Inténtalo de nuevo.';
+    return error instanceof DomainError ? error.message : 'Something went wrong. Please try again.';
   }
 
   private notify(message: string): void {

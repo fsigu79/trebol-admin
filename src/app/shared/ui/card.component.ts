@@ -3,8 +3,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 let nextId = 0;
 
 /**
- * Tarjeta de contenido del admin: título, subtítulo opcional, acciones a la derecha
- * (`<… uiCardActions>`) y el cuerpo. La sección queda etiquetada por su título.
+ * Admin content card: title, optional subtitle, actions on the right
+ * (`<… uiCardActions>`) and the body. The section is labeled by its title.
  */
 @Component({
   selector: 'ui-card',

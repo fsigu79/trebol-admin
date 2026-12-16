@@ -27,7 +27,7 @@ describe('CertificationsSectionPage', () => {
 
   async function setup() {
     const save = vi.fn(async ({ content }) => ({ section: { ...current, ...content, updatedAt: new Date() } }));
-    // MaterialModule trae su propio MatSnackBar: sin el stub, el aviso deja un temporizador de 3 s.
+    // MaterialModule brings its own MatSnackBar: without the stub, the toast leaves a 3 s timer behind.
     vi.spyOn(MatSnackBar.prototype, 'open').mockReturnValue({} as never);
     TestBed.configureTestingModule({
       imports: [CertificationsSectionPage],
@@ -55,30 +55,30 @@ describe('CertificationsSectionPage', () => {
     return { el, button, settle, type, save };
   }
 
-  it('carga las certificaciones actuales', async () => {
+  it('loads the current certifications', async () => {
     const { el, button } = await setup();
     const names = [...el.querySelectorAll<HTMLInputElement>('input[formcontrolname=name]')].map((i) => i.value);
     expect(names).toEqual(['Flor Ecuador', 'BASC Certified']);
-    expect(el.querySelector('#certifications-count')!.textContent!.trim()).toBe('2 de 4');
-    expect(el.querySelector('#certifications-status')!.textContent).toContain('Por defecto');
-    expect(button('Publicar cambios').disabled).toBe(true);
+    expect(el.querySelector('#certifications-count')!.textContent!.trim()).toBe('2 of 4');
+    expect(el.querySelector('#certifications-status')!.textContent).toContain('Default');
+    expect(button('Publish changes').disabled).toBe(true);
   });
 
-  it('agregar una certificación, completarla y bajar la primera publica la lista en ese orden', async () => {
+  it('adding a certification, filling it in and moving the first one down publishes the list in that order', async () => {
     const { el, button, settle, type, save } = await setup();
-    button('Agregar certificación').click();
+    button('Add certification').click();
     await settle();
     const names = el.querySelectorAll<HTMLInputElement>('input[formcontrolname=name]');
     const texts = el.querySelectorAll<HTMLTextAreaElement>('textarea[formcontrolname=text]');
     expect(names).toHaveLength(3);
-    expect(el.querySelector('#certifications-status')!.textContent).toContain('Cambios sin publicar');
+    expect(el.querySelector('#certifications-status')!.textContent).toContain('Unpublished changes');
     await type(names[2], 'Rainforest Alliance');
     await type(texts[2], 'Sustainable farming.');
-    el.querySelector('[data-index="0"]')!.querySelector<HTMLButtonElement>('button[aria-label="Bajar"]')!.click();
+    el.querySelector('[data-index="0"]')!.querySelector<HTMLButtonElement>('button[aria-label="Move down"]')!.click();
     await settle();
-    expect(el.querySelector('[aria-label="Vista previa"]')!.textContent).toContain('Rainforest Alliance');
+    expect(el.querySelector('[aria-label="Preview"]')!.textContent).toContain('Rainforest Alliance');
 
-    button('Publicar cambios').click();
+    button('Publish changes').click();
     await settle();
     expect(save.mock.calls[0][0].content.items.map((i: { name: string }) => i.name)).toEqual([
       'BASC Certified',
@@ -87,11 +87,11 @@ describe('CertificationsSectionPage', () => {
     ]);
   });
 
-  it('no deja quitar la única certificación', async () => {
+  it("doesn't allow removing the only certification", async () => {
     const { el, settle } = await setup();
-    el.querySelector('[data-index="1"]')!.querySelector<HTMLButtonElement>('button[aria-label="Quitar"]')!.click();
+    el.querySelector('[data-index="1"]')!.querySelector<HTMLButtonElement>('button[aria-label="Remove"]')!.click();
     await settle();
-    const remove = el.querySelector('[data-index="0"]')!.querySelector<HTMLButtonElement>('button[aria-label="Quitar"]')!;
+    const remove = el.querySelector('[data-index="0"]')!.querySelector<HTMLButtonElement>('button[aria-label="Remove"]')!;
     expect(remove.disabled).toBe(true);
   });
 });

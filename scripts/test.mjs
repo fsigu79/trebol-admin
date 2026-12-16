@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Lanza `ng test` normalizando la letra de unidad en Windows.
- * Si la terminal abre el proyecto como `c:\...` (minúscula), Vitest carga dos copias
- * de sí mismo y falla con "Vitest failed to find the runner".
+ * Runs `ng test` normalizing the drive letter on Windows.
+ * If the terminal opens the project as `c:\...` (lowercase), Vitest loads two copies
+ * of itself and fails with "Vitest failed to find the runner".
  */
 import { spawnSync } from 'node:child_process';
 

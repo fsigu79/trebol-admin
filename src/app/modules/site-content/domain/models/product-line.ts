@@ -1,40 +1,40 @@
 import { DomainError } from '@shared/domain/domain-error';
 import { isSafeHref } from './site-rules';
 
-/** Lo editable de una tarjeta de "Explore Our Product Lines". */
+/** The editable part of an "Explore Our Product Lines" card. */
 export interface ProductLineContent {
   name: string;
-  /** A dónde lleva la tarjeta. */
+  /** Where the card links to. */
   href: string;
-  /** Texto del enlace, p. ej. "View products". */
+  /** Link text, e.g. "View products". */
   linkLabel: string;
-  /** Solo las activas se muestran en el sitio. */
+  /** Only active ones are shown on the site. */
   isActive: boolean;
 }
 
 export interface ProductLine extends ProductLineContent {
   id: string;
-  /** Orden en la grilla: 0 = primera. */
+  /** Order in the grid: 0 = first. */
   position: number;
-  /** null = sin imagen propia (el sitio usa la suya). */
+  /** null = no custom image (the site uses its own). */
   imageUrl: string | null;
   updatedAt: Date;
 }
 
-/** Título y descripción de la sección. */
+/** Section title and description. */
 export interface ProductLinesHeader {
   title: string;
   text: string;
 }
 
-/** La grilla del sitio tiene 4 espacios (igual que el backend). */
+/** The site grid has 4 slots (same as the backend). */
 export const MAX_PRODUCT_LINES = 4;
 
-/** Mismos límites que valida el backend. */
+/** Same limits the backend validates. */
 export const PRODUCT_LINE_LIMITS = { name: 60, href: 500, linkLabel: 40, title: 120, text: 400 } as const;
 
-/** Lugar de cada posición en la grilla del sitio: [alta] [2 apiladas] [alta]. */
-export const GRID_SLOTS = ['Columna izquierda (alta)', 'Centro arriba', 'Centro abajo', 'Columna derecha (alta)'];
+/** Where each position sits in the site grid: [tall] [2 stacked] [tall]. */
+export const GRID_SLOTS = ['Left column (tall)', 'Center top', 'Center bottom', 'Right column (tall)'];
 
 export const EMPTY_PRODUCT_LINE: ProductLineContent = {
   name: '',
@@ -47,19 +47,19 @@ export function normalizeProductLineContent(input: ProductLineContent): ProductL
   const name = input.name.trim();
   const href = input.href.trim();
   const linkLabel = input.linkLabel.trim();
-  if (!name) throw new DomainError('El nombre es obligatorio', 'PRODUCT_LINE_NAME_REQUIRED');
+  if (!name) throw new DomainError('Name is required', 'PRODUCT_LINE_NAME_REQUIRED');
   if (name.length > PRODUCT_LINE_LIMITS.name) {
-    throw new DomainError(`El nombre admite máximo ${PRODUCT_LINE_LIMITS.name} caracteres`, 'PRODUCT_LINE_NAME_TOO_LONG');
+    throw new DomainError(`Name allows up to ${PRODUCT_LINE_LIMITS.name} characters`, 'PRODUCT_LINE_NAME_TOO_LONG');
   }
-  if (!linkLabel) throw new DomainError('El texto del enlace es obligatorio', 'PRODUCT_LINE_LINK_LABEL_REQUIRED');
+  if (!linkLabel) throw new DomainError('Link text is required', 'PRODUCT_LINE_LINK_LABEL_REQUIRED');
   if (linkLabel.length > PRODUCT_LINE_LIMITS.linkLabel) {
     throw new DomainError(
-      `El texto del enlace admite máximo ${PRODUCT_LINE_LIMITS.linkLabel} caracteres`,
+      `Link text allows up to ${PRODUCT_LINE_LIMITS.linkLabel} characters`,
       'PRODUCT_LINE_LINK_LABEL_TOO_LONG',
     );
   }
   if (href.length > PRODUCT_LINE_LIMITS.href || !isSafeHref(href)) {
-    throw new DomainError('Enlace: debe empezar con #, /, http(s)://, mailto: o tel:', 'PRODUCT_LINE_INVALID_HREF');
+    throw new DomainError('Link: must start with #, /, http(s)://, mailto: or tel:', 'PRODUCT_LINE_INVALID_HREF');
   }
   return { name, href, linkLabel, isActive: input.isActive };
 }
@@ -67,10 +67,10 @@ export function normalizeProductLineContent(input: ProductLineContent): ProductL
 export function normalizeProductLinesHeader(input: ProductLinesHeader): ProductLinesHeader {
   const title = input.title.trim();
   const text = input.text.trim();
-  if (!title) throw new DomainError('El título de la sección es obligatorio', 'PRODUCT_LINES_TITLE_REQUIRED');
-  if (!text) throw new DomainError('La descripción de la sección es obligatoria', 'PRODUCT_LINES_TEXT_REQUIRED');
+  if (!title) throw new DomainError('Section title is required', 'PRODUCT_LINES_TITLE_REQUIRED');
+  if (!text) throw new DomainError('Section description is required', 'PRODUCT_LINES_TEXT_REQUIRED');
   if (title.length > PRODUCT_LINE_LIMITS.title || text.length > PRODUCT_LINE_LIMITS.text) {
-    throw new DomainError('El título o la descripción son demasiado largos', 'PRODUCT_LINES_HEADER_TOO_LONG');
+    throw new DomainError('The title or description is too long', 'PRODUCT_LINES_HEADER_TOO_LONG');
   }
   return { title, text };
 }

@@ -19,11 +19,11 @@ export interface SaveOriginSectionInput {
 
 export interface SaveOriginSectionResult {
   section: OriginSection;
-  /** El texto se guardó pero la imagen falló: se puede reintentar la imagen. */
+  /** The text was saved but the image failed: the image can be retried. */
   imageError?: DomainError;
 }
 
-/** Publica la sección de una vez: el contenido y luego la imagen (si cambió). */
+/** Publishes the section in one go: the content and then the image (if it changed). */
 export class SaveOriginSectionUseCase {
   constructor(private readonly repository: OriginSectionRepository) {}
 

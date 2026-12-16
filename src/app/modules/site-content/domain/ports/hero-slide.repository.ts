@@ -1,16 +1,16 @@
 import { HeroSlide, HeroSlideContent } from '../models/hero-slide';
 
-/** Puerto hacia donde viven los slides del hero (backend /site/home/hero). */
+/** Port to where the hero slides live (backend /site/home/hero). */
 export abstract class HeroSlideRepository {
-  /** Todos, activos e inactivos, en orden. */
+  /** All of them, active and inactive, in order. */
   abstract list(): Promise<HeroSlide[]>;
   abstract get(id: string): Promise<HeroSlide>;
   abstract create(content: HeroSlideContent): Promise<HeroSlide>;
   abstract update(id: string, content: HeroSlideContent): Promise<HeroSlide>;
   abstract remove(id: string): Promise<void>;
-  /** Ids de todos los slides, del primero al último. Devuelve la lista ya ordenada. */
+  /** Ids of all slides, first to last. Returns the list already sorted. */
   abstract reorder(ids: string[]): Promise<HeroSlide[]>;
-  /** `image` es un File/Blob del navegador. */
+  /** `image` is a browser File/Blob. */
   abstract uploadImage(id: string, image: Blob): Promise<HeroSlide>;
   abstract removeImage(id: string): Promise<HeroSlide>;
 }

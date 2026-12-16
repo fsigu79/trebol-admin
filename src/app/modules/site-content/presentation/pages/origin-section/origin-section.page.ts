@@ -46,7 +46,7 @@ function formValueOf(section: OriginContent) {
   };
 }
 
-/** Home › Our Origin: etiqueta, título, texto, botón e imagen de la sección. */
+/** Home › Our Origin: the section's eyebrow, title, text, button and image. */
 @Component({
   selector: 'app-origin-section-page',
   imports: [
@@ -100,15 +100,15 @@ export class OriginSectionPage implements OnInit {
   protected readonly imageChanged = computed(() => !!this.pendingImage() || this.pendingRemoval());
   protected readonly hasChanges = computed(() => this.formDirty() || this.imageChanged());
 
-  /** Errores visibles (campo obligatorio vacío ya tocado, o destino inválido). */
+  /** Visible errors (a touched required field left empty, or an invalid link). */
   protected readonly errors = toSignal(this.form.events.pipe(map(() => this.visibleErrors())), {
     initialValue: this.visibleErrors(),
   });
 
-  /** Estado junto al título. */
+  /** Status next to the title. */
   protected readonly status = computed<{ label: string; tone: PillTone }>(() => {
-    if (this.hasChanges()) return { label: 'Cambios sin publicar', tone: 'caution' };
-    return this.section()?.updatedAt ? { label: 'Publicado', tone: 'positive' } : { label: 'Por defecto', tone: 'neutral' };
+    if (this.hasChanges()) return { label: 'Unpublished changes', tone: 'caution' };
+    return this.section()?.updatedAt ? { label: 'Published', tone: 'positive' } : { label: 'Default', tone: 'neutral' };
   });
 
   constructor() {
@@ -157,12 +157,12 @@ export class OriginSectionPage implements OnInit {
       this.section.set(section);
       this.form.reset(formValueOf(section));
       if (imageError) {
-        this.errorMessage.set(`Se publicó el texto, pero no la imagen: ${imageError.message}`);
+        this.errorMessage.set(`The text was published, but the image wasn't: ${imageError.message}`);
         return;
       }
       this.setPendingImage(null);
       this.pendingRemoval.set(false);
-      this.snackBar.open('Cambios publicados en el sitio', 'OK', { duration: 3000 });
+      this.snackBar.open('Changes published to the site', 'OK', { duration: 3000 });
     } catch (error) {
       this.errorMessage.set(this.messageOf(error));
     } finally {
@@ -208,9 +208,9 @@ export class OriginSectionPage implements OnInit {
       text: missing(c.text),
       ctaLabel: missing(c.ctaLabel),
       ctaHref: missing(c.ctaHref)
-        ? 'El destino es obligatorio'
+        ? 'Link is required'
         : c.ctaHref.touched && c.ctaHref.hasError('unsafeHref')
-          ? 'Debe empezar con #, /, http(s)://, mailto: o tel:'
+          ? 'Must start with #, /, http(s)://, mailto: or tel:'
           : null,
     };
   }
@@ -222,6 +222,6 @@ export class OriginSectionPage implements OnInit {
   }
 
   private messageOf(error: unknown): string {
-    return error instanceof DomainError ? error.message : 'Ocurrió un error inesperado. Inténtalo de nuevo.';
+    return error instanceof DomainError ? error.message : 'Something went wrong. Please try again.';
   }
 }

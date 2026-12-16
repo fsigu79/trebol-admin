@@ -2,57 +2,57 @@ import { NavItem } from './nav-item.model';
 import { findCurrent, flattenNav, normalizeText, searchNav } from './nav-index';
 
 const MENU: NavItem[] = [
-  { navCap: 'Inicio' },
+  { navCap: 'Home' },
   { displayName: 'Dashboard', route: '/dashboard' },
-  { navCap: 'Catálogo', permission: 'products.read' },
-  { displayName: 'Productos', route: '/products', permission: 'products.read' },
-  { navCap: 'Sitio web', permission: 'site-content.update' },
+  { navCap: 'Catalog', permission: 'products.read' },
+  { displayName: 'Products', route: '/products', permission: 'products.read' },
+  { navCap: 'Website', permission: 'site-content.update' },
   {
     displayName: 'Home',
     route: '/site/home',
     permission: 'site-content.update',
     children: [
-      { displayName: 'Hero (carrusel)', route: '/site/home/hero' },
-      { displayName: 'Certificaciones', route: '/site/home/certifications' },
+      { displayName: 'Hero (carousel)', route: '/site/home/hero' },
+      { displayName: 'Certifications', route: '/site/home/certifications' },
     ],
   },
-  { displayName: 'Externo', route: 'https://x', external: true },
+  { displayName: 'External', route: 'https://x', external: true },
 ];
 
 const all = flattenNav(MENU, () => true);
 
-describe('Índice de navegación (buscador y ruta actual)', () => {
-  it('aplana el menú con la sección y los padres de cada página', () => {
+describe('Navigation index (search and current route)', () => {
+  it('flattens the menu with the section and parents of each page', () => {
     expect(all.map((e) => [e.label, e.trail.join(' › ')])).toEqual([
-      ['Dashboard', 'Inicio'],
-      ['Productos', 'Catálogo'],
-      ['Home', 'Sitio web'],
-      ['Hero (carrusel)', 'Sitio web › Home'],
-      ['Certificaciones', 'Sitio web › Home'],
+      ['Dashboard', 'Home'],
+      ['Products', 'Catalog'],
+      ['Home', 'Website'],
+      ['Hero (carousel)', 'Website › Home'],
+      ['Certifications', 'Website › Home'],
     ]);
   });
 
-  it('oculta lo que el usuario no puede ver', () => {
+  it('hides what the user cannot see', () => {
     const onlyProducts = flattenNav(MENU, (p) => p === 'products.read');
-    expect(onlyProducts.map((e) => e.label)).toEqual(['Dashboard', 'Productos']);
+    expect(onlyProducts.map((e) => e.label)).toEqual(['Dashboard', 'Products']);
   });
 
-  it('la página actual es la ruta más larga que coincide (también en subpáginas)', () => {
-    expect(findCurrent(all, '/site/home/hero')?.label).toBe('Hero (carrusel)');
-    expect(findCurrent(all, '/site/home/hero/123?x=1')?.label).toBe('Hero (carrusel)');
-    expect(findCurrent(all, '/products/new')?.label).toBe('Productos');
+  it('the current page is the longest matching route (also on subpages)', () => {
+    expect(findCurrent(all, '/site/home/hero')?.label).toBe('Hero (carousel)');
+    expect(findCurrent(all, '/site/home/hero/123?x=1')?.label).toBe('Hero (carousel)');
+    expect(findCurrent(all, '/products/new')?.label).toBe('Products');
     expect(findCurrent(all, '/site/homero')).toBeNull();
   });
 
-  it('busca sin importar tildes ni mayúsculas, y por la ubicación', () => {
+  it('searches ignoring accents and case, and by location', () => {
     expect(normalizeText(' CATÁLOGO ')).toBe('catalogo');
-    expect(searchNav(all, 'certificacion').map((e) => e.label)).toEqual(['Certificaciones']);
-    expect(searchNav(all, 'catalogo').map((e) => e.label)).toEqual(['Productos']);
-    expect(searchNav(all, 'home hero').map((e) => e.label)).toEqual(['Hero (carrusel)']);
+    expect(searchNav(all, 'certification').map((e) => e.label)).toEqual(['Certifications']);
+    expect(searchNav(all, 'catalog').map((e) => e.label)).toEqual(['Products']);
+    expect(searchNav(all, 'home hero').map((e) => e.label)).toEqual(['Hero (carousel)']);
   });
 
-  it('prioriza lo que empieza con lo buscado', () => {
-    expect(searchNav(all, 'h').map((e) => e.label)).toEqual(['Hero (carrusel)', 'Home', 'Dashboard', 'Certificaciones']);
+  it('ranks matches that start with the query first', () => {
+    expect(searchNav(all, 'h').map((e) => e.label)).toEqual(['Hero (carousel)', 'Home', 'Dashboard', 'Certifications']);
     expect(searchNav(all, '   ')).toEqual([]);
   });
 });

@@ -40,14 +40,14 @@ export class GetRoleUseCase {
   }
 }
 
-/** Crea el rol, o guarda solo lo que cambió (datos y permisos van por rutas distintas). */
+/** Creates the role, or saves only what changed (details and permissions go through separate routes). */
 export class SaveRoleUseCase {
   constructor(private readonly repository: RoleRepository) {}
 
   async execute(form: RoleForm, current?: Role): Promise<Role> {
     const name = form.name.trim();
     const description = form.description.trim() || null;
-    if (name.length < 2) throw new DomainError('El nombre necesita al menos 2 caracteres.', 'ROLE_INVALID_NAME');
+    if (name.length < 2) throw new DomainError('The name needs at least 2 characters.', 'ROLE_INVALID_NAME');
     const permissions = [...new Set(form.permissions)];
 
     if (!current) {
@@ -70,10 +70,10 @@ export class DeleteRoleUseCase {
   constructor(private readonly repository: RoleRepository) {}
 
   async execute(role: Role): Promise<void> {
-    if (role.isSystem) throw new DomainError('Los roles del sistema no se pueden eliminar.', 'ROLE_SYSTEM');
+    if (role.isSystem) throw new DomainError("System roles can't be deleted.", 'ROLE_SYSTEM');
     if (role.userCount > 0) {
       throw new DomainError(
-        `Este rol lo tienen ${role.userCount} usuario(s): quítaselo antes de eliminarlo.`,
+        `${role.userCount} user(s) have this role: remove it from them before deleting it.`,
         'ROLE_IN_USE',
       );
     }

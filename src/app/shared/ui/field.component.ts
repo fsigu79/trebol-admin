@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /**
- * Campo de formulario: etiqueta arriba, el control (proyectado) y una línea inferior con la
- * ayuda (`<… uiFieldHint>`) a la izquierda y un contador o enlace (`<… uiFieldAside>`) a la derecha.
- * `for` debe coincidir con el id del control, para que la etiqueta lo nombre.
+ * Form field: label on top, the (projected) control and a bottom line with the
+ * hint (`<… uiFieldHint>`) on the left and a counter or link (`<… uiFieldAside>`) on the right.
+ * `for` must match the control's id, so the label names it.
  */
 @Component({
   selector: 'ui-field',

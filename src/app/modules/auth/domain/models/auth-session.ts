@@ -17,14 +17,14 @@ export interface Credentials {
   password: string;
 }
 
-/** Normaliza y valida las credenciales antes de enviarlas. */
+/** Normalizes and validates the credentials before sending them. */
 export function createCredentials(input: Credentials): Credentials {
   const email = input.email.trim().toLowerCase();
   if (!EMAIL_REGEX.test(email)) {
-    throw new DomainError('El correo no es válido', 'AUTH_INVALID_EMAIL');
+    throw new DomainError('The email is not valid', 'AUTH_INVALID_EMAIL');
   }
   if (!input.password) {
-    throw new DomainError('La contraseña es obligatoria', 'AUTH_PASSWORD_REQUIRED');
+    throw new DomainError('Password is required', 'AUTH_PASSWORD_REQUIRED');
   }
   return { email, password: input.password };
 }

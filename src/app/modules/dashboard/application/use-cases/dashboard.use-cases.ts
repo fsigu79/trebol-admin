@@ -1,7 +1,7 @@
 import { CatalogHealth, RequestInbox, RequestStats, catalogHealth } from '../../domain/models/dashboard';
 import { DashboardRepository } from '../../domain/ports/dashboard.repository';
 
-/** Cuántas solicitudes recientes muestra el dashboard. */
+/** How many recent requests the dashboard shows. */
 export const RECENT_REQUESTS = 5;
 
 export interface RequestsOverview {
@@ -9,7 +9,7 @@ export interface RequestsOverview {
   inbox: RequestInbox;
 }
 
-/** Actividad de solicitudes: gráfico mensual, rankings y las más recientes. */
+/** Request activity: monthly chart, rankings and the most recent ones. */
 export class LoadRequestsOverviewUseCase {
   constructor(private readonly repo: DashboardRepository) {}
 
@@ -20,8 +20,8 @@ export class LoadRequestsOverviewUseCase {
 }
 
 /**
- * Estado del catálogo. Sin permiso para leer categorías (`withCategories` false) no las pide:
- * el reparto por categoría queda vacío.
+ * Catalog status. Without permission to read categories (`withCategories` false) it doesn't request them:
+ * the breakdown by category stays empty.
  */
 export class LoadCatalogHealthUseCase {
   constructor(private readonly repo: DashboardRepository) {}

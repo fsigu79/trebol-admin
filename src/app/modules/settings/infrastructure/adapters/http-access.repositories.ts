@@ -12,7 +12,7 @@ import {
   UserRepository,
 } from '../../domain/ports/access.repository';
 
-/** Usuario como lo envía el backend (fechas como texto ISO). */
+/** User as the backend sends it (dates as ISO strings). */
 interface UserDto extends Omit<AdminUser, 'lastLoginAt'> {
   lastLoginAt: string | null;
 }
@@ -46,7 +46,7 @@ const toUser = (dto: UserDto): AdminUser => ({
   roles: dto.roles.map(({ id, code, name }) => ({ id, code, name })),
 });
 
-/** Adaptador HTTP: {apiUrl}/roles y {apiUrl}/permissions. */
+/** HTTP adapter: {apiUrl}/roles and {apiUrl}/permissions. */
 @Injectable()
 export class HttpRoleRepository extends RoleRepository {
   private readonly http = inject(HttpClient);
@@ -54,37 +54,37 @@ export class HttpRoleRepository extends RoleRepository {
   private readonly base = `${this.api}/roles`;
 
   override listPermissions(): Promise<Permission[]> {
-    return call(this.http.get<Permission[]>(`${this.api}/permissions`), 'No se pudo cargar el catálogo de permisos.');
+    return call(this.http.get<Permission[]>(`${this.api}/permissions`), "Couldn't load the permissions catalog.");
   }
 
   override async list(): Promise<Role[]> {
-    return (await call(this.http.get<Role[]>(this.base), 'No se pudieron cargar los roles.')).map(toRole);
+    return (await call(this.http.get<Role[]>(this.base), "Couldn't load the roles.")).map(toRole);
   }
 
   override async get(id: string): Promise<Role> {
-    return toRole(await call(this.http.get<Role>(`${this.base}/${id}`), 'No se pudo cargar el rol.'));
+    return toRole(await call(this.http.get<Role>(`${this.base}/${id}`), "Couldn't load the role."));
   }
 
   override async create(input: RoleInput): Promise<Role> {
-    return toRole(await call(this.http.post<Role>(this.base, input), 'No se pudo crear el rol.'));
+    return toRole(await call(this.http.post<Role>(this.base, input), "Couldn't create the role."));
   }
 
   override async update(id: string, changes: { name: string; description: string | null }): Promise<Role> {
-    return toRole(await call(this.http.patch<Role>(`${this.base}/${id}`, changes), 'No se pudo guardar el rol.'));
+    return toRole(await call(this.http.patch<Role>(`${this.base}/${id}`, changes), "Couldn't save the role."));
   }
 
   override async setPermissions(id: string, permissions: string[]): Promise<Role> {
     return toRole(
-      await call(this.http.put<Role>(`${this.base}/${id}/permissions`, { permissions }), 'No se pudieron guardar los permisos.'),
+      await call(this.http.put<Role>(`${this.base}/${id}/permissions`, { permissions }), "Couldn't save the permissions."),
     );
   }
 
   override async remove(id: string): Promise<void> {
-    await call(this.http.delete<void>(`${this.base}/${id}`), 'No se pudo eliminar el rol.');
+    await call(this.http.delete<void>(`${this.base}/${id}`), "Couldn't delete the role.");
   }
 }
 
-/** Adaptador HTTP: {apiUrl}/users. */
+/** HTTP adapter: {apiUrl}/users. */
 @Injectable()
 export class HttpUserRepository extends UserRepository {
   private readonly http = inject(HttpClient);
@@ -96,30 +96,30 @@ export class HttpUserRepository extends UserRepository {
     if (isActive !== undefined) params = params.set('isActive', isActive);
     const dto = await call(
       this.http.get<{ items: UserDto[]; total: number; page: number; limit: number }>(this.base, { params }),
-      'No se pudieron cargar los usuarios.',
+      "Couldn't load the users.",
     );
     return { ...dto, items: dto.items.map(toUser) };
   }
 
   override async create(input: NewUserInput): Promise<AdminUser> {
-    return toUser(await call(this.http.post<UserDto>(this.base, input), 'No se pudo crear el usuario.'));
+    return toUser(await call(this.http.post<UserDto>(this.base, input), "Couldn't create the user."));
   }
 
   override async update(id: string, changes: UserChanges): Promise<AdminUser> {
-    return toUser(await call(this.http.patch<UserDto>(`${this.base}/${id}`, changes), 'No se pudo guardar el usuario.'));
+    return toUser(await call(this.http.patch<UserDto>(`${this.base}/${id}`, changes), "Couldn't save the user."));
   }
 
   override async setRoles(id: string, roleIds: string[]): Promise<AdminUser> {
     return toUser(
-      await call(this.http.put<UserDto>(`${this.base}/${id}/roles`, { roleIds }), 'No se pudieron guardar los roles.'),
+      await call(this.http.put<UserDto>(`${this.base}/${id}/roles`, { roleIds }), "Couldn't save the roles."),
     );
   }
 
   override async resetPassword(id: string, password: string): Promise<void> {
-    await call(this.http.put<void>(`${this.base}/${id}/password`, { password }), 'No se pudo cambiar la contraseña.');
+    await call(this.http.put<void>(`${this.base}/${id}/password`, { password }), "Couldn't change the password.");
   }
 
   override async remove(id: string): Promise<void> {
-    await call(this.http.delete<void>(`${this.base}/${id}`), 'No se pudo eliminar el usuario.');
+    await call(this.http.delete<void>(`${this.base}/${id}`), "Couldn't delete the user.");
   }
 }

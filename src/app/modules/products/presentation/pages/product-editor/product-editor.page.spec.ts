@@ -109,21 +109,21 @@ describe('ProductEditorPage', () => {
     return { el, button, settle, save, check, fixture };
   }
 
-  it('muestra las fotos guardadas con la principal primero', async () => {
+  it('shows the saved photos with the main one first', async () => {
     const { el } = await setup('p1');
     const items = el.querySelectorAll('#product-gallery li');
     expect(items).toHaveLength(2);
-    expect(items[0].textContent).toContain('Principal');
-    expect(el.querySelector('#product-photo-count')!.textContent).toContain('2 de 8 fotos');
+    expect(items[0].textContent).toContain('Main');
+    expect(el.querySelector('#product-photo-count')!.textContent).toContain('2 of 8 photos');
   });
 
-  it('hacer principal la segunda foto habilita publicar y envía el nuevo orden', async () => {
+  it('making the second photo main enables publish and sends the new order', async () => {
     const { el, button, settle, save } = await setup('p1');
-    expect(button('Publicar cambios').disabled).toBe(true);
-    el.querySelectorAll('#product-gallery li')[1].querySelector<HTMLButtonElement>('button[aria-label="Hacer principal"]')!.click();
+    expect(button('Publish changes').disabled).toBe(true);
+    el.querySelectorAll('#product-gallery li')[1].querySelector<HTMLButtonElement>('button[aria-label="Make main"]')!.click();
     await settle();
-    expect(button('Publicar cambios').disabled).toBe(false);
-    button('Publicar cambios').click();
+    expect(button('Publish changes').disabled).toBe(false);
+    button('Publish changes').click();
     await settle();
     expect(save).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -132,13 +132,13 @@ describe('ProductEditorPage', () => {
     );
   });
 
-  it('un producto nuevo activo sin fotos no se puede crear', async () => {
+  it('a new active product without photos cannot be created', async () => {
     const { el, button } = await setup('new');
-    expect(el.textContent).toContain('Agrega al menos una foto');
-    expect(button('Crear producto').disabled).toBe(true);
+    expect(el.textContent).toContain('Add at least one photo');
+    expect(button('Create product').disabled).toBe(true);
   });
 
-  it('muestra la categoría guardada y envía la nueva elegida en el desplegable', async () => {
+  it('shows the saved category and sends the new one chosen in the dropdown', async () => {
     const { el, button, settle, save, fixture } = await setup('p1');
     await settle();
     expect(el.querySelector('#product-category')!.textContent).toContain('Rosas');
@@ -146,12 +146,12 @@ describe('ProductEditorPage', () => {
     (el.querySelector('#product-category .mat-mdc-select-trigger') as HTMLElement).click();
     await settle();
     const options = [...document.querySelectorAll('mat-option')].map((o) => o.textContent!.trim());
-    expect(options).toEqual(['Sin categoría', 'Mix boxes', 'Rosas']);
+    expect(options).toEqual(['No category', 'Mix boxes', 'Rosas']);
     ([...document.querySelectorAll('mat-option')].find((o) => o.textContent!.includes('Mix boxes')) as HTMLElement).click();
     await settle();
 
-    expect(button('Publicar cambios').disabled).toBe(false);
-    button('Publicar cambios').click();
+    expect(button('Publish changes').disabled).toBe(false);
+    button('Publish changes').click();
     await settle();
     expect(save).toHaveBeenCalledWith(
       expect.objectContaining({ content: { name: 'Freedom Rose', isActive: true, isBestSeller: true, categoryId: 'c2' } }),
@@ -159,16 +159,16 @@ describe('ProductEditorPage', () => {
     fixture.destroy();
   });
 
-  it('el switch Best seller cambia el aviso y se envía al publicar', async () => {
+  it('the Best seller switch changes the hint and is sent on publish', async () => {
     const { el, button, settle, save, fixture } = await setup('p1');
     await settle();
-    expect(el.querySelector('#product-best-seller-hint')!.textContent).toContain('Sale en la sección Best Sellers');
-    expect(el.querySelector('#product-preview-status')!.textContent).toContain('En Best Sellers al publicar');
+    expect(el.querySelector('#product-best-seller-hint')!.textContent).toContain('Appears in the home page Best Sellers section');
+    expect(el.querySelector('#product-preview-status')!.textContent).toContain('In Best Sellers when published');
     el.querySelector<HTMLButtonElement>('#product-best-seller button[role="switch"]')!.click();
     await settle();
-    expect(el.querySelector('#product-best-seller-hint')!.textContent).toContain('No sale en la sección');
-    expect(el.querySelector('#product-preview-status')!.textContent).toContain('Activo, fuera de Best Sellers');
-    button('Publicar cambios').click();
+    expect(el.querySelector('#product-best-seller-hint')!.textContent).toContain('Not in the home page Best Sellers section');
+    expect(el.querySelector('#product-preview-status')!.textContent).toContain('Active, not in Best Sellers');
+    button('Publish changes').click();
     await settle();
     expect(save).toHaveBeenCalledWith(
       expect.objectContaining({ content: expect.objectContaining({ isActive: true, isBestSeller: false }) }),
@@ -176,24 +176,24 @@ describe('ProductEditorPage', () => {
     fixture.destroy();
   });
 
-  it('solo ofrece categorías activas, salvo la que el producto ya tiene', async () => {
+  it('only offers active categories, except the one the product already has', async () => {
     const { el, settle, fixture } = await setup('p1', [
       CATEGORIES[0],
       { ...CATEGORIES[1], isActive: false },
       { id: 'c3', name: 'Spray', isActive: false, productCount: 0, updatedAt: new Date() },
     ]);
     await settle();
-    expect(el.querySelector('#product-category-hint')!.textContent).toContain('Está desactivada');
-    expect(el.querySelector('#product-preview figcaption')!.textContent).toContain('Sin categoría');
+    expect(el.querySelector('#product-category-hint')!.textContent).toContain("It's inactive");
+    expect(el.querySelector('#product-preview figcaption')!.textContent).toContain('No category');
 
     (el.querySelector('#product-category .mat-mdc-select-trigger') as HTMLElement).click();
     await settle();
     const options = [...document.querySelectorAll('mat-option')].map((o) => o.textContent!.replace(/\s+/g, ' ').trim());
-    expect(options).toEqual(['Sin categoría', 'Mix boxes', 'Rosas (desactivada)']);
+    expect(options).toEqual(['No category', 'Mix boxes', 'Rosas (inactive)']);
     fixture.destroy();
   });
 
-  it('"Nueva categoría" abre el formulario de categorías, la agrega al desplegable y la elige', async () => {
+  it('"New category" opens the category form, adds it to the dropdown and selects it', async () => {
     const created = { id: 'c9', name: 'Spray roses', isActive: true, productCount: 0, updatedAt: new Date() };
     const open = vi.spyOn(MatDialog.prototype, 'open').mockReturnValue({ afterClosed: () => of(created) } as never);
     vi.spyOn(MatSnackBar.prototype, 'open').mockReturnValue({} as never);
@@ -202,11 +202,11 @@ describe('ProductEditorPage', () => {
 
     el.querySelector<HTMLButtonElement>('#new-category')!.click();
     await settle();
-    await settle(); // la opción nueva se dibuja y luego mat-select muestra la elegida
+    await settle(); // the new option renders and then mat-select shows the selected one
     expect(open).toHaveBeenCalledTimes(1);
     expect(el.querySelector('#product-category')!.textContent).toContain('Spray roses');
 
-    button('Publicar cambios').click();
+    button('Publish changes').click();
     await settle();
     expect(save).toHaveBeenCalledWith(
       expect.objectContaining({ content: { name: 'Freedom Rose', isActive: true, isBestSeller: true, categoryId: 'c9' } }),
@@ -215,15 +215,15 @@ describe('ProductEditorPage', () => {
     fixture.destroy();
   });
 
-  describe('Variaciones', () => {
-    /** Lo que tiene el producto: texto de cada opción agregada. */
+  describe('Variations', () => {
+    /** What the product has: the text of each added option. */
     const added = (el: HTMLElement, group: string) =>
       [...el.querySelectorAll<HTMLElement>(`#${group} .added-option`)].map((li) =>
         [...li.children].map((c) => c.textContent!.trim()).filter(Boolean).join(' '),
       );
     const remove = (el: HTMLElement, name: string) =>
-      el.querySelector<HTMLButtonElement>(`button[aria-label="Quitar ${name}"]`)!.click();
-    /** Abre "Agregar…" y elige una opción del catálogo general. */
+      el.querySelector<HTMLButtonElement>(`button[aria-label="Remove ${name}"]`)!.click();
+    /** Opens "Add…" and picks an option from the general catalog. */
     const add = async (el: HTMLElement, trigger: string, group: string, text: string, settle: () => Promise<void>) => {
       if (!el.querySelector(`#${group}-options`)) el.querySelector<HTMLButtonElement>(`#${trigger}`)!.click();
       await settle();
@@ -233,13 +233,13 @@ describe('ProductEditorPage', () => {
     const offered = (el: HTMLElement, group: string) =>
       [...el.querySelectorAll<HTMLButtonElement>(`#${group}-options button`)].map((b) => b.textContent!.replace(/\s+/g, ' ').trim());
 
-    it('muestra la configuración propia del producto y ofrece para agregar solo las activas que no tiene', async () => {
+    it('shows the product\'s own configuration and only offers active ones it does not have', async () => {
       const { el, settle, fixture } = await setup('p1');
       await settle();
-      // Lo guardado, en su orden; Rojo está desactivado en el catálogo pero el producto lo conserva.
-      expect(added(el, 'variation-colors')).toEqual(['1 Blanco', '2 Rojo (inactivo)']);
+      // The saved ones, in order; Rojo is inactive in the catalog but the product keeps it.
+      expect(added(el, 'variation-colors')).toEqual(['1 Blanco', '2 Rojo (inactive)']);
       expect(added(el, 'variation-stem-lengths')).toEqual(['50 CM · 20 inches']);
-      // El catálogo general no se muestra hasta pedir "Agregar color"; ahí no están Blanco, Rojo ni Negro (inactivo).
+      // The general catalog is hidden until "Add color" is pressed; Blanco, Rojo and Negro (inactive) aren't there.
       expect(el.querySelector('#variation-colors-options')).toBeNull();
       el.querySelector<HTMLButtonElement>('#add-color')!.click();
       await settle();
@@ -252,21 +252,21 @@ describe('ProductEditorPage', () => {
       expect(rows[0].textContent).toContain('EB 90CM');
       expect(rows[0].querySelector<HTMLInputElement>('.box-stems')!.value).toBe('100');
       expect(el.textContent).not.toContain('Administrar');
-      expect(el.querySelector('#variation-summary')!.textContent).toContain('2 colores · 1 longitud · 1 caja');
+      expect(el.querySelector('#variation-summary')!.textContent).toContain('2 colors · 1 stem length · 1 box');
       fixture.destroy();
     });
 
-    it('envía colores en el orden elegido, longitudes en el del catálogo y las cajas; el contenido no cambia', async () => {
+    it('sends colors in the chosen order, stem lengths in catalog order and the boxes; content is unchanged', async () => {
       const { el, button, settle, save, fixture } = await setup('p1');
       await settle();
-      remove(el, 'Blanco'); // queda Rojo
+      remove(el, 'Blanco'); // Rojo remains
       await settle();
       await add(el, 'add-color', 'variation-colors', 'Rosado', settle); // Rojo, Rosado
       await add(el, 'add-stem-length', 'variation-stem-lengths', '40 CM', settle);
-      expect(added(el, 'variation-colors')).toEqual(['1 Rojo (inactivo)', '2 Rosado']);
-      expect(added(el, 'variation-stem-lengths')).toEqual(['40 CM', '50 CM · 20 inches']); // orden del catálogo
+      expect(added(el, 'variation-colors')).toEqual(['1 Rojo (inactive)', '2 Rosado']);
+      expect(added(el, 'variation-stem-lengths')).toEqual(['40 CM', '50 CM · 20 inches']); // catalog order
 
-      // Otra caja EB con otra cantidad de tallos: se permite.
+      // Another EB box with a different stem count: allowed.
       el.querySelector<HTMLButtonElement>('#add-box')!.click();
       await settle();
       (el.querySelector('#box-type-1 .mat-mdc-select-trigger') as HTMLElement).click();
@@ -277,8 +277,8 @@ describe('ProductEditorPage', () => {
       stems.dispatchEvent(new Event('input'));
       await settle();
 
-      expect(button('Publicar cambios').disabled).toBe(false);
-      button('Publicar cambios').click();
+      expect(button('Publish changes').disabled).toBe(false);
+      button('Publish changes').click();
       await settle();
       expect(save).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -296,7 +296,7 @@ describe('ProductEditorPage', () => {
       fixture.destroy();
     });
 
-    it('valida las cajas: tallos enteros de 1 a 10000 y sin repetir caja y cantidad', async () => {
+    it('validates boxes: whole stems from 1 to 10000 and no repeated box and count', async () => {
       const { el, button, settle, save, fixture } = await setup('p1');
       await settle();
       const stems = () => el.querySelectorAll<HTMLInputElement>('.box-stems');
@@ -305,16 +305,16 @@ describe('ProductEditorPage', () => {
       stems()[0].value = '0';
       stems()[0].dispatchEvent(new Event('input'));
       await settle();
-      expect(errors()).toEqual(['La cantidad de tallos debe ser un número entero entre 1 y 10000.']);
+      expect(errors()).toEqual(['Stem count must be a whole number between 1 and 10000.']);
 
       stems()[0].value = '100';
       stems()[0].dispatchEvent(new Event('input'));
       el.querySelector<HTMLButtonElement>('#add-box')!.click();
       await settle();
-      button('Publicar cambios').click(); // la fila nueva está vacía
+      button('Publish changes').click(); // the new row is empty
       await settle();
       expect(save).not.toHaveBeenCalled();
-      expect(errors()).toEqual(['Elige el tipo de caja.']);
+      expect(errors()).toEqual(['Choose the box type.']);
 
       (el.querySelector('#box-type-1 .mat-mdc-select-trigger') as HTMLElement).click();
       await settle();
@@ -322,47 +322,47 @@ describe('ProductEditorPage', () => {
       stems()[1].value = '100';
       stems()[1].dispatchEvent(new Event('input'));
       await settle();
-      expect(errors()).toEqual(['Esta caja ya está con esa cantidad de tallos.']);
-      button('Publicar cambios').click();
+      expect(errors()).toEqual(['This box is already listed with that stem count.']);
+      button('Publish changes').click();
       await settle();
       expect(save).not.toHaveBeenCalled();
 
-      el.querySelector<HTMLButtonElement>('button[aria-label="Quitar caja 2"]')!.click();
+      el.querySelector<HTMLButtonElement>('button[aria-label="Remove box 2"]')!.click();
       await settle();
       expect(errors()).toEqual([]);
       fixture.destroy();
     });
 
-    it('descartar vuelve a las variaciones guardadas', async () => {
+    it('discard goes back to the saved variations', async () => {
       const { el, button, settle, fixture } = await setup('p1');
       await settle();
       await add(el, 'add-color', 'variation-colors', 'Rosado', settle);
-      el.querySelector<HTMLButtonElement>('button[aria-label="Quitar caja 1"]')!.click();
+      el.querySelector<HTMLButtonElement>('button[aria-label="Remove box 1"]')!.click();
       await settle();
-      expect(el.querySelector('#product-status')!.textContent).toContain('Cambios sin publicar');
-      button('Descartar').click();
+      expect(el.querySelector('#product-status')!.textContent).toContain('Unpublished changes');
+      button('Discard').click();
       await settle();
-      expect(added(el, 'variation-colors')).toEqual(['1 Blanco', '2 Rojo (inactivo)']);
+      expect(added(el, 'variation-colors')).toEqual(['1 Blanco', '2 Rojo (inactive)']);
       expect(el.querySelectorAll('#variation-boxes .variation-box')).toHaveLength(1);
-      expect(button('Publicar cambios').disabled).toBe(true);
+      expect(button('Publish changes').disabled).toBe(true);
       fixture.destroy();
     });
 
-    it('con catálogos vacíos lo avisa; un producto nuevo envía variaciones vacías', async () => {
+    it('with empty catalogs it says so; a new product sends empty variations', async () => {
       const { el, button, settle, save, fixture } = await setup('new', CATEGORIES, {});
       await settle();
-      expect(el.textContent).toContain('Aún no hay colores activos.');
-      expect(el.textContent).toContain('Aún no hay longitudes activas.');
-      expect(el.textContent).toContain('Aún no hay cajas activas.');
+      expect(el.textContent).toContain('No active colors yet.');
+      expect(el.textContent).toContain('No active stem lengths yet.');
+      expect(el.textContent).toContain('No active boxes yet.');
       expect(el.querySelector('#add-box')).toBeNull();
 
       el.querySelector<HTMLButtonElement>('#product-active-label')?.closest('div')?.parentElement
-        ?.querySelector<HTMLButtonElement>('button[role="switch"]')!.click(); // inactivo: no exige fotos
+        ?.querySelector<HTMLButtonElement>('button[role="switch"]')!.click(); // inactive: no photos required
       const name = el.querySelector<HTMLInputElement>('#product-name')!;
-      name.value = 'Nuevo';
+      name.value = 'New';
       name.dispatchEvent(new Event('input'));
       await settle();
-      button('Crear producto').click();
+      button('Create product').click();
       await settle();
       expect(save).toHaveBeenCalledWith(
         expect.objectContaining({ variations: { colorIds: [], stemLengthIds: [], boxes: [] } }),
@@ -370,7 +370,7 @@ describe('ProductEditorPage', () => {
       fixture.destroy();
     });
   });
-  describe('Página del producto', () => {
+  describe('Product page', () => {
     const input = (el: HTMLElement, selector: string) => el.querySelector<HTMLInputElement>(selector)!;
     const type = (el: HTMLElement, selector: string, value: string) => {
       const field = input(el, selector);
@@ -382,7 +382,7 @@ describe('ProductEditorPage', () => {
       [...el.querySelectorAll('#product-specs .spec-row')].map(
         (row) => `${row.querySelector<HTMLInputElement>('.spec-label')!.value}=${row.querySelector<HTMLInputElement>('.spec-value')!.value}`,
       );
-    /** Espera la consulta de disponibilidad (con su pausa tras la última tecla). */
+    /** Waits for the availability check (with its pause after the last keystroke). */
     const waitCheck = async (settle: () => Promise<void>) => {
       await new Promise((resolve) => setTimeout(resolve, SLUG_CHECK_DELAY_MS + 50));
       await settle();
@@ -390,7 +390,7 @@ describe('ProductEditorPage', () => {
     const sentPage = (save: { mock: { calls: unknown[][] } }) =>
       (save.mock.calls.at(-1)![0] as { page: { slug: string; subtitle: string; description: string; specs: unknown[] } }).page;
 
-    it('carga la URL, el subtítulo, la descripción y los detalles guardados', async () => {
+    it('loads the saved URL, subtitle, description and details', async () => {
       const { el, settle, fixture } = await setup('p1');
       await settle();
       expect(input(el, '#product-slug').value).toBe('freedom-rose');
@@ -401,7 +401,7 @@ describe('ProductEditorPage', () => {
       fixture.destroy();
     });
 
-    it('el inicio de la URL sigue a la categoría elegida (o /shop-all/ sin categoría)', async () => {
+    it('the URL prefix follows the chosen category (or /shop-all/ without one)', async () => {
       const { el, settle, fixture } = await setup('p1');
       await settle();
       const prefix = () => el.querySelector('#product-slug-prefix')!.textContent!.trim();
@@ -414,30 +414,30 @@ describe('ProductEditorPage', () => {
       };
       await choose('Mix boxes');
       expect(prefix()).toBe('/mix-boxes/');
-      await choose('Sin categoría');
+      await choose('No category');
       expect(prefix()).toBe('/shop-all/');
       fixture.destroy();
     });
 
-    it('producto nuevo: la URL sigue al nombre hasta que se escribe a mano', async () => {
+    it('new product: the URL follows the name until typed by hand', async () => {
       const { el, settle, fixture } = await setup('new');
       await settle();
       type(el, '#product-name', 'Rosa Ñandú & Co');
       await settle();
       expect(input(el, '#product-slug').value).toBe('rosa-nandu-and-co');
-      expect(el.querySelector('#product-slug-hint')!.textContent).toContain('Se arma con el nombre');
+      expect(el.querySelector('#product-slug-hint')!.textContent).toContain('Built from the name');
 
       type(el, '#product-slug', '  Mi Rosa  ');
       blur(el, '#product-slug');
       await settle();
-      expect(input(el, '#product-slug').value).toBe('mi-rosa'); // ordenada al salir del campo
-      type(el, '#product-name', 'Otro nombre');
+      expect(input(el, '#product-slug').value).toBe('mi-rosa'); // tidied on leaving the field
+      type(el, '#product-name', 'Another name');
       await settle();
-      expect(input(el, '#product-slug').value).toBe('mi-rosa'); // ya no sigue al nombre
+      expect(input(el, '#product-slug').value).toBe('mi-rosa'); // no longer follows the name
       fixture.destroy();
     });
 
-    it('producto guardado: cambiar el nombre no cambia la URL', async () => {
+    it('saved product: changing the name does not change the URL', async () => {
       const { el, settle, fixture } = await setup('p1');
       await settle();
       type(el, '#product-name', 'Freedom Rose XL');
@@ -446,77 +446,77 @@ describe('ProductEditorPage', () => {
       fixture.destroy();
     });
 
-    it('un slug que ya usa otro producto se avisa y no deja publicar', async () => {
+    it('a slug used by another product is flagged and blocks publishing', async () => {
       const { el, button, settle, save, check, fixture } = await setup('p1');
       await settle();
       type(el, '#product-slug', 'cupid-love');
-      fixture.detectChanges(); // sin esperar la consulta
-      expect(el.querySelector('#product-slug-hint')!.textContent).toContain('Comprobando');
-      expect(button('Publicar cambios').disabled).toBe(true); // mientras se consulta
+      fixture.detectChanges(); // without waiting for the check
+      expect(el.querySelector('#product-slug-hint')!.textContent).toContain('Checking');
+      expect(button('Publish changes').disabled).toBe(true); // while checking
       await waitCheck(settle);
       expect(check).toHaveBeenLastCalledWith('cupid-love', 'p1');
-      expect(el.querySelector('#product-slug-hint')!.textContent).toContain('Ese slug ya lo usa otro producto.');
+      expect(el.querySelector('#product-slug-hint')!.textContent).toContain('Another product already uses that slug.');
       expect(input(el, '#product-slug').getAttribute('aria-invalid')).toBe('true');
-      expect(button('Publicar cambios').disabled).toBe(true);
+      expect(button('Publish changes').disabled).toBe(true);
 
       type(el, '#product-slug', 'freedom-rose-ecuador');
       await waitCheck(settle);
-      expect(el.querySelector('#product-slug-hint')!.textContent).toContain('dejarán de funcionar');
-      expect(button('Publicar cambios').disabled).toBe(false);
-      button('Publicar cambios').click();
+      expect(el.querySelector('#product-slug-hint')!.textContent).toContain('will stop working');
+      expect(button('Publish changes').disabled).toBe(false);
+      button('Publish changes').click();
       await settle();
       expect(sentPage(save).slug).toBe('freedom-rose-ecuador');
       fixture.destroy();
     });
 
-    it('formato inválido: se avisa en el campo y no se guarda', async () => {
+    it('invalid format: flagged on the field and not saved', async () => {
       const { el, button, settle, save, check, fixture } = await setup('p1');
       await settle();
       type(el, '#product-slug', 'rosa_roja');
       await settle();
-      expect(el.querySelector('#product-slug-hint')!.textContent).toContain('Solo minúsculas, números y guiones');
-      button('Publicar cambios').click();
+      expect(el.querySelector('#product-slug-hint')!.textContent).toContain('Lowercase letters, numbers and hyphens');
+      button('Publish changes').click();
       await settle();
       expect(save).not.toHaveBeenCalled();
-      expect(check).not.toHaveBeenCalled(); // con formato inválido no se consulta
+      expect(check).not.toHaveBeenCalled(); // with an invalid format it isn't checked
       fixture.destroy();
     });
 
-    it('un 409 al guardar se marca en el campo de la URL', async () => {
+    it('a 409 on save is flagged on the URL field', async () => {
       const { el, button, settle, save, fixture } = await setup('p1');
       await settle();
-      save.mockRejectedValueOnce(new DomainError('Ese slug ya lo usa otro producto.', PRODUCT_SLUG_TAKEN));
-      type(el, '#product-subtitle', 'Otro subtítulo');
+      save.mockRejectedValueOnce(new DomainError('Another product already uses that slug.', PRODUCT_SLUG_TAKEN));
+      type(el, '#product-subtitle', 'Another subtitle');
       await settle();
-      button('Publicar cambios').click();
+      button('Publish changes').click();
       await settle();
       expect(save).toHaveBeenCalledTimes(1);
-      expect(el.querySelector('#product-slug-hint')!.textContent).toContain('Ese slug ya lo usa otro producto.');
+      expect(el.querySelector('#product-slug-hint')!.textContent).toContain('Another product already uses that slug.');
       expect(input(el, '#product-slug').getAttribute('aria-invalid')).toBe('true');
-      expect(button('Publicar cambios').disabled).toBe(true);
+      expect(button('Publish changes').disabled).toBe(true);
       fixture.destroy();
     });
 
-    it('detalles: agregar, quitar y reordenar; se envían en orden junto con los textos', async () => {
+    it('details: add, remove and reorder; sent in order along with the texts', async () => {
       const { el, button, settle, save, fixture } = await setup('p1');
       await settle();
-      el.querySelector<HTMLButtonElement>('button[aria-label="Quitar detalle 2"]')!.click(); // sin Vase Life
+      el.querySelector<HTMLButtonElement>('button[aria-label="Remove detail 2"]')!.click(); // without Vase Life
       await settle();
-      el.querySelector<HTMLButtonElement>('button[aria-label="Subir detalle 2"]')!.click(); // Role antes que Type
+      el.querySelector<HTMLButtonElement>('button[aria-label="Move detail 2 up"]')!.click(); // Role before Type
       await settle();
       el.querySelector<HTMLButtonElement>('#add-spec')!.click();
       await settle();
       type(el, '#spec-label-2', 'Bud Size');
       type(el, '#spec-value-2', '5 cm');
-      type(el, '#product-subtitle', 'Nuevo subtítulo');
+      type(el, '#product-subtitle', 'New subtitle');
       type(el, '#product-description', '');
       await settle();
       expect(specs(el)).toEqual(['Role=Focal', 'Type=Rose', 'Bud Size=5 cm']);
-      button('Publicar cambios').click();
+      button('Publish changes').click();
       await settle();
       expect(sentPage(save)).toEqual({
         slug: 'freedom-rose',
-        subtitle: 'Nuevo subtítulo',
+        subtitle: 'New subtitle',
         description: '',
         specs: [
           { label: 'Role', value: 'Focal' },
@@ -527,7 +527,7 @@ describe('ProductEditorPage', () => {
       fixture.destroy();
     });
 
-    it('sin detalles ofrece los habituales; cada fila exige detalle y valor', async () => {
+    it('without details offers the usual ones; each row requires a detail and a value', async () => {
       const { el, button, settle, save, fixture } = await setup('new');
       await settle();
       expect(el.querySelector('#specs-empty')).not.toBeNull();
@@ -536,33 +536,33 @@ describe('ProductEditorPage', () => {
       expect(specs(el)).toEqual(['Type=', 'Vase Life=', 'Bud Size=', 'Bud Diameter=', 'Petal Count=', 'Role=']);
 
       el.querySelector<HTMLButtonElement>('#product-active-label')?.closest('div')?.parentElement
-        ?.querySelector<HTMLButtonElement>('button[role="switch"]')!.click(); // inactivo: no exige fotos
-      type(el, '#product-name', 'Nueva rosa');
+        ?.querySelector<HTMLButtonElement>('button[role="switch"]')!.click(); // inactive: no photos required
+      type(el, '#product-name', 'New rose');
       await settle();
-      button('Crear producto').click();
+      button('Create product').click();
       await settle();
       expect(save).not.toHaveBeenCalled();
       const errors = [...el.querySelectorAll('.spec-error')].map((e) => e.textContent!.trim());
       expect(errors).toHaveLength(6);
-      expect(errors[0]).toBe('Escribe el valor del detalle.');
+      expect(errors[0]).toBe('Enter the detail value.');
       fixture.destroy();
     });
 
-    it('descartar vuelve a la URL, los textos y los detalles guardados', async () => {
+    it('discard goes back to the saved URL, texts and details', async () => {
       const { el, button, settle, fixture } = await setup('p1');
       await settle();
       type(el, '#product-slug', 'otra-url');
-      type(el, '#product-subtitle', 'Otro');
-      el.querySelector<HTMLButtonElement>('button[aria-label="Quitar detalle 1"]')!.click();
-      el.querySelector<HTMLButtonElement>('button[aria-label="Bajar detalle 1"]')!.click();
+      type(el, '#product-subtitle', 'Other');
+      el.querySelector<HTMLButtonElement>('button[aria-label="Remove detail 1"]')!.click();
+      el.querySelector<HTMLButtonElement>('button[aria-label="Move detail 1 down"]')!.click();
       await settle();
-      expect(el.querySelector('#product-status')!.textContent).toContain('Cambios sin publicar');
-      button('Descartar').click();
+      expect(el.querySelector('#product-status')!.textContent).toContain('Unpublished changes');
+      button('Discard').click();
       await settle();
       expect(input(el, '#product-slug').value).toBe('freedom-rose');
       expect(input(el, '#product-subtitle').value).toBe('From Ecuador');
       expect(specs(el)).toEqual(['Type=Rose', 'Vase Life=15 days', 'Role=Focal']);
-      expect(button('Publicar cambios').disabled).toBe(true);
+      expect(button('Publish changes').disabled).toBe(true);
       fixture.destroy();
     });
   });

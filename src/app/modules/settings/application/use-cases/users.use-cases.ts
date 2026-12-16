@@ -16,7 +16,7 @@ export interface UserForm {
   phone: string;
   isActive: boolean;
   roleIds: string[];
-  /** Solo al crear. */
+  /** Only on create. */
   password?: string;
 }
 
@@ -28,7 +28,7 @@ export class ListUsersUseCase {
   }
 }
 
-/** Crea el usuario, o guarda solo lo que cambió (datos y roles van por rutas distintas). */
+/** Creates the user, or saves only what changed (details and roles go through separate routes). */
 export class SaveUserUseCase {
   constructor(private readonly repository: UserRepository) {}
 
@@ -37,7 +37,7 @@ export class SaveUserUseCase {
     const firstName = form.firstName.trim();
     const lastName = form.lastName.trim();
     const phone = form.phone.trim() || null;
-    if (!firstName || !lastName) throw new DomainError('Escribe nombre y apellido.', 'USER_NAME_REQUIRED');
+    if (!firstName || !lastName) throw new DomainError('Enter first and last name.', 'USER_NAME_REQUIRED');
     const roleIds = [...new Set(form.roleIds)];
 
     if (!current) {

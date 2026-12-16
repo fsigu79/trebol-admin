@@ -30,10 +30,10 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
     ),
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
-    // Sesión global: la usan el interceptor, los guards, el header y el menú.
+    // Global session: used by the interceptor, the guards, the header and the menu.
     provideAuth(),
     importProvidersFrom(TablerIconsModule.pick(TABLER_ICONS)),
-    // Contadores del menú lateral (cada módulo registra el suyo).
+    // Side menu counters (each module registers its own).
     provideProductsNavBadge(),
     provideQuoteRequestsNavBadge(),
   ],

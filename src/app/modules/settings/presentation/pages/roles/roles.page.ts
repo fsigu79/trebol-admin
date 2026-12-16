@@ -9,7 +9,7 @@ import { UiPillComponent } from '@shared/ui/pill.component';
 import { ListRolesUseCase } from '../../../application/use-cases/roles.use-cases';
 import { Role, SUPER_ADMIN_ROLE } from '../../../domain/models/access';
 
-/** Configuración › Roles y permisos: cada rol con cuántos permisos otorga y cuántos usuarios lo tienen. */
+/** Settings › Roles & permissions: each role with how many permissions it grants and how many users have it. */
 @Component({
   selector: 'app-roles-page',
   imports: [MaterialModule, TablerIconsModule, RouterLink, UiCardComponent, UiPillComponent],
@@ -34,7 +34,7 @@ export class RolesPage implements OnInit {
     try {
       this.roles.set(await this.listRoles.execute());
     } catch (error) {
-      this.loadError.set(error instanceof DomainError ? error.message : 'No se pudieron cargar los roles.');
+      this.loadError.set(error instanceof DomainError ? error.message : "Couldn't load the roles.");
     }
   }
 }

@@ -21,7 +21,7 @@ const dto = (extra: object = {}) => ({
   ...extra,
 });
 
-describe('HttpProductRepository (variaciones)', () => {
+describe('HttpProductRepository (variations)', () => {
   let repo: ProductRepository;
   let http: HttpTestingController;
 
@@ -40,7 +40,7 @@ describe('HttpProductRepository (variaciones)', () => {
 
   afterEach(() => http.verify());
 
-  it('lee colores, longitudes y cajas en orden', async () => {
+  it('reads colors, stem lengths and boxes in order', async () => {
     const pending = repo.get('p1');
     http.expectOne(`${API}/products/p1`).flush(
       dto({
@@ -58,14 +58,14 @@ describe('HttpProductRepository (variaciones)', () => {
     expect(product.boxes.map((b) => b.stemsPerBox)).toEqual([100, 120]);
   });
 
-  it('sin variaciones en la respuesta, quedan vacías', async () => {
+  it('without variations in the response, they stay empty', async () => {
     const pending = repo.get('p1');
     http.expectOne(`${API}/products/p1`).flush(dto());
     const product = await pending;
     expect([product.colors, product.stemLengths, product.boxes]).toEqual([[], [], []]);
   });
 
-  it('el PUT envía las variaciones solo si se incluyen', async () => {
+  it('the PUT sends variations only if included', async () => {
     const content = { name: 'Freedom', isActive: true, isBestSeller: false, categoryId: null };
     const withVariations = repo.update('p1', {
       ...content,
@@ -90,7 +90,7 @@ describe('HttpProductRepository (variaciones)', () => {
     second.flush(dto());
     await onlyContent;
   });
-  it('lee la página del producto (slug, subtítulo, descripción y detalles en orden)', async () => {
+  it('reads the product page (slug, subtitle, description and details in order)', async () => {
     const pending = repo.get('p1');
     http.expectOne(`${API}/products/p1`).flush(
       dto({
@@ -114,13 +114,13 @@ describe('HttpProductRepository (variaciones)', () => {
     });
   });
 
-  it('sin página en la respuesta: slug vacío, textos null y sin detalles', async () => {
+  it('without a page in the response: empty slug, null texts and no details', async () => {
     const pending = repo.get('p1');
     http.expectOne(`${API}/products/p1`).flush(dto());
     expect(await pending).toMatchObject({ slug: '', subtitle: null, description: null, specs: [] });
   });
 
-  it('consulta la disponibilidad del slug con excludeId', async () => {
+  it('checks slug availability with excludeId', async () => {
     const pending = repo.slugAvailability('cupid-love', 'p1');
     const req = http.expectOne((r) => r.url === `${API}/products/slug-availability`);
     expect(req.request.params.get('slug')).toBe('cupid-love');
@@ -135,16 +135,16 @@ describe('HttpProductRepository (variaciones)', () => {
     await fresh;
   });
 
-  it('un 409 al crear o guardar es el slug ocupado', async () => {
+  it('a 409 on create or save means the slug is taken', async () => {
     const content = { name: 'Freedom', isActive: false, isBestSeller: false, categoryId: null, slug: 'cupid-love' };
     const created = repo.create(content);
     http
       .expectOne(`${API}/products`)
-      .flush({ message: 'Ese slug ya lo usa otro producto.' }, { status: 409, statusText: 'Conflict' });
-    await expect(created).rejects.toMatchObject({ code: PRODUCT_SLUG_TAKEN, message: 'Ese slug ya lo usa otro producto.' });
+      .flush({ message: 'Another product already uses that slug.' }, { status: 409, statusText: 'Conflict' });
+    await expect(created).rejects.toMatchObject({ code: PRODUCT_SLUG_TAKEN, message: 'Another product already uses that slug.' });
 
     const updated = repo.update('p1', content);
-    http.expectOne(`${API}/products/p1`).flush({ message: 'Ese slug ya lo usa otro producto.' }, { status: 409, statusText: 'Conflict' });
+    http.expectOne(`${API}/products/p1`).flush({ message: 'Another product already uses that slug.' }, { status: 409, statusText: 'Conflict' });
     await expect(updated).rejects.toMatchObject({ code: PRODUCT_SLUG_TAKEN });
   });
 });

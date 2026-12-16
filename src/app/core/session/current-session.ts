@@ -1,6 +1,6 @@
 import { Signal } from '@angular/core';
 
-/** El usuario con sesión, como lo necesitan el layout y el menú. */
+/** The signed-in user, as the layout and the menu need it. */
 export interface SessionUser {
   id: string;
   email: string;
@@ -8,19 +8,19 @@ export interface SessionUser {
   lastName: string;
   avatarUrl: string | null;
   roles: string[];
-  /** Códigos del catálogo del backend (p. ej. 'site-content.update'). SUPER_ADMIN los trae todos. */
+  /** Codes from the backend catalog (e.g. 'site-content.update'). SUPER_ADMIN has all of them. */
   permissions: string[];
 }
 
 /**
- * Puerto que `core` necesita de la sesión (header, menú). Lo implementa el módulo auth
- * (`provideAuth()`), así `core` no depende de ningún módulo.
+ * Port that `core` needs from the session (header, menu). Implemented by the auth module
+ * (`provideAuth()`), so `core` doesn't depend on any module.
  */
 export abstract class CurrentSession {
   abstract readonly user: Signal<SessionUser | null>;
   abstract hasPermission(permission: string): boolean;
-  /** Cierra la sesión en el backend y vuelve al login. */
+  /** Signs out on the backend and goes back to the login page. */
   abstract logout(): Promise<void>;
-  /** Vuelve a leer el usuario (roles y permisos) del backend, p. ej. tras editar el propio rol. */
+  /** Re-reads the user (roles and permissions) from the backend, e.g. after editing your own role. */
   abstract refresh(): Promise<void>;
 }

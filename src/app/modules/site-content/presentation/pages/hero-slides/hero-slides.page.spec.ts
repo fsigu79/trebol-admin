@@ -18,9 +18,9 @@ const slide = (id: string, title: string, isActive = true): HeroSlide => ({
   position: 0,
   isActive,
   title,
-  text: `Texto ${title}`,
-  primaryCta: { label: 'Ver', href: '#product-lines' },
-  secondaryCta: { label: 'Cotizar', href: '#closing' },
+  text: `Text ${title}`,
+  primaryCta: { label: 'View', href: '#product-lines' },
+  secondaryCta: { label: 'Get a quote', href: '#closing' },
   imageUrl: null,
   updatedAt: new Date(),
 });
@@ -62,52 +62,52 @@ describe('HeroSlidesPage', () => {
     return { el, settle, titles, rowButton, setActive, move, remove };
   }
 
-  it('lista todos los slides en orden, con su estado', async () => {
-    const { el, titles } = await setup([slide('a', 'Uno'), slide('b', 'Dos', false), slide('c', 'Tres')]);
-    expect(titles()).toEqual(['Uno', 'Dos', 'Tres']);
-    expect(el.textContent).toContain('3 de 10 · 2 activos');
+  it('lists all slides in order, with their status', async () => {
+    const { el, titles } = await setup([slide('a', 'One'), slide('b', 'Two', false), slide('c', 'Three')]);
+    expect(titles()).toEqual(['One', 'Two', 'Three']);
+    expect(el.textContent).toContain('3 of 10 · 2 active');
   });
 
-  it('sin slides muestra cómo crear el primero', async () => {
+  it('with no slides, shows how to create the first one', async () => {
     const { el } = await setup([]);
-    expect(el.textContent).toContain('Aún no hay slides');
-    expect(el.textContent).toContain('Crear el primer slide');
+    expect(el.textContent).toContain('No slides yet');
+    expect(el.textContent).toContain('Create the first slide');
   });
 
-  it('subir mueve el slide una posición', async () => {
-    const { titles, rowButton, settle, move } = await setup([slide('a', 'Uno'), slide('b', 'Dos'), slide('c', 'Tres')]);
-    expect(rowButton(0, 'Subir').disabled).toBe(true);
-    expect(rowButton(2, 'Bajar').disabled).toBe(true);
-    rowButton(2, 'Subir').click();
+  it('moving up shifts the slide one position', async () => {
+    const { titles, rowButton, settle, move } = await setup([slide('a', 'One'), slide('b', 'Two'), slide('c', 'Three')]);
+    expect(rowButton(0, 'Move up').disabled).toBe(true);
+    expect(rowButton(2, 'Move down').disabled).toBe(true);
+    rowButton(2, 'Move up').click();
     await settle();
     expect(move).toHaveBeenCalledWith(expect.any(Array), 2, 1);
-    expect(titles()).toEqual(['Uno', 'Tres', 'Dos']);
+    expect(titles()).toEqual(['One', 'Three', 'Two']);
   });
 
-  it('desactivar un slide lo actualiza en la lista', async () => {
-    const { el, settle, setActive } = await setup([slide('a', 'Uno'), slide('b', 'Dos')]);
+  it('deactivating a slide updates it in the list', async () => {
+    const { el, settle, setActive } = await setup([slide('a', 'One'), slide('b', 'Two')]);
     el.querySelectorAll('tbody tr')[1].querySelector<HTMLButtonElement>('mat-slide-toggle button')!.click();
     await settle();
     expect(setActive).toHaveBeenCalledWith(expect.objectContaining({ id: 'b' }), false);
-    expect(el.textContent).toContain('2 de 10 · 1 activos');
+    expect(el.textContent).toContain('2 of 10 · 1 active');
   });
 
-  it('borrar pide confirmación y saca el slide de la lista', async () => {
-    const { titles, rowButton, settle, remove } = await setup([slide('a', 'Uno'), slide('b', 'Dos')]);
+  it('deleting asks for confirmation and removes the slide from the list', async () => {
+    const { titles, rowButton, settle, remove } = await setup([slide('a', 'One'), slide('b', 'Two')]);
     vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
-    rowButton(0, 'Borrar').click();
+    rowButton(0, 'Delete').click();
     await settle();
     expect(remove).not.toHaveBeenCalled();
-    rowButton(0, 'Borrar').click();
+    rowButton(0, 'Delete').click();
     await settle();
     expect(remove).toHaveBeenCalledWith('a');
-    expect(titles()).toEqual(['Dos']);
+    expect(titles()).toEqual(['Two']);
   });
 
-  it(`con ${MAX_HERO_SLIDES} slides no deja crear más`, async () => {
+  it(`with ${MAX_HERO_SLIDES} slides it doesn't allow creating more`, async () => {
     const many = Array.from({ length: MAX_HERO_SLIDES }, (_, i) => slide(`s${i}`, `S${i}`));
     const { el } = await setup(many);
-    const create = [...el.querySelectorAll('a')].find((a) => a.textContent!.includes('Nuevo slide'))!;
+    const create = [...el.querySelectorAll('a')].find((a) => a.textContent!.includes('New slide'))!;
     expect(create.getAttribute('aria-disabled')).toBe('true');
   });
 });

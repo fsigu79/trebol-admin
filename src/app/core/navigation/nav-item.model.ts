@@ -1,13 +1,13 @@
-/** Entrada del menú lateral: un título de sección (`navCap`) o un enlace. */
+/** Side menu entry: a section title (`navCap`) or a link. */
 export interface NavItem {
   navCap?: string;
   displayName?: string;
   route?: string;
-  /** Icono Tabler registrado en core/config/tabler-icons.ts (p. ej. 'package'). */
+  /** Tabler icon registered in core/config/tabler-icons.ts (e.g. 'package'). */
   icon?: string;
-  /** Permiso del backend necesario para ver la entrada (p. ej. 'site-content.update'). */
+  /** Backend permission required to see the entry (e.g. 'site-content.update'). */
   permission?: string;
-  /** Contador junto al nombre: clave de una fuente registrada en NAV_BADGE_SOURCES (p. ej. 'products'). */
+  /** Counter next to the name: key of a source registered in NAV_BADGE_SOURCES (e.g. 'products'). */
   badge?: string;
   external?: boolean;
   disabled?: boolean;

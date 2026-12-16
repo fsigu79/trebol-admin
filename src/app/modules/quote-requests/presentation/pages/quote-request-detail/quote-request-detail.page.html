@@ -3,31 +3,31 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
       <span class="text-sm text-danger" role="alert">{{ message }}</span>
       <div class="flex items-center gap-2">
-        <a [routerLink]="listUrl" queryParamsHandling="preserve" class="ui-btn ui-btn-ghost">Volver a solicitudes</a>
-        <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Reintentar</button>
+        <a [routerLink]="listUrl" queryParamsHandling="preserve" class="ui-btn ui-btn-ghost">Back to requests</a>
+        <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Retry</button>
       </div>
     </div>
   </ui-card>
 } @else if (request(); as request) {
   <div class="flex flex-col gap-4">
-    <!-- Encabezado fijo bajo la barra superior: volver, nombre, estado y acciones -->
+    <!-- Header pinned under the top bar: back, name, status and actions -->
     <div id="quote-request-actions-bar"
       class="sticky top-16 z-10 -mx-6 -mt-6 flex flex-wrap items-center gap-3 border-b border-line bg-canvas/90 px-6 py-2.5 backdrop-blur">
       <a [routerLink]="listUrl" queryParamsHandling="preserve" class="ui-icon-btn border border-line bg-surface"
-        matTooltip="Volver a solicitudes" aria-label="Volver a solicitudes">
+        matTooltip="Back to requests" aria-label="Back to requests">
         <i-tabler name="arrow-left" class="icon-18"></i-tabler>
       </a>
       <div class="flex min-w-0 flex-1 basis-48 flex-wrap items-center gap-x-3 gap-y-1">
         <h1 class="truncate text-xl font-bold text-ink sm:text-2xl">{{ name() }}</h1>
         <span id="quote-request-reference" class="font-mono text-sm font-semibold text-ink-muted"
-          matTooltip="Número de solicitud (el cliente lo ve al enviarla)">{{ request.reference }}</span>
+          matTooltip="Request number (the customer sees it on submission)">{{ request.reference }}</span>
         <ui-pill id="quote-request-type" [tone]="typeTones[request.type]">{{ typeLabels[request.type] }}</ui-pill>
         <ui-pill id="quote-request-status" [tone]="tones[request.status]" [dot]="true">{{ labels[request.status] }}</ui-pill>
       </div>
       <div class="ml-auto flex flex-wrap items-center gap-2">
         @if (canUpdate) {
           <div id="quote-request-status-control" class="flex rounded-lg border border-line bg-surface p-0.5" role="group"
-            aria-label="Cambiar estado">
+            aria-label="Change status">
             @for (status of statuses; track status) {
               @let selected = request.status === status;
               <button type="button" class="h-8 cursor-pointer rounded-md px-3 text-xs font-semibold transition-colors disabled:cursor-default"
@@ -41,7 +41,7 @@
         @if (canDelete) {
           <button type="button" id="quote-request-delete" class="ui-btn ui-btn-ghost text-danger" [disabled]="busy() !== null"
             (click)="remove()">
-            <i-tabler name="trash" class="icon-16"></i-tabler> Borrar
+            <i-tabler name="trash" class="icon-16"></i-tabler> Delete
           </button>
         }
       </div>
@@ -51,20 +51,20 @@
       <p class="m-0 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
     }
     @if (busy()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Guardando"></mat-progress-bar>
+      <mat-progress-bar mode="indeterminate" aria-label="Saving"></mat-progress-bar>
     }
 
     <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-      <!-- Contacto -->
-      <ui-card title="Contacto">
+      <!-- Contact -->
+      <ui-card title="Contact">
         <dl id="quote-request-contact" class="m-0 flex flex-col gap-3 text-sm">
           <div>
-            <dt class="text-xs font-semibold text-ink-muted">Nombre</dt>
+            <dt class="text-xs font-semibold text-ink-muted">Name</dt>
             <dd class="m-0 text-ink">{{ name() }}</dd>
           </div>
           <div>
-            <dt class="text-xs font-semibold text-ink-muted">Empresa</dt>
-            <dd class="m-0" [class]="request.company ? 'text-ink' : 'text-ink-muted'">{{ request.company || 'Sin empresa' }}</dd>
+            <dt class="text-xs font-semibold text-ink-muted">Company</dt>
+            <dd class="m-0" [class]="request.company ? 'text-ink' : 'text-ink-muted'">{{ request.company || 'No company' }}</dd>
           </div>
           <div>
             <dt class="text-xs font-semibold text-ink-muted">Email</dt>
@@ -76,7 +76,7 @@
             </dd>
           </div>
           <div>
-            <dt class="text-xs font-semibold text-ink-muted">Teléfono</dt>
+            <dt class="text-xs font-semibold text-ink-muted">Phone</dt>
             <dd class="m-0">
               <a id="quote-request-phone" [href]="telHref(request.phone)"
                 class="inline-flex items-center gap-1.5 font-mono text-brand hover:underline">
@@ -85,18 +85,18 @@
             </dd>
           </div>
           <div>
-            <dt class="text-xs font-semibold text-ink-muted">País</dt>
+            <dt class="text-xs font-semibold text-ink-muted">Country</dt>
             <dd id="quote-request-country" class="m-0 text-ink">
               {{ country() }} <span class="font-mono text-xs text-ink-muted">({{ request.country }})</span>
             </dd>
           </div>
           <div>
-            <dt class="text-xs font-semibold text-ink-muted">¿Importa de Ecuador?</dt>
-            <dd id="quote-request-imports" class="m-0 text-ink">{{ request.importsFromEcuador ? 'Sí' : 'No' }}</dd>
+            <dt class="text-xs font-semibold text-ink-muted">Imports from Ecuador?</dt>
+            <dd id="quote-request-imports" class="m-0 text-ink">{{ request.importsFromEcuador ? 'Yes' : 'No' }}</dd>
           </div>
           @if (received(); as date) {
             <div>
-              <dt class="text-xs font-semibold text-ink-muted">Recibida</dt>
+              <dt class="text-xs font-semibold text-ink-muted">Received</dt>
               <dd class="m-0 text-ink">
                 <time [attr.datetime]="request.createdAt.toISOString()">{{ date.absolute }}</time>
                 <span class="text-xs text-ink-muted"> · {{ date.relative }}</span>
@@ -107,21 +107,21 @@
       </ui-card>
 
       <div class="flex min-w-0 flex-col gap-4">
-        <!-- Mensaje -->
-        <ui-card title="Mensaje" [subtitle]="request.type === 'contact' ? 'Mensaje de contacto (sin productos)' : ''">
+        <!-- Message -->
+        <ui-card title="Message" [subtitle]="request.type === 'contact' ? 'Contact message (no products)' : ''">
           @if (request.message) {
             <p id="quote-request-message" class="m-0 text-sm break-words whitespace-pre-line text-ink">{{ request.message }}</p>
           } @else {
-            <p id="quote-request-message" class="m-0 text-sm text-ink-muted">El cliente no dejó un mensaje.</p>
+            <p id="quote-request-message" class="m-0 text-sm text-ink-muted">The customer didn't leave a message.</p>
           }
         </ui-card>
 
-        <!-- Productos (un mensaje de contacto no los tiene) -->
+        <!-- Products (a contact message has none) -->
         @if (request.type === 'quote') {
-          <ui-card title="Productos solicitados"
-            [subtitle]="(request.items.length === 1 ? '1 producto' : request.items.length + ' productos') + ', en el orden en que los eligió · opciones que hoy ofrece el catálogo'">
+          <ui-card title="Requested products"
+            [subtitle]="(request.items.length === 1 ? '1 product' : request.items.length + ' products') + ', in the order they were chosen · options the catalog offers today'">
             @if (request.items.length === 0) {
-              <p class="m-0 text-sm text-ink-muted">Sin productos.</p>
+              <p class="m-0 text-sm text-ink-muted">No products.</p>
             } @else {
               <ul id="quote-request-items" class="m-0 flex list-none flex-col divide-y divide-line p-0">
                 @for (item of request.items; track $index) {
@@ -140,7 +140,7 @@
                       <div class="flex min-w-0 flex-1 flex-col">
                         @if (item.productId && canOpenProducts) {
                           <a [routerLink]="[productsUrl, item.productId]" class="item-name truncate font-semibold text-ink hover:text-brand"
-                            [matTooltip]="'Abrir ' + item.productName + ' en el editor de productos'">
+                            [matTooltip]="'Open ' + item.productName + ' in the product editor'">
                             {{ item.productName }}
                           </a>
                         } @else {
@@ -148,30 +148,30 @@
                             {{ item.productName }}
                           </span>
                         }
-                        <span class="item-category text-xs text-ink-muted">{{ item.categoryName || 'Sin categoría' }}</span>
+                        <span class="item-category text-xs text-ink-muted">{{ item.categoryName || 'No category' }}</span>
                       </div>
                       @if (!item.productId || !product) {
-                        <ui-pill class="item-deleted" tone="caution">Producto eliminado</ui-pill>
+                        <ui-pill class="item-deleted" tone="caution">Product deleted</ui-pill>
                       } @else if (!product.isPublished) {
                         <ui-pill class="item-unpublished" tone="caution"
-                          matTooltip="Inactivo o sin foto: hoy no se ve en el sitio">No publicado</ui-pill>
+                          matTooltip="Inactive or without a photo: not shown on the site right now">Not published</ui-pill>
                       }
                       @if (product) {
                         @let open = isExpanded($index);
                         <button type="button" class="item-toggle ui-icon-btn shrink-0"
                           [attr.aria-expanded]="open" [attr.aria-controls]="'quote-request-item-detail-' + $index"
-                          [attr.aria-label]="(open ? 'Ocultar' : 'Ver') + ' detalle de ' + item.productName"
-                          [matTooltip]="open ? 'Ocultar detalle' : 'Ver detalle'" (click)="toggleItem($index)">
+                          [attr.aria-label]="(open ? 'Hide' : 'Show') + ' details for ' + item.productName"
+                          [matTooltip]="open ? 'Hide details' : 'Show details'" (click)="toggleItem($index)">
                           <i-tabler name="chevron-down" class="icon-18 transition-transform" [class.rotate-180]="open"></i-tabler>
                         </button>
                       }
                     </div>
 
                     @if (product && isExpanded($index)) {
-                      <!-- Lo que hoy ofrece el producto en el catálogo (no lo eligió el cliente) -->
+                      <!-- What the product offers in the catalog today (not chosen by the customer) -->
                       <dl [id]="'quote-request-item-detail-' + $index" class="item-options m-0 grid gap-x-4 gap-y-2 rounded-lg bg-surface-muted px-3 py-2.5 text-xs sm:grid-cols-3 sm:pl-8">
                         <div class="item-colors">
-                          <dt class="font-semibold text-ink-muted">Colores</dt>
+                          <dt class="font-semibold text-ink-muted">Colors</dt>
                           <dd class="m-0 mt-1 flex flex-wrap gap-1.5">
                             @for (color of product.colors; track color.name) {
                               <span class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2 py-0.5 text-ink">
@@ -180,37 +180,37 @@
                                 {{ color.name }}
                               </span>
                             } @empty {
-                              <span class="text-ink-muted">Sin configurar</span>
+                              <span class="text-ink-muted">Not set</span>
                             }
                           </dd>
                         </div>
                         <div class="item-lengths">
-                          <dt class="font-semibold text-ink-muted">Largos</dt>
+                          <dt class="font-semibold text-ink-muted">Stem lengths</dt>
                           <dd class="m-0 mt-1 flex flex-wrap gap-1.5">
                             @for (length of product.stemLengths; track length.label) {
                               <span class="rounded-full border border-line bg-surface px-2 py-0.5 text-ink"
                                 [matTooltip]="length.detail ?? ''" [matTooltipDisabled]="!length.detail">{{ length.label }}</span>
                             } @empty {
-                              <span class="text-ink-muted">Sin configurar</span>
+                              <span class="text-ink-muted">Not set</span>
                             }
                           </dd>
                         </div>
                         <div class="item-boxes">
-                          <dt class="font-semibold text-ink-muted">Cajas</dt>
+                          <dt class="font-semibold text-ink-muted">Boxes</dt>
                           <dd class="m-0 mt-1 flex flex-wrap gap-1.5">
                             @for (box of product.boxes; track box.name) {
                               <span class="rounded-full border border-line bg-surface px-2 py-0.5 text-ink"
                                 [matTooltip]="box.detail ?? ''" [matTooltipDisabled]="!box.detail">
-                                {{ box.name }} · {{ box.stemsPerBox }} tallos
+                                {{ box.name }} · {{ box.stemsPerBox }} stems
                               </span>
                             } @empty {
-                              <span class="text-ink-muted">Sin configurar</span>
+                              <span class="text-ink-muted">Not set</span>
                             }
                           </dd>
                         </div>
                         @if (product.specs.length) {
                           <div class="item-specs sm:col-span-3">
-                            <dt class="font-semibold text-ink-muted">Ficha técnica</dt>
+                            <dt class="font-semibold text-ink-muted">Specifications</dt>
                             <dd class="m-0 mt-1 grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
                               @for (spec of product.specs; track $index) {
                                 <div class="min-w-0">
@@ -233,5 +233,5 @@
     </div>
   </div>
 } @else {
-  <mat-progress-bar mode="indeterminate" aria-label="Cargando"></mat-progress-bar>
+  <mat-progress-bar mode="indeterminate" aria-label="Loading"></mat-progress-bar>
 }

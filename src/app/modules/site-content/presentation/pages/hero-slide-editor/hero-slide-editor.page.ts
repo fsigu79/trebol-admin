@@ -61,7 +61,7 @@ function contentOf(slide: HeroSlideContent): HeroSlideContent {
 
 export const HERO_LIST_URL = '/site/home/hero';
 
-/** Crea (`/site/home/hero/new`) o edita (`/site/home/hero/:id`) un slide del hero. */
+/** Creates (`/site/home/hero/new`) or edits (`/site/home/hero/:id`) a hero slide. */
 @Component({
   selector: 'app-hero-slide-editor-page',
   imports: [
@@ -86,18 +86,18 @@ export class HeroSlideEditorPage implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
   private readonly fb = inject(NonNullableFormBuilder);
 
-  /** Parámetro de ruta (withComponentInputBinding): 'new' o el id del slide. */
+  /** Route parameter (withComponentInputBinding): 'new' or the slide id. */
   readonly id = input<string>('new');
 
   protected readonly listUrl = HERO_LIST_URL;
   protected readonly limits = HERO_LIMITS;
   protected readonly acceptedTypes = HERO_IMAGE_RULES.types.join(',');
   protected readonly ctas = [
-    { key: 'primaryCta', title: 'Botón principal', placeholder: '#product-lines' },
-    { key: 'secondaryCta', title: 'Botón secundario', placeholder: '#closing' },
+    { key: 'primaryCta', title: 'Primary button', placeholder: '#product-lines' },
+    { key: 'secondaryCta', title: 'Secondary button', placeholder: '#closing' },
   ] as const;
 
-  /** El slide guardado; null mientras se crea uno nuevo. */
+  /** The saved slide; null while creating a new one. */
   protected readonly slide = signal<HeroSlide | null>(null);
   protected readonly loaded = signal(false);
   protected readonly loadError = signal<string | null>(null);
@@ -107,9 +107,9 @@ export class HeroSlideEditorPage implements OnInit {
 
   protected readonly isNew = computed(() => !this.slide());
 
-  /** Imagen elegida, aún sin publicar: se ve en la vista previa y se sube con "Publicar". */
+  /** Chosen image, not yet published: shown in the preview and uploaded on "Publish". */
   protected readonly pendingImage = signal<{ file: File; previewUrl: string } | null>(null);
-  /** "Quitar imagen" pendiente de publicar. */
+  /** "Remove image" pending publish. */
   protected readonly pendingRemoval = signal(false);
 
   private cta() {
@@ -127,7 +127,7 @@ export class HeroSlideEditorPage implements OnInit {
     isActive: [true],
   });
 
-  /** Valores del formulario como signal, para la vista previa en vivo. */
+  /** Form values as a signal, for the live preview. */
   protected readonly draft = toSignal(
     this.form.valueChanges.pipe(
       startWith(null),
@@ -141,41 +141,41 @@ export class HeroSlideEditorPage implements OnInit {
     { initialValue: false },
   );
 
-  /** Errores a mostrar en cada campo (solo los ya tocados). */
+  /** Errors to show on each field (only touched ones). */
   protected readonly errors = toSignal(
     this.form.events.pipe(map(() => this.fieldErrors())),
     { initialValue: this.fieldErrors() },
   );
 
-  /** La imagen que se verá al publicar: la elegida, ninguna si se quitó, o la guardada. */
+  /** The image shown once published: the chosen one, none if removed, or the saved one. */
   protected readonly imageUrl = computed(() => {
     if (this.pendingRemoval()) return null;
     return this.pendingImage()?.previewUrl ?? this.slide()?.imageUrl ?? null;
   });
 
   protected readonly imageChanged = computed(() => !!this.pendingImage() || this.pendingRemoval());
-  /** Hay algo que descartar. */
+  /** There's something to discard. */
   protected readonly formDirtyOrImage = computed(() => this.formDirty() || this.imageChanged());
-  /** Un slide nuevo siempre se puede publicar; uno existente, solo si cambió algo. */
+  /** A new slide can always be published; an existing one, only if something changed. */
   protected readonly hasChanges = computed(() => this.isNew() || this.formDirtyOrImage());
 
-  /** Título de la página. */
+  /** Page title. */
   protected readonly title = computed(() =>
-    this.isNew() ? 'Nuevo slide' : `Editar slide ${(this.slide()?.position ?? 0) + 1}`,
+    this.isNew() ? 'New slide' : `Edit slide ${(this.slide()?.position ?? 0) + 1}`,
   );
 
-  /** Estado junto al título. */
+  /** Status next to the title. */
   protected readonly status = computed<{ label: string; tone: PillTone }>(() => {
-    if (this.isNew()) return { label: 'Nuevo', tone: 'neutral' };
-    if (this.formDirtyOrImage()) return { label: 'Cambios sin publicar', tone: 'caution' };
-    return this.slide()?.isActive ? { label: 'Publicado', tone: 'positive' } : { label: 'Oculto', tone: 'neutral' };
+    if (this.isNew()) return { label: 'New', tone: 'neutral' };
+    if (this.formDirtyOrImage()) return { label: 'Unpublished changes', tone: 'caution' };
+    return this.slide()?.isActive ? { label: 'Published', tone: 'positive' } : { label: 'Hidden', tone: 'neutral' };
   });
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.setPendingImage(null));
-    // Último tramo de la ruta en la barra superior: … › Hero › <título del slide>.
+    // Last breadcrumb segment in the top bar: … › Hero › <slide title>.
     const pageDetail = inject(PageDetail);
-    effect(() => pageDetail.set(this.loaded() ? (this.isNew() ? 'Nuevo slide' : (this.slide()?.title ?? null)) : null));
+    effect(() => pageDetail.set(this.loaded() ? (this.isNew() ? 'New slide' : (this.slide()?.title ?? null)) : null));
   }
 
   ngOnInit(): void {
@@ -199,11 +199,11 @@ export class HeroSlideEditorPage implements OnInit {
     }
   }
 
-  /** Publica todo lo pendiente: textos, botones, estado e imagen. */
+  /** Publishes everything pending: text, buttons, status and image. */
   protected async save(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      // markAllAsTouched avisa a la raíz antes de tocar los hijos: re-emitir para que se vean los errores.
+      // markAllAsTouched notifies the root before touching the children: re-emit so the errors show.
       this.form.updateValueAndValidity();
       return;
     }
@@ -225,10 +225,10 @@ export class HeroSlideEditorPage implements OnInit {
       });
 
       if (imageError) {
-        // Los textos ya quedaron guardados: seguir aquí, en modo edición, con la imagen pendiente.
+        // The text is already saved: stay here, in edit mode, with the image still pending.
         this.slide.set(slide);
         this.form.reset(contentOf(slide));
-        this.errorMessage.set(`Se guardaron los textos, pero no la imagen: ${imageError.message}`);
+        this.errorMessage.set(`The text was saved, but the image wasn't: ${imageError.message}`);
         if (wasNew) void this.router.navigate([HERO_LIST_URL, slide.id], { replaceUrl: true });
         return;
       }
@@ -236,7 +236,7 @@ export class HeroSlideEditorPage implements OnInit {
       this.setPendingImage(null);
       this.pendingRemoval.set(false);
       this.form.reset(contentOf(slide));
-      this.notify(wasNew ? 'Slide creado y publicado' : 'Cambios publicados en el sitio');
+      this.notify(wasNew ? 'Slide created and published' : 'Changes published to the site');
       await this.router.navigateByUrl(HERO_LIST_URL);
     } catch (error) {
       this.errorMessage.set(this.messageOf(error));
@@ -256,10 +256,10 @@ export class HeroSlideEditorPage implements OnInit {
   protected onImageSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-    input.value = ''; // permite volver a elegir el mismo archivo
+    input.value = ''; // lets the same file be chosen again
     if (!file) return;
     try {
-      assertValidHeroImage(file); // avisa al elegir; el backend vuelve a validar al publicar
+      assertValidHeroImage(file); // warns on selection; the backend validates again on publish
     } catch (error) {
       this.errorMessage.set(this.messageOf(error));
       return;
@@ -279,20 +279,20 @@ export class HeroSlideEditorPage implements OnInit {
     const cta = (key: 'primaryCta' | 'secondaryCta') => {
       const { label, href } = this.form.controls[key].controls;
       return {
-        label: shown(label) && label.hasError('required') ? 'El texto es obligatorio' : null,
+        label: shown(label) && label.hasError('required') ? 'Text is required' : null,
         href: !shown(href)
           ? null
           : href.hasError('required')
-            ? 'El destino es obligatorio'
+            ? 'The link is required'
             : href.hasError('unsafeHref')
-              ? 'Debe empezar con #, /, http(s)://, mailto: o tel:'
+              ? 'Must start with #, /, http(s)://, mailto: or tel:'
               : null,
       };
     };
     const { title, text } = this.form.controls;
     return {
-      title: shown(title) && title.hasError('required') ? 'El título es obligatorio' : null,
-      text: shown(text) && text.hasError('required') ? 'La descripción es obligatoria' : null,
+      title: shown(title) && title.hasError('required') ? 'Title is required' : null,
+      text: shown(text) && text.hasError('required') ? 'Description is required' : null,
       primaryCta: cta('primaryCta'),
       secondaryCta: cta('secondaryCta'),
     };
@@ -307,7 +307,7 @@ export class HeroSlideEditorPage implements OnInit {
   private messageOf(error: unknown): string {
     return error instanceof DomainError
       ? error.message
-      : 'Ocurrió un error inesperado. Inténtalo de nuevo.';
+      : 'Something went wrong. Please try again.';
   }
 
   private notify(message: string): void {

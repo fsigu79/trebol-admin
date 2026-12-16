@@ -6,12 +6,12 @@ import { toDomainError } from '@shared/infrastructure/http-error';
 import { LegalDocument, LegalDocumentContent, LegalDocumentKind } from '../../domain/models/legal-document';
 import { LegalDocumentRepository } from '../../domain/ports/legal-document.repository';
 
-/** Respuesta del backend (fechas como texto ISO). */
+/** Backend response (dates as ISO strings). */
 interface LegalDocumentDto extends LegalDocumentContent {
   updatedAt: string | null;
 }
 
-/** Adaptador HTTP: {apiUrl}/site/legal/{kind}. Traduce errores HTTP a DomainError. */
+/** HTTP adapter: {apiUrl}/site/legal/{kind}. Maps HTTP errors to DomainError. */
 @Injectable()
 export class HttpLegalDocumentRepository extends LegalDocumentRepository {
   private readonly http = inject(HttpClient);
@@ -19,7 +19,7 @@ export class HttpLegalDocumentRepository extends LegalDocumentRepository {
 
   override async get(kind: LegalDocumentKind): Promise<LegalDocument> {
     return toDocument(
-      await this.call(this.http.get<LegalDocumentDto>(`${this.base}/${kind}`), 'No se pudo cargar el documento.'),
+      await this.call(this.http.get<LegalDocumentDto>(`${this.base}/${kind}`), "Couldn't load the document."),
     );
   }
 
@@ -27,7 +27,7 @@ export class HttpLegalDocumentRepository extends LegalDocumentRepository {
     return toDocument(
       await this.call(
         this.http.put<LegalDocumentDto>(`${this.base}/${kind}`, content),
-        'No se pudieron guardar los cambios.',
+        "Couldn't save the changes.",
       ),
     );
   }

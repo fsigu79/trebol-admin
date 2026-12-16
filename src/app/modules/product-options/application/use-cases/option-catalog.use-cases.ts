@@ -20,8 +20,8 @@ import {
 } from '../../domain/ports/option.repository';
 
 /**
- * Casos de uso de un catálogo de opciones: listar, crear, editar, activar/desactivar y borrar.
- * Los tres catálogos se comportan igual; cada uno aporta sus reglas (`spec`).
+ * Use cases for an option catalog: list, create, edit, activate/deactivate and delete.
+ * All three catalogs behave the same; each one brings its own rules (`spec`).
  */
 export class OptionCatalogUseCase<T extends OptionBase, I> {
   constructor(
