@@ -11,7 +11,7 @@ import { CallToAction } from '../../../domain/models/hero-slide';
   template: `
     <section class="relative isolate overflow-hidden rounded-md bg-site-placeholder" aria-label="Hero preview">
       @if (imageUrl(); as src) {
-        <img [src]="src" alt="" class="absolute inset-0 -z-10 h-full w-full -scale-x-100 object-cover" />
+        <img [src]="src" alt="" class="absolute inset-0 -z-10 h-full w-full object-cover" />
       } @else {
         <span class="absolute left-4 top-4 rounded bg-white/80 px-2 py-1 text-xs text-gray-600">
           No custom image: the site uses its default image
