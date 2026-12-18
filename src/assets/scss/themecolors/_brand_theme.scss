@@ -1,0 +1,12 @@
+// Brand theme: the Trébol Roses logo magenta (same as --ui-brand in globals.css), for Material components.
+html.brand_theme {
+  --mat-sys-primary: #c01088;
+  --mat-sys-primary-fixed-dim: rgb(192, 16, 136, 0.12);
+  --mat-sys-secondary: #b3264a;
+  --mat-sys-secondary-fixed-dim: rgb(179, 38, 74, 0.12);
+}
+
+html.brand_theme.dark-theme {
+  --mat-sys-primary: #e86bbd;
+  --mat-sys-primary-fixed-dim: rgb(232, 107, 189, 0.16);
+}

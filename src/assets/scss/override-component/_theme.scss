@@ -5,14 +5,14 @@
 html {
   @include mat.theme(
     (
-      color: mat.$azure-palette,
+      color: mat.$magenta-palette,
       typography: $font-family,
     )
   );
 
   @include mat.theme-overrides(
     (
-      primary: rgb(93, 135, 255),
+      primary: #c01088,
       error: rgb(250, 137, 107),
       body-medium-size: 14px,
       body-large-size: 14px,

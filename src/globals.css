@@ -13,9 +13,10 @@
     --ui-line: #e5e8f0;
     --ui-ink: #1d2233;
     --ui-ink-muted: #687086;
-    --ui-brand: #163a9c;
-    --ui-brand-hover: #102e80;
-    --ui-brand-soft: #e9eefc;
+    /* Logo magenta (#c01088): white text on it is 5.7:1 (AA). */
+    --ui-brand: #c01088;
+    --ui-brand-hover: #a60e76;
+    --ui-brand-soft: #fbe8f4;
     --ui-accent: #b3264a;
     --ui-accent-soft: #fbedf1;
     --ui-positive: #16a34a;
@@ -23,9 +24,9 @@
     --ui-caution: #a35c00;
     --ui-caution-soft: #fff3dc;
     --ui-danger: #c62f3c;
-    /* Series de gráficos (validadas: banda de luminosidad, daltonismo y contraste sobre surface). */
-    --ui-series-1: #2f5fd0;
-    --ui-series-2: #d0457e;
+    /* Chart series from the logo palette (magenta + amber): 3:1+ on surface, distinct with color blindness. */
+    --ui-series-1: #c01088;
+    --ui-series-2: #d97706;
 }
 
 html.dark-theme {
@@ -35,9 +36,9 @@ html.dark-theme {
     --ui-line: #2f3946;
     --ui-ink: #e8ebf1;
     --ui-ink-muted: #9aa3b4;
-    --ui-brand: #7f9cff;
-    --ui-brand-hover: #9bb2ff;
-    --ui-brand-soft: #24304f;
+    --ui-brand: #e86bbd;
+    --ui-brand-hover: #f08bcd;
+    --ui-brand-soft: #3a2034;
     --ui-accent: #f28aa3;
     --ui-accent-soft: #3a2230;
     --ui-positive: #4ade80;
@@ -45,8 +46,8 @@ html.dark-theme {
     --ui-caution: #fbbf5a;
     --ui-caution-soft: #3a2e17;
     --ui-danger: #f87171;
-    --ui-series-1: #5b7fe8;
-    --ui-series-2: #e05790;
+    --ui-series-1: #e86bbd;
+    --ui-series-2: #f59e0b;
 }
 
 :root {

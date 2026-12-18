@@ -1,7 +1,7 @@
 @use "sass:map";
 @use "@angular/material" as mat;
 
-@use "themecolors/blue_theme";
+@use "themecolors/brand_theme";
 @use "themecolors/orange_theme";
 @use "themecolors/aqua_theme";
 @use "themecolors/cyan_theme";
@@ -24,4 +24,4 @@
 
 @use "pages/auth";
 @use "pages/dashboards";
-
+
