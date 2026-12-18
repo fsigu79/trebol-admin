@@ -52,6 +52,12 @@ export const menuItems: NavItem[] = [
     children: [{ displayName: 'Texts, steps & banner', icon: 'file-text', route: '/site/how-to-buy' }],
   },
   {
+    displayName: 'FAQ',
+    icon: 'info-circle',
+    permission: 'site-content.update',
+    children: [{ displayName: 'Questions & banner', icon: 'file-text', route: '/site/faq' }],
+  },
+  {
     displayName: 'Contact Us',
     icon: 'mail',
     permission: 'site-content.update',
