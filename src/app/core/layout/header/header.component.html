@@ -127,10 +127,9 @@
       </div>
       <mat-divider></mat-divider>
     }
-    <!-- Enabled once the profile module is built (GET/PATCH /profile) -->
-    <button type="button" mat-menu-item disabled>
+    <a mat-menu-item routerLink="/profile">
       <span class="flex items-center gap-3"><i-tabler name="user-circle" class="icon-18"></i-tabler> My profile</span>
-    </button>
+    </a>
     @if (siteUrl) {
       <a mat-menu-item [href]="siteUrl" target="_blank" rel="noopener">
         <span class="flex items-center gap-3"><i-tabler name="world" class="icon-18"></i-tabler> View website</span>

@@ -48,6 +48,10 @@ export const routes: Routes = [
         path: 'settings',
         loadChildren: () => import('@modules/settings/settings.routes').then((m) => m.SETTINGS_ROUTES),
       },
+      {
+        path: 'profile',
+        loadChildren: () => import('@modules/profile/profile.routes').then((m) => m.PROFILE_ROUTES),
+      },
     ],
   },
   {
