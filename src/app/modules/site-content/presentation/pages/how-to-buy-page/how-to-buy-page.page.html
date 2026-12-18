@@ -1,0 +1,146 @@
+@if (loadError(); as message) {
+  <ui-card>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <span class="text-sm text-danger" role="alert">{{ message }}</span>
+      <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Retry</button>
+    </div>
+  </ui-card>
+} @else if (!page()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading"></mat-progress-bar>
+} @else {
+  <div class="flex flex-col gap-4">
+    <div id="how-to-buy-page-actions-bar"
+      class="sticky top-16 z-10 -mx-6 -mt-6 flex flex-wrap items-center gap-3 border-b border-line bg-canvas/90 px-6 py-2.5 backdrop-blur">
+      <div class="flex min-w-0 flex-1 basis-48 flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 class="truncate text-xl font-bold text-ink sm:text-2xl">How to Buy</h1>
+        <ui-pill id="how-to-buy-page-status" [tone]="status().tone" [dot]="true">{{ status().label }}</ui-pill>
+      </div>
+      <div class="ml-auto flex items-center gap-2">
+        <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!hasChanges() || saving()">Discard</button>
+        <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="!hasChanges() || saving()">
+          <i-tabler name="upload" class="icon-16"></i-tabler>
+          {{ saving() ? 'Publishing…' : 'Publish changes' }}
+        </button>
+      </div>
+    </div>
+
+    <p id="how-to-buy-page-updated" class="m-0 text-xs text-ink-muted">
+      @if (page()?.updatedAt; as updatedAt) {
+        Last updated: {{ updatedAt | date: 'medium' }}
+      } @else {
+        Site default content (not edited yet)
+      }
+    </p>
+
+    @if (errorMessage(); as message) {
+      <p id="how-to-buy-page-error" class="m-0 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
+    }
+    @if (saving()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Publishing"></mat-progress-bar>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" (focusout)="blurred.next()" class="flex min-w-0 flex-col gap-4" novalidate>
+      <!-- Banner -->
+      <ui-card title="Banner" subtitle="Title and text over the photo at the top of the page.">
+        <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+          <div class="grid gap-y-3">
+            <ui-field label="Title" for="how-to-buy-page-banner-title" [required]="true">
+              <input id="how-to-buy-page-banner-title" class="ui-input" formControlName="bannerTitle" [maxlength]="limits.bannerTitle" autocomplete="off"
+                [attr.aria-invalid]="invalid().has('bannerTitle')" />
+              <span uiFieldHint>@if (invalid().has('bannerTitle')) { <span class="text-danger">Title is required</span> }</span>
+            </ui-field>
+            <ui-field label="Subtitle" for="how-to-buy-page-banner-subtitle">
+              <textarea id="how-to-buy-page-banner-subtitle" class="ui-input" formControlName="bannerSubtitle" rows="2" [maxlength]="limits.bannerSubtitle"></textarea>
+            </ui-field>
+          </div>
+          <app-image-picker pickerId="how-to-buy-page-banner-image" label="banner image" [url]="bannerUrl()"
+            [changed]="bannerChanged()" [disabled]="saving()" (picked)="pickBanner($event)" (removed)="removeBanner()" />
+        </div>
+      </ui-card>
+
+      <!-- The two paths -->
+      <div formArrayName="paths" class="flex flex-col gap-4">
+        @for (path of paths.controls; track path; let p = $index) {
+          <ui-card [title]="'Path ' + (p + 1)" [subtitle]="pathHints[p] + ' The page numbers the steps in order.'" [formGroupName]="p" [attr.data-path]="p">
+            <ui-field label="Title" [for]="'how-to-buy-page-path-title-' + p" [required]="true">
+              <input [id]="'how-to-buy-page-path-title-' + p" class="ui-input" formControlName="title" [maxlength]="limits.title" autocomplete="off"
+                [attr.aria-invalid]="invalid().has('paths.' + p + '.title')" />
+            </ui-field>
+            <div class="mt-3 flex items-center justify-between gap-2">
+              <span class="text-sm font-semibold text-ink">Steps</span>
+              <ui-pill [id]="'how-to-buy-page-steps-count-' + p" tone="neutral"><span class="font-mono">{{ stepCounts()[p] }} of {{ limits.maxSteps }}</span></ui-pill>
+            </div>
+            <div class="mt-2 flex flex-col gap-2" formArrayName="steps">
+              @for (step of steps(p).controls; track step; let i = $index, first = $first, last = $last) {
+                <div class="grid items-start gap-2 rounded-lg border border-line p-3 md:grid-cols-[2rem_12rem_minmax(0,1fr)_auto]" [formGroupName]="i" [attr.data-step]="p + '-' + i">
+                  <span class="flex size-8 items-center justify-center rounded-full bg-surface-muted font-mono text-sm text-ink">{{ i + 1 }}</span>
+                  <select [id]="'how-to-buy-page-step-icon-' + p + '-' + i" class="ui-input" formControlName="icon" aria-label="Icon">
+                    @for (icon of icons; track icon.value) { <option [value]="icon.value">{{ icon.label }}</option> }
+                  </select>
+                  <div class="grid gap-2">
+                    <input [id]="'how-to-buy-page-step-title-' + p + '-' + i" class="ui-input" formControlName="title" [maxlength]="limits.title"
+                      placeholder="Title" aria-label="Title" autocomplete="off" [attr.aria-invalid]="invalid().has('paths.' + p + '.steps.' + i + '.title')" />
+                    <textarea [id]="'how-to-buy-page-step-text-' + p + '-' + i" class="ui-input" formControlName="text" rows="2" [maxlength]="limits.short"
+                      aria-label="Text" [attr.aria-invalid]="invalid().has('paths.' + p + '.steps.' + i + '.text')"></textarea>
+                  </div>
+                  <div class="flex items-center">
+                    <button type="button" class="ui-icon-btn size-8" (click)="moveStep(p, i, i - 1)" [disabled]="first || saving()" matTooltip="Move up" aria-label="Move up">
+                      <i-tabler name="arrow-up" class="icon-16"></i-tabler>
+                    </button>
+                    <button type="button" class="ui-icon-btn size-8" (click)="moveStep(p, i, i + 1)" [disabled]="last || saving()" matTooltip="Move down" aria-label="Move down">
+                      <i-tabler name="arrow-down" class="icon-16"></i-tabler>
+                    </button>
+                    <button type="button" class="ui-icon-btn size-8 text-danger" (click)="removeStep(p, i)" [disabled]="stepCounts()[p] <= 1 || saving()" matTooltip="Remove" aria-label="Remove">
+                      <i-tabler name="trash" class="icon-16"></i-tabler>
+                    </button>
+                  </div>
+                </div>
+              }
+              <div>
+                <button type="button" class="ui-btn ui-btn-outline" (click)="addStep(p)" [disabled]="stepCounts()[p] >= limits.maxSteps || saving()">
+                  <i-tabler name="plus" class="icon-18"></i-tabler> Add step
+                </button>
+              </div>
+            </div>
+          </ui-card>
+        }
+      </div>
+
+      <!-- Freight -->
+      <ui-card title="Air or sea freight" subtitle="The text below the paths and the line with the link to the FAQ page.">
+        <div class="grid gap-y-3">
+          <ui-field label="Title" for="how-to-buy-page-freight-title" [required]="true">
+            <input id="how-to-buy-page-freight-title" class="ui-input" formControlName="freightTitle" [maxlength]="limits.title" autocomplete="off"
+              [attr.aria-invalid]="invalid().has('freightTitle')" />
+          </ui-field>
+          <ui-field label="Text" for="how-to-buy-page-freight-text" [required]="true">
+            <textarea id="how-to-buy-page-freight-text" class="ui-input" formControlName="freightText" rows="4" [maxlength]="limits.text"
+              [attr.aria-invalid]="invalid().has('freightText')"></textarea>
+          </ui-field>
+          <div class="grid gap-x-4 gap-y-3 md:grid-cols-[minmax(0,1fr)_12rem]">
+            <ui-field label="FAQ line" for="how-to-buy-page-faq-before">
+              <input id="how-to-buy-page-faq-before" class="ui-input" formControlName="faqBefore" [maxlength]="limits.short" autocomplete="off" />
+            </ui-field>
+            <ui-field label="Link text (opens the FAQ)" for="how-to-buy-page-faq-label" [required]="true">
+              <input id="how-to-buy-page-faq-label" class="ui-input" formControlName="faqLabel" [maxlength]="limits.label" autocomplete="off"
+                [attr.aria-invalid]="invalid().has('faqLabel')" />
+            </ui-field>
+          </div>
+        </div>
+      </ui-card>
+
+      <!-- Closing -->
+      <ui-card title="Closing" subtitle="The final box. Its buttons (Request a Quote, Contact Sales) stay as they are.">
+        <div class="grid gap-x-4 gap-y-3 md:grid-cols-2">
+          <ui-field label="Title" for="how-to-buy-page-closing-title" [required]="true">
+            <input id="how-to-buy-page-closing-title" class="ui-input" formControlName="closingTitle" [maxlength]="limits.title" autocomplete="off"
+              [attr.aria-invalid]="invalid().has('closingTitle')" />
+          </ui-field>
+          <ui-field label="Text" for="how-to-buy-page-closing-text">
+            <textarea id="how-to-buy-page-closing-text" class="ui-input" formControlName="closingText" rows="2" [maxlength]="limits.text"></textarea>
+          </ui-field>
+        </div>
+      </ui-card>
+    </form>
+  </div>
+}

@@ -42,6 +42,9 @@ import { HttpFarmPageRepository } from './adapters/http-farm-page.repository';
 import { GetQualityPageUseCase, SaveQualityPageUseCase } from '../application/use-cases/quality-page.use-cases';
 import { QualityPageRepository } from '../domain/ports/quality-page.repository';
 import { HttpQualityPageRepository } from './adapters/http-quality-page.repository';
+import { GetHowToBuyPageUseCase, SaveHowToBuyPageUseCase } from '../application/use-cases/how-to-buy-page.use-cases';
+import { HowToBuyPageRepository } from '../domain/ports/how-to-buy-page.repository';
+import { HttpHowToBuyPageRepository } from './adapters/http-how-to-buy-page.repository';
 import { LegalDocumentRepository } from '../domain/ports/legal-document.repository';
 import { HttpLegalDocumentRepository } from './adapters/http-legal-document.repository';
 import { CertificationsSectionRepository } from '../domain/ports/certifications-section.repository';
@@ -94,6 +97,9 @@ const FARM_PAGE_USE_CASES = [GetFarmPageUseCase, SaveFarmPageUseCase] as const;
 
 /** Use cases that only depend on the Quality repository. */
 const QUALITY_PAGE_USE_CASES = [GetQualityPageUseCase, SaveQualityPageUseCase] as const;
+
+/** Use cases that only depend on the "How to Buy" page repository. */
+const HOW_TO_BUY_PAGE_USE_CASES = [GetHowToBuyPageUseCase, SaveHowToBuyPageUseCase] as const;
 
 /** Use cases that only depend on the legal documents repository. */
 const LEGAL_DOCUMENT_USE_CASES = [GetLegalDocumentUseCase, SaveLegalDocumentUseCase] as const;
@@ -148,6 +154,12 @@ export function provideSiteContent(): EnvironmentProviders {
       provide: UseCase,
       useFactory: (r: QualityPageRepository) => new UseCase(r),
       deps: [QualityPageRepository],
+    })),
+    { provide: HowToBuyPageRepository, useClass: HttpHowToBuyPageRepository },
+    ...HOW_TO_BUY_PAGE_USE_CASES.map((UseCase) => ({
+      provide: UseCase,
+      useFactory: (r: HowToBuyPageRepository) => new UseCase(r),
+      deps: [HowToBuyPageRepository],
     })),
     { provide: LegalDocumentRepository, useClass: HttpLegalDocumentRepository },
     ...LEGAL_DOCUMENT_USE_CASES.map((UseCase) => ({
