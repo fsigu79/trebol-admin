@@ -16,7 +16,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
-import { of, timer } from 'rxjs';
+import { of, timer, Subject, merge } from 'rxjs';
 import { catchError, map, startWith, switchMap } from 'rxjs/operators';
 import { environment } from '@env/environment';
 import { PageDetail } from '@core/navigation/page-detail';
@@ -92,6 +92,7 @@ export const SLUG_TAKEN_MESSAGE = 'Another product already uses that slug.';
     ProductSpecsCard,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(focusout)': 'blurred.next()' },
   templateUrl: './product-editor.page.html',
 })
 export class ProductEditorPage implements OnInit {
@@ -201,18 +202,21 @@ export class ProductEditorPage implements OnInit {
     ),
     { initialValue: this.form.getRawValue() },
   );
-  private readonly formDirty = toSignal(this.form.events.pipe(map(() => this.form.dirty)), { initialValue: false });
+  // Also on focusout: once the form is touched, Angular doesn't emit a form event when another field gets touched.
+  protected readonly blurred = new Subject<void>();
+  private readonly formEvents = merge(this.form.events, this.blurred);
+  private readonly formDirty = toSignal(this.formEvents.pipe(map(() => this.form.dirty)), { initialValue: false });
   /** Empty name already touched: the field is flagged. */
   protected readonly nameError = toSignal(
-    this.form.events.pipe(map(() => this.form.controls.name.invalid && this.form.controls.name.touched)),
+    this.formEvents.pipe(map(() => this.form.controls.name.invalid && this.form.controls.name.touched)),
     { initialValue: false },
   );
   /** The URL error, or null. Taken is reported right away; the rest, once touched. */
-  protected readonly slugError = toSignal(this.form.events.pipe(map(() => this.slugErrorMessage())), {
+  protected readonly slugError = toSignal(this.formEvents.pipe(map(() => this.slugErrorMessage())), {
     initialValue: null,
   });
   /** Checking whether the slug is free. */
-  protected readonly slugPending = toSignal(this.form.events.pipe(map(() => this.form.controls.slug.pending)), {
+  protected readonly slugPending = toSignal(this.formEvents.pipe(map(() => this.form.controls.slug.pending)), {
     initialValue: false,
   });
   /** Can't publish while checking or if it's taken. */
@@ -367,6 +371,7 @@ export class ProductEditorPage implements OnInit {
     if (this.form.pending) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.blurred.next(); // refresh the visible errors
       // The form reports "touched" before its fields do: re-emit so the errors show
       // (the variations group too, which notifies the card and from there bubbles up to the form).
       this.form.controls.variations.updateValueAndValidity();

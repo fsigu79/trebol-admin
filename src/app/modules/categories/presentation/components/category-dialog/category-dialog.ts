@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, Injector, inject, signal } from '@a
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Subject, merge } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
 import { DomainError } from '@shared/domain/domain-error';
 import { UiFieldComponent } from '@shared/ui/field.component';
@@ -22,6 +22,7 @@ export interface CategoryDialogData {
   selector: 'app-category-dialog',
   imports: [ReactiveFormsModule, MatDialogModule, UiFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(focusout)': 'blurred.next()' },
   template: `
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <h2 mat-dialog-title>{{ editing ? 'Rename category' : 'New category' }}</h2>
@@ -74,8 +75,11 @@ export class CategoryDialog {
     ),
     { requireSync: true },
   );
+  // Also on focusout: once the form is touched, Angular doesn't emit a form event when another field gets touched.
+  protected readonly blurred = new Subject<void>();
+  private readonly formEvents = merge(this.form.events, this.blurred);
   protected readonly nameError = toSignal(
-    this.form.events.pipe(map(() => this.form.controls.name.invalid && this.form.controls.name.touched)),
+    this.formEvents.pipe(map(() => this.form.controls.name.invalid && this.form.controls.name.touched)),
     { initialValue: false },
   );
 
@@ -84,6 +88,7 @@ export class CategoryDialog {
     if (this.form.invalid || !name.trim()) {
       this.form.controls.name.setErrors({ required: true });
       this.form.markAllAsTouched();
+      this.blurred.next(); // refresh the visible errors
       return;
     }
     const current = this.data.category;

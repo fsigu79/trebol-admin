@@ -20,6 +20,7 @@ import {
 } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
+import { Subject, merge } from 'rxjs';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { map, startWith } from 'rxjs/operators';
 import { PageDetail } from '@core/navigation/page-detail';
@@ -76,6 +77,7 @@ export const HERO_LIST_URL = '/site/home/hero';
     UiPillComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(focusout)': 'blurred.next()' },
   templateUrl: './hero-slide-editor.page.html',
 })
 export class HeroSlideEditorPage implements OnInit {
@@ -136,14 +138,17 @@ export class HeroSlideEditorPage implements OnInit {
     { initialValue: this.form.getRawValue() },
   );
 
+  // Also on focusout: once the form is touched, Angular doesn't emit a form event when another field gets touched.
+  protected readonly blurred = new Subject<void>();
+  private readonly formEvents = merge(this.form.events, this.blurred);
   private readonly formDirty = toSignal(
-    this.form.events.pipe(map(() => this.form.dirty)),
+    this.formEvents.pipe(map(() => this.form.dirty)),
     { initialValue: false },
   );
 
   /** Errors to show on each field (only touched ones). */
   protected readonly errors = toSignal(
-    this.form.events.pipe(map(() => this.fieldErrors())),
+    this.formEvents.pipe(map(() => this.fieldErrors())),
     { initialValue: this.fieldErrors() },
   );
 
@@ -203,6 +208,7 @@ export class HeroSlideEditorPage implements OnInit {
   protected async save(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.blurred.next(); // refresh the visible errors
       // markAllAsTouched notifies the root before touching the children: re-emit so the errors show.
       this.form.updateValueAndValidity();
       return;

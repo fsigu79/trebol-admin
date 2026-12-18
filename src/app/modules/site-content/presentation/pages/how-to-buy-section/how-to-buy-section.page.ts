@@ -19,6 +19,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { Subject, merge } from 'rxjs';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { map, startWith } from 'rxjs/operators';
 import { DomainError } from '@shared/domain/domain-error';
@@ -58,6 +59,7 @@ function safeHref(control: AbstractControl<string>): ValidationErrors | null {
     UiPillComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(focusout)': 'blurred.next()' },
   templateUrl: './how-to-buy-section.page.html',
 })
 export class HowToBuySectionPage implements OnInit {
@@ -97,7 +99,10 @@ export class HowToBuySectionPage implements OnInit {
     ),
     { initialValue: this.form.getRawValue() },
   );
-  private readonly formDirty = toSignal(this.form.events.pipe(map(() => this.form.dirty)), { initialValue: false });
+  // Also on focusout: once the form is touched, Angular doesn't emit a form event when another field gets touched.
+  protected readonly blurred = new Subject<void>();
+  private readonly formEvents = merge(this.form.events, this.blurred);
+  private readonly formDirty = toSignal(this.formEvents.pipe(map(() => this.form.dirty)), { initialValue: false });
 
   protected readonly imageUrl = computed(() => {
     if (this.pendingRemoval()) return null;
@@ -108,7 +113,7 @@ export class HowToBuySectionPage implements OnInit {
   protected readonly canAddItem = computed(() => this.draft().items.length < MAX_HOW_TO_BUY_PATHS);
 
   /** Visible errors (touched empty required field, or invalid link), including each item's. */
-  protected readonly errors = toSignal(this.form.events.pipe(map(() => this.visibleErrors())), {
+  protected readonly errors = toSignal(this.formEvents.pipe(map(() => this.visibleErrors())), {
     initialValue: this.visibleErrors(),
   });
 
@@ -158,6 +163,7 @@ export class HowToBuySectionPage implements OnInit {
   protected async save(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.blurred.next(); // refresh the visible errors
       return;
     }
     this.saving.set(true);

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, Injector, inject, signal } from '@a
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Subject, merge } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
 import { DomainError } from '@shared/domain/domain-error';
 import { UiFieldComponent } from '@shared/ui/field.component';
@@ -29,6 +29,7 @@ const hexValidator = (control: AbstractControl<string>): ValidationErrors | null
   selector: 'app-product-option-dialog',
   imports: [ReactiveFormsModule, MatDialogModule, UiFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(focusout)': 'blurred.next()' },
   template: `
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <h2 mat-dialog-title>{{ option ? ui.editLabel : ui.newLabel }}</h2>
@@ -104,12 +105,15 @@ export class ProductOptionDialog {
 
   protected readonly mainLength = this.lengthOf('main');
   protected readonly detailLength = this.lengthOf('detail');
+  // Also on focusout: once the form is touched, Angular doesn't emit a form event when another field gets touched.
+  protected readonly blurred = new Subject<void>();
+  private readonly formEvents = merge(this.form.events, this.blurred);
   protected readonly mainError = toSignal(
-    this.form.events.pipe(map(() => this.form.controls.main.invalid && this.form.controls.main.touched)),
+    this.formEvents.pipe(map(() => this.form.controls.main.invalid && this.form.controls.main.touched)),
     { initialValue: false },
   );
   protected readonly hexError = toSignal(
-    this.form.events.pipe(map(() => this.form.controls.hex.invalid && this.form.controls.hex.touched)),
+    this.formEvents.pipe(map(() => this.form.controls.hex.invalid && this.form.controls.hex.touched)),
     { initialValue: false },
   );
   /** The native picker only accepts #rrggbb: while the text is invalid, it shows the last valid one. */
@@ -132,6 +136,7 @@ export class ProductOptionDialog {
     if (!main.trim()) this.form.controls.main.setErrors({ required: true });
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.blurred.next(); // refresh the visible errors
       // The form reports "touched" before its fields do: re-emit so the errors show.
       this.form.updateValueAndValidity();
       return;

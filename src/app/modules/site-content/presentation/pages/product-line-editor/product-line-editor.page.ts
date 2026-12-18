@@ -20,6 +20,7 @@ import {
 } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
+import { Subject, merge } from 'rxjs';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { map, startWith } from 'rxjs/operators';
 import { PageDetail } from '@core/navigation/page-detail';
@@ -69,6 +70,7 @@ export const PRODUCT_LINES_URL = '/site/home/product-lines';
     UiPillComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(focusout)': 'blurred.next()' },
   templateUrl: './product-line-editor.page.html',
 })
 export class ProductLineEditorPage implements OnInit {
@@ -117,14 +119,17 @@ export class ProductLineEditorPage implements OnInit {
     { initialValue: this.form.getRawValue() },
   );
 
-  private readonly formDirty = toSignal(this.form.events.pipe(map(() => this.form.dirty)), { initialValue: false });
+  // Also on focusout: once the form is touched, Angular doesn't emit a form event when another field gets touched.
+  protected readonly blurred = new Subject<void>();
+  private readonly formEvents = merge(this.form.events, this.blurred);
+  private readonly formDirty = toSignal(this.formEvents.pipe(map(() => this.form.dirty)), { initialValue: false });
 
   /** Invalid fields already touched: they get flagged. */
   protected readonly nameError = this.touchedError('name');
   protected readonly linkLabelError = this.touchedError('linkLabel');
   /** 'required' or 'unsafeHref' if the touched link is invalid. */
   protected readonly hrefError = toSignal(
-    this.form.events.pipe(
+    this.formEvents.pipe(
       map(() => {
         const href = this.form.controls.href;
         if (!href.touched) return null;
@@ -191,6 +196,7 @@ export class ProductLineEditorPage implements OnInit {
   protected async save(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.blurred.next(); // refresh the visible errors
       return;
     }
     this.saving.set(true);
@@ -260,7 +266,7 @@ export class ProductLineEditorPage implements OnInit {
 
   private touchedError(name: 'name' | 'linkLabel') {
     const control = this.form.controls[name];
-    return toSignal(this.form.events.pipe(map(() => control.invalid && control.touched)), { initialValue: false });
+    return toSignal(this.formEvents.pipe(map(() => control.invalid && control.touched)), { initialValue: false });
   }
 
   private setPendingImage(file: File | null): void {

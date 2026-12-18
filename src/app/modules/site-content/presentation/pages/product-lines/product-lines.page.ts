@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
+import { Subject, merge } from 'rxjs';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { map, startWith } from 'rxjs/operators';
 import { DomainError } from '@shared/domain/domain-error';
@@ -33,6 +34,7 @@ import {
   selector: 'app-product-lines-page',
   imports: [ReactiveFormsModule, MaterialModule, RouterLink, TablerIconsModule, UiCardComponent, UiFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(focusout)': 'blurred.next()' },
   templateUrl: './product-lines.page.html',
 })
 export class ProductLinesPage implements OnInit {
@@ -56,7 +58,10 @@ export class ProductLinesPage implements OnInit {
     title: ['', [Validators.required, Validators.maxLength(PRODUCT_LINE_LIMITS.title)]],
     text: ['', [Validators.required, Validators.maxLength(PRODUCT_LINE_LIMITS.text)]],
   });
-  protected readonly headerDirty = toSignal(this.header.events.pipe(map(() => this.header.dirty)), {
+  // Also on focusout: once the form is touched, Angular doesn't emit a form event when another field gets touched.
+  protected readonly blurred = new Subject<void>();
+  private readonly formEvents = merge(this.header.events, this.blurred);
+  protected readonly headerDirty = toSignal(this.formEvents.pipe(map(() => this.header.dirty)), {
     initialValue: false,
   });
   /** Values being edited (for the character counters). */
@@ -69,11 +74,11 @@ export class ProductLinesPage implements OnInit {
   );
   /** Empty required fields already touched: they get flagged. */
   protected readonly titleError = toSignal(
-    this.header.events.pipe(map(() => this.header.controls.title.invalid && this.header.controls.title.touched)),
+    this.formEvents.pipe(map(() => this.header.controls.title.invalid && this.header.controls.title.touched)),
     { initialValue: false },
   );
   protected readonly textError = toSignal(
-    this.header.events.pipe(map(() => this.header.controls.text.invalid && this.header.controls.text.touched)),
+    this.formEvents.pipe(map(() => this.header.controls.text.invalid && this.header.controls.text.touched)),
     { initialValue: false },
   );
 
@@ -108,6 +113,7 @@ export class ProductLinesPage implements OnInit {
   protected async saveHeader(): Promise<void> {
     if (this.header.invalid) {
       this.header.markAllAsTouched();
+      this.blurred.next(); // refresh the visible errors
       return;
     }
     this.savingHeader.set(true);

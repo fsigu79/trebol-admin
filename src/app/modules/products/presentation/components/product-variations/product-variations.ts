@@ -34,6 +34,8 @@ const CHIP_OFF = `${CHIP} border-dashed border-line bg-surface text-ink hover:bo
   selector: 'app-product-variations',
   imports: [ReactiveFormsModule, MaterialModule, TablerIconsModule, UiCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Once the form is touched, Angular doesn't emit a form event when another field gets touched: recompute on focusout.
+  host: { '(focusout)': 'version.update((n) => n + 1)' },
   templateUrl: './product-variations.html',
 })
 export class ProductVariationsCard implements OnInit {
@@ -54,7 +56,7 @@ export class ProductVariationsCard implements OnInit {
   protected readonly chipOff = CHIP_OFF;
 
   /** Changes on every group event: the computeds below read the form again. */
-  private readonly version = signal(0);
+  protected readonly version = signal(0);
   private readonly value = computed(() => (this.version(), this.form().getRawValue()));
 
   protected readonly picker = signal<Picker | null>(null);

@@ -94,4 +94,18 @@ describe('CertificationsSectionPage', () => {
     const remove = el.querySelector('[data-index="0"]')!.querySelector<HTMLButtonElement>('button[aria-label="Remove"]')!;
     expect(remove.disabled).toBe(true);
   });
+
+  it('flags a cleared field even when another field was touched first', async () => {
+    const { el, type, settle } = await setup();
+    const blur = async (input: HTMLElement) => {
+      input.dispatchEvent(new Event('blur'));
+      input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      await settle();
+    };
+    await blur(el.querySelector('#certifications-intro')!);
+    const name = el.querySelector<HTMLInputElement>('#certification-name-1')!;
+    await type(name, '');
+    await blur(name);
+    expect(name.getAttribute('aria-invalid')).toBe('true');
+  });
 });
