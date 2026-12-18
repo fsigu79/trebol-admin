@@ -3,7 +3,7 @@ export const environment = {
   /** API base of ../backend (NestJS, global prefix /api). */
   apiUrl: '/api',
   /** Public site (trebol-web) for the "View website" button. Empty = the button is hidden. */
-  siteUrl: '',
+  siteUrl: 'https://trebolroses.com',
   /** true = uses in-memory adapters (no backend). */
   useMocks: false,
 };
