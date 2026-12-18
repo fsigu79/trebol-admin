@@ -34,6 +34,12 @@ export const menuItems: NavItem[] = [
     ],
   },
   {
+    displayName: 'Contact Us',
+    icon: 'mail',
+    permission: 'site-content.update',
+    children: [{ displayName: 'Banner & sales team', icon: 'users', route: '/site/contact' }],
+  },
+  {
     displayName: 'Legal',
     icon: 'scale',
     permission: 'site-content.update',

@@ -1,0 +1,294 @@
+@if (loadError(); as message) {
+  <ui-card>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <span class="text-sm text-danger" role="alert">{{ message }}</span>
+      <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Retry</button>
+    </div>
+  </ui-card>
+} @else if (!page()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading"></mat-progress-bar>
+} @else {
+  <div class="flex flex-col gap-4">
+    <!-- Sticky header below the top bar: name, status and actions always at hand -->
+    <div id="contact-actions-bar"
+      class="sticky top-16 z-10 -mx-6 -mt-6 flex flex-wrap items-center gap-3 border-b border-line bg-canvas/90 px-6 py-2.5 backdrop-blur">
+      <div class="flex min-w-0 flex-1 basis-48 flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 class="truncate text-xl font-bold text-ink sm:text-2xl">Contact Us</h1>
+        <ui-pill id="contact-status" [tone]="status().tone" [dot]="true">{{ status().label }}</ui-pill>
+      </div>
+      <div class="ml-auto flex items-center gap-2">
+        <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!hasChanges() || saving()">
+          Discard
+        </button>
+        <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="!hasChanges() || saving()">
+          <i-tabler name="upload" class="icon-16"></i-tabler>
+          {{ saving() ? 'Publishing…' : 'Publish changes' }}
+        </button>
+      </div>
+    </div>
+
+    <p id="contact-updated" class="m-0 text-xs text-ink-muted">
+      @if (page()?.updatedAt; as updatedAt) {
+        Last updated: {{ updatedAt | date: 'medium' }}
+      } @else {
+        Site default content (not edited yet)
+      }
+    </p>
+
+    @if (errorMessage(); as message) {
+      <p class="m-0 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
+    }
+    @if (saving()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Publishing"></mat-progress-bar>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" (focusout)="blurred.next()" class="flex min-w-0 flex-col gap-4" novalidate>
+      <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        <!-- Banner texts -->
+        <ui-card title="Banner" subtitle="The title and text over the photo at the top of the page.">
+          <div class="grid gap-y-3">
+            <ui-field label="Title" for="contact-banner-title" [required]="true">
+              <input id="contact-banner-title" class="ui-input" formControlName="bannerTitle" [maxlength]="limits.bannerTitle"
+                autocomplete="off" aria-describedby="contact-banner-title-hint" [attr.aria-invalid]="errors().bannerTitle" />
+              <span uiFieldHint id="contact-banner-title-hint">
+                @if (errors().bannerTitle) {
+                  <span class="text-danger">Title is required</span>
+                } @else {
+                  The page heading.
+                }
+              </span>
+              <span uiFieldAside class="font-mono whitespace-nowrap">{{ draft().bannerTitle.length }} / {{ limits.bannerTitle }}</span>
+            </ui-field>
+            <ui-field label="Subtitle" for="contact-banner-subtitle">
+              <textarea id="contact-banner-subtitle" class="ui-input" formControlName="bannerSubtitle" rows="2"
+                [maxlength]="limits.bannerSubtitle"></textarea>
+              <span uiFieldAside class="font-mono whitespace-nowrap">{{ draft().bannerSubtitle.length }} / {{ limits.bannerSubtitle }}</span>
+            </ui-field>
+          </div>
+        </ui-card>
+
+        <!-- Banner image -->
+        <ui-card class="lg:row-span-2" title="Banner image"
+          subtitle="JPG, PNG, WebP or AVIF · max. 20 MB · darkened so the text stays readable.">
+          <div class="flex flex-col gap-3">
+            <div class="relative flex aspect-video items-center justify-center overflow-hidden rounded-lg border border-line bg-surface-muted">
+              @if (bannerUrl(); as src) {
+                <img id="contact-banner-image" [src]="src" alt="Banner image" class="h-full w-full object-cover" />
+              } @else {
+                <div class="flex flex-col items-center gap-2 px-4 text-center">
+                  <i-tabler name="photo" class="icon-32 text-ink-muted"></i-tabler>
+                  <p class="m-0 text-sm text-ink-muted">No custom image: the site uses its default banner.</p>
+                </div>
+              }
+              @if (bannerChanged()) {
+                <ui-pill tone="caution" class="absolute top-2 right-2">Pending publish</ui-pill>
+              }
+            </div>
+            <input #bannerInput type="file" hidden [accept]="acceptedTypes" (change)="onBannerSelected($event)" />
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" class="ui-btn ui-btn-outline" (click)="bannerInput.click()" [disabled]="saving()">
+                <i-tabler name="photo-plus" class="icon-18"></i-tabler>
+                {{ bannerUrl() ? 'Change image' : 'Choose image' }}
+              </button>
+              @if (bannerUrl()) {
+                <button type="button" class="ui-btn ui-btn-ghost text-danger" (click)="onRemoveBanner()" [disabled]="saving()">
+                  <i-tabler name="trash" class="icon-16"></i-tabler> Remove image
+                </button>
+              }
+            </div>
+          </div>
+        </ui-card>
+
+        <!-- Team header and hours -->
+        <ui-card title="Team header and hours" subtitle="Shown above and below the team.">
+          <div class="grid gap-x-4 gap-y-3 md:grid-cols-2">
+            <ui-field class="md:col-span-2" label="Team title" for="contact-team-title" [required]="true">
+              <input id="contact-team-title" class="ui-input" formControlName="teamTitle" [maxlength]="limits.teamTitle"
+                autocomplete="off" aria-describedby="contact-team-title-hint" [attr.aria-invalid]="errors().teamTitle" />
+              <span uiFieldHint id="contact-team-title-hint">
+                @if (errors().teamTitle) {
+                  <span class="text-danger">Title is required</span>
+                }
+              </span>
+              <span uiFieldAside class="font-mono whitespace-nowrap">{{ draft().teamTitle.length }} / {{ limits.teamTitle }}</span>
+            </ui-field>
+            <ui-field class="md:col-span-2" label="Team subtitle" for="contact-team-subtitle">
+              <input id="contact-team-subtitle" class="ui-input" formControlName="teamSubtitle" [maxlength]="limits.teamSubtitle"
+                autocomplete="off" />
+              <span uiFieldAside class="font-mono whitespace-nowrap">{{ draft().teamSubtitle.length }} / {{ limits.teamSubtitle }}</span>
+            </ui-field>
+            <ui-field label="Hours label" for="contact-hours-label">
+              <input id="contact-hours-label" class="ui-input" formControlName="hoursLabel" [maxlength]="limits.hoursLabel"
+                placeholder="Sales Team Hours:" autocomplete="off" />
+            </ui-field>
+            <ui-field label="Hours" for="contact-hours-text">
+              <input id="contact-hours-text" class="ui-input" formControlName="hoursText" [maxlength]="limits.hoursText"
+                autocomplete="off" aria-describedby="contact-hours-hint" />
+              <span uiFieldHint id="contact-hours-hint">Leave both empty to hide the hours.</span>
+            </ui-field>
+          </div>
+        </ui-card>
+      </div>
+
+      <!-- Sales team -->
+      <ui-card title="Sales team" subtitle="Shown on the site in this order, two per row.">
+        <ui-pill uiCardActions id="contact-team-count" tone="neutral">
+          <span class="font-mono">{{ people.length }} of {{ max }}</span>
+        </ui-pill>
+        <div class="flex flex-col gap-3" formArrayName="people">
+          @for (person of people.controls; track person; let i = $index, first = $first, last = $last) {
+            <div class="rounded-lg border border-line p-3" [formGroupName]="i" [attr.data-index]="i">
+              <div class="mb-2 flex items-center justify-between gap-2">
+                <span class="text-sm font-semibold text-ink">{{ person.controls.name.value || 'Person ' + (i + 1) }}</span>
+                <div class="flex items-center">
+                  <button type="button" class="ui-icon-btn size-8" (click)="movePerson(i, i - 1)"
+                    [disabled]="first || saving()" matTooltip="Move up" aria-label="Move up">
+                    <i-tabler name="arrow-up" class="icon-16"></i-tabler>
+                  </button>
+                  <button type="button" class="ui-icon-btn size-8" (click)="movePerson(i, i + 1)"
+                    [disabled]="last || saving()" matTooltip="Move down" aria-label="Move down">
+                    <i-tabler name="arrow-down" class="icon-16"></i-tabler>
+                  </button>
+                  <button type="button" class="ui-icon-btn size-8 text-danger" (click)="removePerson(i)"
+                    [disabled]="people.length <= 1 || saving()"
+                    [matTooltip]="people.length <= 1 ? 'At least one is required' : 'Remove'" aria-label="Remove">
+                    <i-tabler name="trash" class="icon-16"></i-tabler>
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid gap-4 md:grid-cols-[9rem_minmax(0,1fr)]">
+                <!-- Photo -->
+                <div class="flex flex-col items-center gap-2">
+                  <div class="relative flex aspect-[231/255] w-36 items-center justify-center overflow-hidden rounded-lg border border-line bg-surface-muted">
+                    @if (photoUrls()[i]; as src) {
+                      <img [id]="'contact-person-photo-' + i" [src]="src" [alt]="person.controls.name.value" class="h-full w-full object-cover" />
+                    } @else {
+                      <div class="flex flex-col items-center gap-1 px-2 text-center">
+                        <i-tabler name="user-circle" class="icon-32 text-ink-muted"></i-tabler>
+                        <span class="text-[11px] leading-4 text-ink-muted">
+                          No photo yet
+                        </span>
+                      </div>
+                    }
+                    @if (photoChanged()[i]) {
+                      <ui-pill tone="caution" class="absolute top-1 right-1">Pending</ui-pill>
+                    }
+                  </div>
+                  <input #photoInput type="file" hidden [accept]="acceptedTypes" (change)="onPhotoSelected(i, $event)" />
+                  <div class="flex items-center gap-1">
+                    <button type="button" class="ui-btn ui-btn-outline px-2 py-1 text-xs" (click)="photoInput.click()"
+                      [disabled]="saving()" [attr.aria-label]="'Choose photo for person ' + (i + 1)">
+                      <i-tabler name="photo-plus" class="icon-16"></i-tabler> {{ photoUrls()[i] ? 'Change' : 'Photo' }}
+                    </button>
+                    @if (photoUrls()[i]) {
+                      <button type="button" class="ui-icon-btn size-8 text-danger" (click)="onRemovePhoto(i)" [disabled]="saving()"
+                        matTooltip="Remove photo" aria-label="Remove photo">
+                        <i-tabler name="x" class="icon-16"></i-tabler>
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <!-- Details -->
+                <div class="grid content-start gap-x-4 gap-y-3 md:grid-cols-2">
+                  <ui-field label="Name" [for]="'contact-person-name-' + i" [required]="true">
+                    <input [id]="'contact-person-name-' + i" class="ui-input" formControlName="name" [maxlength]="limits.name"
+                      autocomplete="off" [attr.aria-describedby]="'contact-person-name-hint-' + i"
+                      [attr.aria-invalid]="!!errors().people[i]?.name" />
+                    <span uiFieldHint [id]="'contact-person-name-hint-' + i">
+                      @if (errors().people[i]?.name) {
+                        <span class="text-danger">Name is required</span>
+                      }
+                    </span>
+                  </ui-field>
+                  <ui-field label="Role" [for]="'contact-person-role-' + i" [required]="true">
+                    <input [id]="'contact-person-role-' + i" class="ui-input" formControlName="role" [maxlength]="limits.role"
+                      placeholder="Sales Assistant" autocomplete="off" [attr.aria-describedby]="'contact-person-role-hint-' + i"
+                      [attr.aria-invalid]="!!errors().people[i]?.role" />
+                    <span uiFieldHint [id]="'contact-person-role-hint-' + i">
+                      @if (errors().people[i]?.role) {
+                        <span class="text-danger">Role is required</span>
+                      }
+                    </span>
+                  </ui-field>
+                  <ui-field label="WhatsApp" [for]="'contact-person-whatsapp-' + i" [required]="true">
+                    <input [id]="'contact-person-whatsapp-' + i" class="ui-input" formControlName="whatsapp" type="tel"
+                      [maxlength]="limits.whatsapp" placeholder="+593 99 869 8662" autocomplete="off"
+                      [attr.aria-describedby]="'contact-person-whatsapp-hint-' + i"
+                      [attr.aria-invalid]="!!errors().people[i]?.whatsapp" />
+                    <span uiFieldHint [id]="'contact-person-whatsapp-hint-' + i">
+                      @if (errors().people[i]?.whatsapp; as error) {
+                        <span class="text-danger">{{ error }}</span>
+                      } @else {
+                        With country code; shown as typed.
+                      }
+                    </span>
+                  </ui-field>
+                  <ui-field label="Email" [for]="'contact-person-email-' + i" [required]="true">
+                    <input [id]="'contact-person-email-' + i" class="ui-input" formControlName="email" type="email"
+                      [maxlength]="limits.email" autocomplete="off" [attr.aria-describedby]="'contact-person-email-hint-' + i"
+                      [attr.aria-invalid]="!!errors().people[i]?.email" />
+                    <span uiFieldHint [id]="'contact-person-email-hint-' + i">
+                      @if (errors().people[i]?.email; as error) {
+                        <span class="text-danger">{{ error }}</span>
+                      }
+                    </span>
+                  </ui-field>
+                </div>
+              </div>
+            </div>
+          }
+          <div>
+            <button type="button" class="ui-btn ui-btn-outline" (click)="addPerson()" [disabled]="!canAddPerson() || saving()">
+              <i-tabler name="user-plus" class="icon-18"></i-tabler> Add person
+            </button>
+          </div>
+        </div>
+      </ui-card>
+    </form>
+
+    <!-- Preview: banner and team as they look on the site -->
+    <ui-card title="Site preview" subtitle="How the banner and the team will look on the Contact Us page.">
+      <ui-pill uiCardActions tone="neutral">Live</ui-pill>
+      <div class="overflow-hidden rounded-xl border border-line bg-white" aria-label="Preview">
+        <div class="relative isolate flex h-44 items-center justify-center overflow-hidden bg-site-text">
+          @if (bannerUrl(); as src) {
+            <img [src]="src" alt="" class="absolute inset-0 -z-10 h-full w-full object-cover" />
+          }
+          <div class="absolute inset-0 -z-10 bg-black/55"></div>
+          <div class="px-4 text-center text-white">
+            <h2 class="m-0 text-3xl font-normal">{{ draft().bannerTitle }}</h2>
+            <p class="mx-auto mt-1 mb-0 max-w-md text-sm">{{ draft().bannerSubtitle }}</p>
+          </div>
+        </div>
+        <div class="px-6 py-8 text-center text-site-text">
+          <h3 class="m-0 text-lg font-medium">{{ draft().teamTitle }}</h3>
+          <p class="m-0 text-sm">{{ draft().teamSubtitle }}</p>
+          <div class="mx-auto mt-6 grid max-w-3xl gap-6 sm:grid-cols-2">
+            @for (p of draft().people; track $index; let i = $index) {
+              <div class="flex items-center gap-4 text-left">
+                <div class="flex aspect-[231/255] w-24 shrink-0 items-center justify-center overflow-hidden bg-surface-muted">
+                  @if (photoUrls()[i]; as src) {
+                    <img [src]="src" alt="" class="h-full w-full object-cover" />
+                  } @else {
+                    <i-tabler name="user-circle" class="icon-32 text-ink-muted"></i-tabler>
+                  }
+                </div>
+                <div class="min-w-0 text-sm leading-6">
+                  <p class="m-0 truncate text-lg">{{ p.name || 'Name' }}</p>
+                  <p class="m-0 text-ink-muted">{{ p.role }}</p>
+                  <p class="m-0 truncate text-ink-muted">WhatsApp: {{ p.whatsapp }}</p>
+                  <p class="m-0 truncate text-ink-muted">Email: {{ p.email }}</p>
+                </div>
+              </div>
+            }
+          </div>
+          @if (draft().hoursLabel || draft().hoursText) {
+            <p class="mt-6 mb-0 text-sm">{{ draft().hoursLabel }} <span class="text-ink-muted">{{ draft().hoursText }}</span></p>
+          }
+        </div>
+      </div>
+    </ui-card>
+  </div>
+}

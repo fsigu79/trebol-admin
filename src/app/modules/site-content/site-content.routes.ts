@@ -5,7 +5,7 @@ import { provideSiteContent } from './infrastructure/site-content.providers';
 /**
  * Website content (mounted at /site), organized by site page.
  * Home: hero (carousel), product lines (grid), Our Origin, certifications and How to buy.
- * Legal: Privacy Policy and Terms of Use. Requires the site-content.update permission.
+ * Contact Us: banner, sales team and hours. Legal: Privacy Policy and Terms of Use. Requires the site-content.update permission.
  */
 export const SITE_CONTENT_ROUTES: Routes = [
   {
@@ -75,6 +75,12 @@ export const SITE_CONTENT_ROUTES: Routes = [
           import('./presentation/pages/how-to-buy-section/how-to-buy-section.page').then(
             (m) => m.HowToBuySectionPage,
           ),
+      },
+      {
+        path: 'contact',
+        title: 'Contact Us · Trébol Admin',
+        loadComponent: () =>
+          import('./presentation/pages/contact-page/contact-page.page').then((m) => m.ContactPagePage),
       },
       { path: 'legal', pathMatch: 'full', redirectTo: 'legal/privacy-policy' },
       {
