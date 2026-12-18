@@ -3,7 +3,7 @@ import { CallToAction } from '../../../domain/models/hero-slide';
 
 /**
  * Hero preview as trebol-web renders it (landing/presentation/components/hero):
- * mirrored background photo, light gradient and right-aligned text.
+ * background photo as uploaded, light gradient and right-aligned text.
  */
 @Component({
   selector: 'app-hero-preview',
@@ -17,7 +17,7 @@ import { CallToAction } from '../../../domain/models/hero-slide';
           No custom image: the site uses its default image
         </span>
       }
-      <div class="absolute inset-0 -z-10 bg-gradient-to-l from-white/70 via-white/30 to-transparent"></div>
+      <div class="absolute inset-0 -z-10 bg-gradient-to-l from-white/20 via-white/10 to-transparent"></div>
 
       <div class="flex min-h-[300px] items-center justify-end px-6 py-10 md:px-12">
         <div class="flex max-w-[420px] flex-col items-end gap-4 text-right text-black">
