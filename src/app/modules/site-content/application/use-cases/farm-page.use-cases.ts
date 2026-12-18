@@ -15,8 +15,6 @@ export class GetFarmPageUseCase {
 export interface SaveFarmPageInput {
   content: FarmPageContent;
   images: Record<FarmImageSlot, ImageChange>;
-  /** One per video, in the same order as content.videos.items. */
-  thumbnails: ImageChange[];
 }
 
 export interface SaveFarmPageResult {
@@ -32,13 +30,13 @@ const SLOT_LABELS: Record<FarmImageSlot, string> = {
   difference: '"What makes us different" image',
 };
 
-/** Publishes the page in one go: first the texts (so new videos get their id), then each changed image. */
+/** Publishes the page in one go: first the texts, then each changed image. */
 export class SaveFarmPageUseCase {
   constructor(private readonly repository: FarmPageRepository) {}
 
-  async execute({ content, images, thumbnails }: SaveFarmPageInput): Promise<SaveFarmPageResult> {
+  async execute({ content, images }: SaveFarmPageInput): Promise<SaveFarmPageResult> {
     const normalized = normalizeFarmPageContent(content);
-    for (const change of [...Object.values(images), ...thumbnails]) {
+    for (const change of Object.values(images)) {
       if (change.kind === 'replace') assertValidSiteImage(change.file);
     }
 
@@ -59,15 +57,6 @@ export class SaveFarmPageUseCase {
       if (change.kind === 'remove' && page.images[slot]) {
         await attempt(SLOT_LABELS[slot], () => this.repository.removeImage(slot));
       }
-    }
-    // The backend returns the videos in the order they were sent: the index identifies each one.
-    const videos = page.videos.items;
-    for (const [i, change] of thumbnails.entries()) {
-      const video = videos[i];
-      if (!video) continue;
-      const label = `Thumbnail of "${video.title}"`;
-      if (change.kind === 'replace') await attempt(label, () => this.repository.uploadThumbnail(video.id, change.file));
-      if (change.kind === 'remove' && video.thumbnailUrl) await attempt(label, () => this.repository.removeThumbnail(video.id));
     }
     return { page, imageErrors };
   }

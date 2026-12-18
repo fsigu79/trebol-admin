@@ -22,8 +22,8 @@ const current: FarmPage = {
     text: '',
     channel: { label: 'Visit Our YouTube Channel', url: 'https://youtube.com/@trebol' },
     items: [
-      { id: 'v1', title: 'Greenhouses', url: 'https://youtu.be/1', thumbnailUrl: 'http://x/1.jpg' },
-      { id: 'v2', title: 'Harvest', url: 'https://youtu.be/2', thumbnailUrl: null },
+      { id: 'v1', title: 'Greenhouses', url: 'https://youtu.be/AHplyuSiSzg' },
+      { id: 'v2', title: 'Harvest', url: 'https://vimeo.com/2' },
     ],
   },
   closing: t('Start Working With Our Farm'),
@@ -34,7 +34,6 @@ const current: FarmPage = {
 type SaveArg = {
   content: FarmPage & { videos: { items: { id: string | null; title: string }[] } };
   images: Record<string, { kind: string }>;
-  thumbnails: { kind: string }[];
 };
 
 describe('FarmPagePage', () => {
@@ -85,13 +84,14 @@ describe('FarmPagePage', () => {
     expect(el.querySelector<HTMLImageElement>('#farm-image-banner-image')!.src).toBe('http://x/b.jpg');
     expect(el.querySelector('#farm-stats-count')!.textContent!.trim()).toBe('2 of 4');
     expect(el.querySelectorAll('[data-pillar]')).toHaveLength(3);
-    expect(el.querySelector<HTMLImageElement>('#farm-video-thumbnail-0-image')!.src).toBe('http://x/1.jpg');
-    expect(el.querySelector('[data-video="1"]')!.textContent).toContain('No thumbnail');
+    expect(el.querySelector<HTMLImageElement>('#farm-video-preview-0')!.src).toBe('https://i.ytimg.com/vi/AHplyuSiSzg/hqdefault.jpg');
+    expect(el.querySelector('#farm-video-preview-1')).toBeNull();
+    expect(el.querySelector('[data-video="1"]')!.textContent).toContain('Paste a YouTube video link');
     expect(el.querySelector('#farm-status')!.textContent).toContain('Default');
     expect(button('Publish changes').disabled).toBe(true);
   });
 
-  it('publishes edited texts, a new video with thumbnail, a new image and a removed one', async () => {
+  it('publishes edited texts, a new video with its preview, a new image and a removed one', async () => {
     const { el, button, settle, type, pickFile, sent } = await setup();
     await type(el.querySelector('#farm-story-title')!, 'A Family Farm in the Andes');
     await pickFile(el.querySelector<HTMLInputElement>('app-image-picker[pickerid="farm-image-story-main"] input[type=file]')!);
@@ -102,13 +102,14 @@ describe('FarmPagePage', () => {
     await settle();
     const row = el.querySelector('[data-video="2"]')!;
     await type(row.querySelector('input[formcontrolname=title]')!, 'Packing');
-    await type(row.querySelector('input[formcontrolname=url]')!, 'https://youtu.be/3');
-    await pickFile(row.querySelector<HTMLInputElement>('input[type=file]')!);
-    // Move it first: its thumbnail goes with it.
+    await type(row.querySelector('input[formcontrolname=url]')!, 'https://www.youtube.com/watch?v=jo05aeYsjc0');
+    expect(el.querySelector<HTMLImageElement>('#farm-video-preview-2')!.src).toContain('/vi/jo05aeYsjc0/');
+    // Move it first: its preview goes with it.
     row.querySelector<HTMLButtonElement>('button[aria-label="Move left"]')!.click();
     await settle();
     el.querySelector('[data-video="1"]')!.querySelector<HTMLButtonElement>('button[aria-label="Move left"]')!.click();
     await settle();
+    expect(el.querySelector<HTMLImageElement>('#farm-video-preview-0')!.src).toContain('/vi/jo05aeYsjc0/');
     expect(el.querySelector('#farm-status')!.textContent).toContain('Unpublished changes');
 
     button('Publish changes').click();
@@ -120,7 +121,6 @@ describe('FarmPagePage', () => {
       ['v1', 'Greenhouses'],
       ['v2', 'Harvest'],
     ]);
-    expect(arg.thumbnails.map((x) => x.kind)).toEqual(['replace', 'keep', 'keep']);
     expect(arg.images['story-main'].kind).toBe('replace');
     expect(arg.images['banner'].kind).toBe('remove');
     expect(arg.images['difference'].kind).toBe('keep');

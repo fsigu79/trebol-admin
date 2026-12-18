@@ -233,7 +233,7 @@
       </ui-card>
 
       <!-- Videos -->
-      <ui-card title="Videos" subtitle="“See Our Farm”: the channel button and up to three videos with their thumbnails.">
+      <ui-card title="Videos" subtitle="“See Our Farm”: the channel button and up to three videos. Their preview comes from YouTube and they play right on the page.">
         <div class="grid gap-x-4 gap-y-3 md:grid-cols-2">
           <ui-field label="Title" for="farm-videos-title" [required]="true">
             <input id="farm-videos-title" class="ui-input" formControlName="videosTitle" [maxlength]="limits.title" autocomplete="off"
@@ -276,10 +276,18 @@
                   </button>
                 </div>
               </div>
-              <app-image-picker [pickerId]="'farm-video-thumbnail-' + i" [label]="'thumbnail of video ' + (i + 1)" aspect="aspect-[246/169]"
-                emptyText="No thumbnail: the site shows a dark box with a play icon."
-                [url]="thumbnailUrls()[i]" [changed]="thumbnailChanged()[i]" [disabled]="saving()"
-                (picked)="pickThumbnail(i, $event)" (removed)="removeThumbnail(i)" />
+              <div class="relative aspect-[246/169] overflow-hidden rounded-lg bg-surface-muted" [attr.data-video-preview]="i">
+                @if (videoPosters()[i]; as poster) {
+                  <img [id]="'farm-video-preview-' + i" [src]="poster" [alt]="'Preview of video ' + (i + 1)" class="size-full scale-[1.22] object-cover" />
+                  <span aria-hidden="true" class="absolute inset-0 flex items-center justify-center bg-black/10">
+                    <i-tabler name="player-play" class="icon-24 text-white"></i-tabler>
+                  </span>
+                } @else {
+                  <p class="m-0 flex size-full items-center justify-center p-3 text-center text-xs text-ink-muted">
+                    Paste a YouTube video link to see its preview. Other links show as a play button that opens them.
+                  </p>
+                }
+              </div>
               <ui-field label="Title" [for]="'farm-video-title-' + i" [required]="true">
                 <input [id]="'farm-video-title-' + i" class="ui-input" formControlName="title" [maxlength]="limits.title" autocomplete="off"
                   [attr.aria-invalid]="invalid().has('videos.' + i + '.title')" />

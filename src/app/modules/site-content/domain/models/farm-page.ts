@@ -18,9 +18,29 @@ export interface FarmVideoContent {
 
 export interface FarmVideo extends FarmVideoContent {
   id: string;
-  /** null = no thumbnail: the site shows a dark box with the play icon. */
-  thumbnailUrl: string | null;
 }
+
+const YOUTUBE_ID = /^[\w-]{11}$/;
+
+/** The id of a YouTube video link (watch, youtu.be, shorts, embed, live), or null if it isn't one. */
+export function youtubeVideoId(url: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(url.trim());
+  } catch {
+    return null;
+  }
+  const host = parsed.hostname.replace(/^(www|m)\./, '');
+  let id: string | null = null;
+  if (host === 'youtu.be') id = parsed.pathname.split('/')[1] ?? null;
+  else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    id = parsed.pathname === '/watch' ? parsed.searchParams.get('v') : (/^\/(?:embed|shorts|live)\/([^/]+)/.exec(parsed.pathname)?.[1] ?? null);
+  }
+  return id && YOUTUBE_ID.test(id) ? id : null;
+}
+
+/** The preview image YouTube publishes for a video. */
+export const youtubePoster = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 
 export interface FarmPageContent {
   banner: { title: string; subtitle: string };

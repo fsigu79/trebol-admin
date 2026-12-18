@@ -34,8 +34,8 @@ const saved: FarmPage = {
   videos: {
     ...content().videos,
     items: [
-      { id: 'v1', title: 'One', url: 'https://youtu.be/1', thumbnailUrl: 'http://x/1.jpg' },
-      { id: 'new-id', title: 'New', url: 'https://youtu.be/2', thumbnailUrl: null },
+      { id: 'v1', title: 'One', url: 'https://youtu.be/1' },
+      { id: 'new-id', title: 'New', url: 'https://youtu.be/2' },
     ],
   },
   images: { banner: 'http://x/b.jpg', 'story-main': null, 'story-detail': null, difference: null },
@@ -48,36 +48,30 @@ function fakeRepository() {
     save: vi.fn(async () => saved),
     uploadImage: vi.fn(async () => saved),
     removeImage: vi.fn(async () => saved),
-    uploadThumbnail: vi.fn(async () => saved),
-    removeThumbnail: vi.fn(async () => saved),
   } satisfies FarmPageRepository;
 }
 
 describe('Our Farm (admin use case)', () => {
   it('saves the trimmed texts and only touches what changed', async () => {
     const repo = fakeRepository();
-    await new SaveFarmPageUseCase(repo).execute({ content: content(), images: noImages(), thumbnails: [keep, keep] });
+    await new SaveFarmPageUseCase(repo).execute({ content: content(), images: noImages() });
     const sent = (repo.save.mock.calls[0] as unknown as [FarmPageContent])[0];
     expect(sent.banner.title).toBe('Our Farm');
     expect(sent.pillars[0]).toEqual({ title: 'P1', text: 'P1 text' });
     expect(sent.videos.channel.url).toBe('https://youtube.com/@trebol');
     expect(sent.videos.items.map((v) => v.id)).toEqual(['v1', null]);
     expect(repo.uploadImage).not.toHaveBeenCalled();
-    expect(repo.uploadThumbnail).not.toHaveBeenCalled();
   });
 
-  it('uploads images by slot and the thumbnail of a new video with its new id', async () => {
+  it('uploads and removes images by slot', async () => {
     const repo = fakeRepository();
     const file = png();
     await new SaveFarmPageUseCase(repo).execute({
       content: content(),
       images: { ...noImages(), 'story-main': { kind: 'replace', file }, banner: { kind: 'remove' } },
-      thumbnails: [{ kind: 'remove' }, { kind: 'replace', file }],
     });
     expect(repo.uploadImage).toHaveBeenCalledWith('story-main', file);
     expect(repo.removeImage).toHaveBeenCalledWith('banner');
-    expect(repo.removeThumbnail).toHaveBeenCalledWith('v1');
-    expect(repo.uploadThumbnail).toHaveBeenCalledWith('new-id', file);
   });
 
   it('validates before calling the backend', async () => {
@@ -86,7 +80,7 @@ describe('Our Farm (admin use case)', () => {
     const run = (patch: (c: FarmPageContent) => void, images = noImages()) => {
       const c = content();
       patch(c);
-      return save.execute({ content: c, images, thumbnails: [] });
+      return save.execute({ content: c, images });
     };
     await expect(run((c) => (c.pillars = c.pillars.slice(1)))).rejects.toThrow(/exactly 3 pillars/);
     await expect(run((c) => (c.stats[0].value = '  '))).rejects.toThrow(/required/);
@@ -101,7 +95,6 @@ describe('Our Farm (admin use case)', () => {
     const result = await new SaveFarmPageUseCase(repo).execute({
       content: content(),
       images: { ...noImages(), difference: { kind: 'replace', file: png() } },
-      thumbnails: [],
     });
     expect(result.imageErrors).toEqual(['"What makes us different" image: Too large']);
   });

@@ -13,7 +13,7 @@ import { MaterialModule } from '@shared/ui/material.module';
 import { PillTone, UiPillComponent } from '@shared/ui/pill.component';
 import { GetFarmPageUseCase, SaveFarmPageUseCase } from '../../../application/use-cases/farm-page.use-cases';
 import { ImageChange } from '../../../application/use-cases/hero-slides.use-cases';
-import { FARM_IMAGE_SLOTS, FARM_LIMITS, FarmImageSlot, FarmPage, isHttpUrl } from '../../../domain/models/farm-page';
+import { FARM_IMAGE_SLOTS, FARM_LIMITS, FarmImageSlot, FarmPage, isHttpUrl, youtubePoster, youtubeVideoId } from '../../../domain/models/farm-page';
 import { assertValidSiteImage } from '../../../domain/models/site-rules';
 import { ImagePicker } from '../../components/image-picker/image-picker';
 
@@ -39,7 +39,7 @@ type ListName = 'stats' | 'points' | 'differenceItems' | 'videos';
 
 /**
  * Our Farm: every text, the four fixed images (banner, story main and detail, "What makes us different")
- * and the videos with their thumbnails. Published in one go.
+ * and the videos (previewed straight from YouTube). Published in one go.
  */
 @Component({
   selector: 'app-farm-page-page',
@@ -59,8 +59,6 @@ export class FarmPagePage implements OnInit {
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly images = signal<Record<FarmImageSlot, ImageState>>(this.emptyImages());
-  /** One per video, in the same order as the form's list. */
-  protected readonly thumbnails = signal<ImageState[]>([]);
 
   protected readonly form = this.fb.group({
     bannerTitle: ['', [Validators.required, Validators.maxLength(FARM_LIMITS.bannerTitle)]],
@@ -112,14 +110,14 @@ export class FarmPagePage implements OnInit {
     const all = this.images();
     return Object.fromEntries(FARM_IMAGE_SLOTS.map((s) => [s, isChanged(all[s])])) as Record<FarmImageSlot, boolean>;
   });
-  protected readonly thumbnailUrls = computed(() => this.thumbnails().map(shownUrl));
-  protected readonly thumbnailChanged = computed(() => this.thumbnails().map(isChanged));
-  protected readonly hasChanges = computed(
-    () =>
-      this.formDirty() ||
-      Object.values(this.imageChanged()).some(Boolean) ||
-      this.thumbnailChanged().some(Boolean),
+  /** YouTube preview of each video, from its link (null = not a YouTube video link). */
+  protected readonly videoPosters = computed(() =>
+    this.draft().videos.map((v) => {
+      const id = youtubeVideoId(v['url'] ?? '');
+      return id ? youtubePoster(id) : null;
+    }),
   );
+  protected readonly hasChanges = computed(() => this.formDirty() || Object.values(this.imageChanged()).some(Boolean));
 
   // Also on focusout: once the form is touched, Angular doesn't emit a form event when another field gets touched.
   protected readonly blurred = new Subject<void>();
@@ -156,10 +154,7 @@ export class FarmPagePage implements OnInit {
     if (name === 'stats') list.push(this.statGroup('', ''));
     if (name === 'points') list.push(this.pointGroup('', ''));
     if (name === 'differenceItems') list.push(this.textGroup('', '', FARM_LIMITS.shortText));
-    if (name === 'videos') {
-      list.push(this.videoGroup(null, '', ''));
-      this.thumbnails.update((t) => [...t, emptyImage()]);
-    }
+    if (name === 'videos') list.push(this.videoGroup(null, '', ''));
     this.form.markAsDirty();
   }
 
@@ -167,12 +162,6 @@ export class FarmPagePage implements OnInit {
     const list = this.list(name);
     if (list.length <= 1) return;
     list.removeAt(index);
-    if (name === 'videos') {
-      this.thumbnails.update((t) => {
-        if (t[index]?.pending) URL.revokeObjectURL(t[index].pending!.previewUrl);
-        return t.filter((_, i) => i !== index);
-      });
-    }
     this.form.markAsDirty();
   }
 
@@ -182,14 +171,6 @@ export class FarmPagePage implements OnInit {
     const control = list.at(from);
     list.removeAt(from, { emitEvent: false });
     list.insert(to, control);
-    if (name === 'videos') {
-      this.thumbnails.update((t) => {
-        const next = [...t];
-        const [moved] = next.splice(from, 1);
-        next.splice(to, 0, moved);
-        return next;
-      });
-    }
     this.form.markAsDirty();
   }
 
@@ -199,14 +180,6 @@ export class FarmPagePage implements OnInit {
 
   protected removeImage(slot: FarmImageSlot): void {
     this.images.update((all) => ({ ...all, [slot]: this.withRemoval(all[slot]) }));
-  }
-
-  protected pickThumbnail(index: number, file: File): void {
-    if (this.valid(file)) this.thumbnails.update((t) => t.map((s, i) => (i === index ? this.withPending(s, file) : s)));
-  }
-
-  protected removeThumbnail(index: number): void {
-    this.thumbnails.update((t) => t.map((s, i) => (i === index ? this.withRemoval(s) : s)));
   }
 
   protected async save(): Promise<void> {
@@ -249,7 +222,6 @@ export class FarmPagePage implements OnInit {
           closing: { title: v.closingTitle, text: v.closingText },
         },
         images: Object.fromEntries(FARM_IMAGE_SLOTS.map((s) => [s, toChange(allImages[s])])) as Record<FarmImageSlot, ImageChange>,
-        thumbnails: this.thumbnails().map(toChange),
       });
       this.applySaved(page);
       if (imageErrors.length) {
@@ -275,7 +247,6 @@ export class FarmPagePage implements OnInit {
     this.revokeAll();
     this.page.set(page);
     this.images.set(Object.fromEntries(FARM_IMAGE_SLOTS.map((s) => [s, emptyImage(page.images[s])])) as Record<FarmImageSlot, ImageState>);
-    this.thumbnails.set(page.videos.items.map((v) => emptyImage(v.thumbnailUrl)));
 
     const fill = (name: ListName | 'pillars', groups: FormGroup[]) => {
       const list = this.list(name);
@@ -366,7 +337,7 @@ export class FarmPagePage implements OnInit {
   }
 
   private revokeAll(): void {
-    for (const s of [...Object.values(this.images()), ...this.thumbnails()]) {
+    for (const s of Object.values(this.images())) {
       if (s.pending) URL.revokeObjectURL(s.pending.previewUrl);
     }
   }

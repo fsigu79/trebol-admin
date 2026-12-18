@@ -38,16 +38,6 @@ export class HttpFarmPageRepository extends FarmPageRepository {
     return toPage(await this.call(this.http.delete<FarmPageDto>(`${this.base}/images/${slot}`), "Couldn't remove the image."));
   }
 
-  override async uploadThumbnail(videoId: string, image: Blob): Promise<FarmPage> {
-    const url = `${this.base}/videos/${encodeURIComponent(videoId)}/thumbnail`;
-    return toPage(await this.call(this.http.post<FarmPageDto>(url, form(image)), "Couldn't upload the thumbnail."));
-  }
-
-  override async removeThumbnail(videoId: string): Promise<FarmPage> {
-    const url = `${this.base}/videos/${encodeURIComponent(videoId)}/thumbnail`;
-    return toPage(await this.call(this.http.delete<FarmPageDto>(url), "Couldn't remove the thumbnail."));
-  }
-
   private async call<T>(request: Observable<T>, fallback: string): Promise<T> {
     try {
       return await firstValueFrom(request);
