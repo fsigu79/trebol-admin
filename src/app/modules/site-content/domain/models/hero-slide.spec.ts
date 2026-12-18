@@ -41,7 +41,7 @@ describe('hero slides (admin domain)', () => {
   it('validates image type and size', () => {
     expect(() => assertValidHeroImage({ type: 'image/webp', size: 1000 })).not.toThrow();
     expect(() => assertValidHeroImage({ type: 'image/svg+xml', size: 1000 })).toThrow(/JPG, PNG/);
-    expect(() => assertValidHeroImage({ type: 'image/jpeg', size: 6 * 1024 * 1024 })).toThrow(/5 MB/);
+    expect(() => assertValidHeroImage({ type: 'image/jpeg', size: 21 * 1024 * 1024 })).toThrow(/20 MB/);
     expect(() => assertValidHeroImage({ type: 'image/png', size: 0 })).toThrow(/empty/);
   });
 
