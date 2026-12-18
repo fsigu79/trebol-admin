@@ -40,6 +40,12 @@ export const menuItems: NavItem[] = [
     children: [{ displayName: 'Texts, images & videos', icon: 'photo', route: '/site/farm' }],
   },
   {
+    displayName: 'Quality',
+    icon: 'shield-check',
+    permission: 'site-content.update',
+    children: [{ displayName: 'Texts & images', icon: 'photo', route: '/site/quality' }],
+  },
+  {
     displayName: 'Contact Us',
     icon: 'mail',
     permission: 'site-content.update',

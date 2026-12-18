@@ -1,0 +1,313 @@
+<!-- Move up / move down / remove, shared by every list -->
+<ng-template #actions let-name="name" let-i="i" let-first="first" let-last="last">
+  <div class="flex items-center">
+    <button type="button" class="ui-icon-btn size-8" (click)="move(name, i, i - 1)" [disabled]="first || saving()" matTooltip="Move up" aria-label="Move up">
+      <i-tabler name="arrow-up" class="icon-16"></i-tabler>
+    </button>
+    <button type="button" class="ui-icon-btn size-8" (click)="move(name, i, i + 1)" [disabled]="last || saving()" matTooltip="Move down" aria-label="Move down">
+      <i-tabler name="arrow-down" class="icon-16"></i-tabler>
+    </button>
+    <button type="button" class="ui-icon-btn size-8 text-danger" (click)="remove(name, i)" [disabled]="list(name).length <= 1 || saving()" matTooltip="Remove" aria-label="Remove">
+      <i-tabler name="trash" class="icon-16"></i-tabler>
+    </button>
+  </div>
+</ng-template>
+
+@if (loadError(); as message) {
+  <ui-card>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <span class="text-sm text-danger" role="alert">{{ message }}</span>
+      <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Retry</button>
+    </div>
+  </ui-card>
+} @else if (!page()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading"></mat-progress-bar>
+} @else {
+  <div class="flex flex-col gap-4">
+    <div id="quality-actions-bar"
+      class="sticky top-16 z-10 -mx-6 -mt-6 flex flex-wrap items-center gap-3 border-b border-line bg-canvas/90 px-6 py-2.5 backdrop-blur">
+      <div class="flex min-w-0 flex-1 basis-48 flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 class="truncate text-xl font-bold text-ink sm:text-2xl">Quality</h1>
+        <ui-pill id="quality-status" [tone]="status().tone" [dot]="true">{{ status().label }}</ui-pill>
+      </div>
+      <div class="ml-auto flex items-center gap-2">
+        <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!hasChanges() || saving()">Discard</button>
+        <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="!hasChanges() || saving()">
+          <i-tabler name="upload" class="icon-16"></i-tabler>
+          {{ saving() ? 'Publishing…' : 'Publish changes' }}
+        </button>
+      </div>
+    </div>
+
+    <p id="quality-updated" class="m-0 text-xs text-ink-muted">
+      @if (page()?.updatedAt; as updatedAt) {
+        Last updated: {{ updatedAt | date: 'medium' }}
+      } @else {
+        Site default content (not edited yet)
+      }
+    </p>
+
+    @if (errorMessage(); as message) {
+      <p id="quality-error" class="m-0 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
+    }
+    @if (saving()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Publishing"></mat-progress-bar>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" (focusout)="blurred.next()" class="flex min-w-0 flex-col gap-4" novalidate>
+      <!-- Banner -->
+      <ui-card title="Banner" subtitle="Title and text over the photo at the top of the page.">
+        <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+          <div class="grid gap-y-3">
+            <ui-field label="Title" for="quality-banner-title" [required]="true">
+              <input id="quality-banner-title" class="ui-input" formControlName="bannerTitle" [maxlength]="limits.bannerTitle" autocomplete="off"
+                [attr.aria-invalid]="invalid().has('bannerTitle')" />
+              <span uiFieldHint>@if (invalid().has('bannerTitle')) { <span class="text-danger">Title is required</span> }</span>
+            </ui-field>
+            <ui-field label="Subtitle" for="quality-banner-subtitle">
+              <textarea id="quality-banner-subtitle" class="ui-input" formControlName="bannerSubtitle" rows="2" [maxlength]="limits.bannerSubtitle"></textarea>
+            </ui-field>
+          </div>
+          <app-image-picker pickerId="quality-image-banner" label="banner image" [url]="imageUrls().banner"
+            [changed]="imageChanged().banner" [disabled]="saving()"
+            (picked)="pickImage('banner', $event)" (removed)="removeImage('banner')" />
+        </div>
+      </ui-card>
+
+      <!-- Grading -->
+      <ui-card title="How we grade every rose" subtitle="Title, intro, the standards table and the note below it.">
+        <div class="grid gap-y-3">
+          <ui-field label="Title" for="quality-grading-title" [required]="true">
+            <input id="quality-grading-title" class="ui-input" formControlName="gradingTitle" [maxlength]="limits.title" autocomplete="off"
+              [attr.aria-invalid]="invalid().has('gradingTitle')" />
+          </ui-field>
+          <ui-field label="Intro" for="quality-grading-intro">
+            <textarea id="quality-grading-intro" class="ui-input" formControlName="gradingIntro" rows="3" [maxlength]="limits.text"></textarea>
+          </ui-field>
+
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-semibold text-ink">Table</span>
+            <ui-pill id="quality-rows-count" tone="neutral"><span class="font-mono">{{ counts().rows }} of {{ maxOf.rows }} rows</span></ui-pill>
+          </div>
+          <div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6.5rem]">
+            <input id="quality-header-0" class="ui-input font-semibold" formControlName="header0" [maxlength]="limits.header" aria-label="First column header"
+              autocomplete="off" [attr.aria-invalid]="invalid().has('header0')" />
+            <input id="quality-header-1" class="ui-input font-semibold" formControlName="header1" [maxlength]="limits.header" aria-label="Second column header"
+              autocomplete="off" [attr.aria-invalid]="invalid().has('header1')" />
+          </div>
+          <div class="flex flex-col gap-2" formArrayName="rows">
+            @for (row of list('rows').controls; track row; let i = $index, first = $first, last = $last) {
+              <div class="grid items-start gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6.5rem]" [formGroupName]="i" [attr.data-row]="i">
+                <input [id]="'quality-row-parameter-' + i" class="ui-input" formControlName="parameter" [maxlength]="limits.cell" aria-label="Parameter"
+                  autocomplete="off" [attr.aria-invalid]="invalid().has('rows.' + i + '.parameter')" />
+                <input [id]="'quality-row-standard-' + i" class="ui-input" formControlName="standard" [maxlength]="limits.cell" aria-label="Standard"
+                  autocomplete="off" [attr.aria-invalid]="invalid().has('rows.' + i + '.standard')" />
+                <ng-container *ngTemplateOutlet="actions; context: { name: 'rows', i: i, first: first, last: last }" />
+              </div>
+            }
+            <div>
+              <button type="button" class="ui-btn ui-btn-outline" (click)="add('rows')" [disabled]="counts().rows >= maxOf.rows || saving()">
+                <i-tabler name="plus" class="icon-18"></i-tabler> Add row
+              </button>
+            </div>
+          </div>
+          <ui-field label="Note" for="quality-grading-note">
+            <textarea id="quality-grading-note" class="ui-input" formControlName="gradingNote" rows="2" [maxlength]="limits.text"></textarea>
+          </ui-field>
+        </div>
+      </ui-card>
+
+      <!-- Daily control -->
+      <ui-card title="Daily control" subtitle="The text blocks in the pink box and the photo beside them.">
+        <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+          <div class="flex flex-col gap-2" formArrayName="dailyItems">
+            <ui-pill id="quality-daily-count" tone="neutral" class="self-end"><span class="font-mono">{{ counts().dailyItems }} of {{ maxOf.dailyItems }}</span></ui-pill>
+            @for (item of list('dailyItems').controls; track item; let i = $index, first = $first, last = $last) {
+              <div class="grid items-start gap-2 rounded-lg border border-line p-3 sm:grid-cols-[minmax(0,1fr)_auto]" [formGroupName]="i" [attr.data-daily]="i">
+                <div class="grid gap-2">
+                  <input [id]="'quality-daily-title-' + i" class="ui-input" formControlName="title" [maxlength]="limits.title" placeholder="Title" aria-label="Title"
+                    autocomplete="off" [attr.aria-invalid]="invalid().has('dailyItems.' + i + '.title')" />
+                  <textarea [id]="'quality-daily-text-' + i" class="ui-input" formControlName="text" rows="3" [maxlength]="limits.text" aria-label="Text"
+                    [attr.aria-invalid]="invalid().has('dailyItems.' + i + '.text')"></textarea>
+                </div>
+                <ng-container *ngTemplateOutlet="actions; context: { name: 'dailyItems', i: i, first: first, last: last }" />
+              </div>
+            }
+            <div>
+              <button type="button" class="ui-btn ui-btn-outline" (click)="add('dailyItems')" [disabled]="counts().dailyItems >= maxOf.dailyItems || saving()">
+                <i-tabler name="plus" class="icon-18"></i-tabler> Add block
+              </button>
+            </div>
+          </div>
+          <div class="flex flex-col gap-2">
+            <app-image-picker pickerId="quality-image-daily-control" label="daily control photo" aspect="aspect-[410/300]"
+              [url]="imageUrls()['daily-control']" [changed]="imageChanged()['daily-control']" [disabled]="saving()"
+              (picked)="pickImage('daily-control', $event)" (removed)="removeImage('daily-control')" />
+            <ui-field label="Photo description (alt text)" for="quality-daily-alt">
+              <input id="quality-daily-alt" class="ui-input" formControlName="dailyAlt" [maxlength]="limits.alt" autocomplete="off" />
+            </ui-field>
+          </div>
+        </div>
+      </ui-card>
+
+      <!-- Path -->
+      <ui-card title="From field to Quito" subtitle="The steps every shipment follows, in order, each with its icon.">
+        <div class="grid gap-x-4 gap-y-3 md:grid-cols-2">
+          <ui-field label="Title" for="quality-path-title" [required]="true">
+            <input id="quality-path-title" class="ui-input" formControlName="pathTitle" [maxlength]="limits.title" autocomplete="off"
+              [attr.aria-invalid]="invalid().has('pathTitle')" />
+          </ui-field>
+          <ui-field label="Text" for="quality-path-text">
+            <input id="quality-path-text" class="ui-input" formControlName="pathText" [maxlength]="limits.text" autocomplete="off" />
+          </ui-field>
+        </div>
+        <div class="mt-3 flex items-center justify-between gap-2">
+          <span class="text-sm font-semibold text-ink">Steps</span>
+          <ui-pill id="quality-steps-count" tone="neutral"><span class="font-mono">{{ counts().steps }} of {{ maxOf.steps }}</span></ui-pill>
+        </div>
+        <div class="mt-2 flex flex-col gap-2" formArrayName="steps">
+          @for (step of list('steps').controls; track step; let i = $index, first = $first, last = $last) {
+            <div class="grid items-start gap-2 rounded-lg border border-line p-3 md:grid-cols-[12rem_minmax(0,1fr)_auto]" [formGroupName]="i" [attr.data-step]="i">
+              <select [id]="'quality-step-icon-' + i" class="ui-input" formControlName="icon" aria-label="Icon">
+                @for (icon of icons; track icon.value) { <option [value]="icon.value">{{ icon.label }}</option> }
+              </select>
+              <div class="grid gap-2">
+                <input [id]="'quality-step-title-' + i" class="ui-input" formControlName="title" [maxlength]="limits.title" placeholder="Title" aria-label="Title"
+                  autocomplete="off" [attr.aria-invalid]="invalid().has('steps.' + i + '.title')" />
+                <textarea [id]="'quality-step-text-' + i" class="ui-input" formControlName="text" rows="2" [maxlength]="limits.text" aria-label="Text"
+                  [attr.aria-invalid]="invalid().has('steps.' + i + '.text')"></textarea>
+              </div>
+              <ng-container *ngTemplateOutlet="actions; context: { name: 'steps', i: i, first: first, last: last }" />
+            </div>
+          }
+          <div>
+            <button type="button" class="ui-btn ui-btn-outline" (click)="add('steps')" [disabled]="counts().steps >= maxOf.steps || saving()">
+              <i-tabler name="plus" class="icon-18"></i-tabler> Add step
+            </button>
+          </div>
+        </div>
+      </ui-card>
+
+      <!-- Cold chain -->
+      <ui-card title="Cold chain" subtitle="Title, text and the measures shown in rounded boxes.">
+        <div class="grid gap-x-4 gap-y-3 md:grid-cols-2">
+          <ui-field label="Title" for="quality-cold-title" [required]="true">
+            <input id="quality-cold-title" class="ui-input" formControlName="coldTitle" [maxlength]="limits.title" autocomplete="off"
+              [attr.aria-invalid]="invalid().has('coldTitle')" />
+          </ui-field>
+          <ui-field label="Text" for="quality-cold-text">
+            <input id="quality-cold-text" class="ui-input" formControlName="coldText" [maxlength]="limits.text" autocomplete="off" />
+          </ui-field>
+        </div>
+        <div class="mt-3 flex items-center justify-between gap-2">
+          <span class="text-sm font-semibold text-ink">Measures</span>
+          <ui-pill id="quality-measures-count" tone="neutral"><span class="font-mono">{{ counts().measures }} of {{ maxOf.measures }}</span></ui-pill>
+        </div>
+        <div class="mt-2 flex flex-col gap-2" formArrayName="measures">
+          @for (measure of list('measures').controls; track measure; let i = $index, first = $first, last = $last) {
+            <div class="grid items-start gap-2 sm:grid-cols-[minmax(0,1fr)_auto]" [formGroupName]="i" [attr.data-measure]="i">
+              <input [id]="'quality-measure-' + i" class="ui-input" formControlName="value" [maxlength]="limits.short" [attr.aria-label]="'Measure ' + (i + 1)"
+                autocomplete="off" [attr.aria-invalid]="invalid().has('measures.' + i + '.value')" />
+              <ng-container *ngTemplateOutlet="actions; context: { name: 'measures', i: i, first: first, last: last }" />
+            </div>
+          }
+          <div>
+            <button type="button" class="ui-btn ui-btn-outline" (click)="add('measures')" [disabled]="counts().measures >= maxOf.measures || saving()">
+              <i-tabler name="plus" class="icon-18"></i-tabler> Add measure
+            </button>
+          </div>
+        </div>
+      </ui-card>
+
+      <!-- Traceability -->
+      <ui-card title="Traceability" subtitle="The second pink box: intro, points, closing line and its photo.">
+        <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+          <div class="grid gap-y-3">
+            <ui-field label="Title" for="quality-trace-title" [required]="true">
+              <input id="quality-trace-title" class="ui-input" formControlName="traceTitle" [maxlength]="limits.title" autocomplete="off"
+                [attr.aria-invalid]="invalid().has('traceTitle')" />
+            </ui-field>
+            <ui-field label="Intro" for="quality-trace-intro">
+              <input id="quality-trace-intro" class="ui-input" formControlName="traceIntro" [maxlength]="limits.text" autocomplete="off" />
+            </ui-field>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-semibold text-ink">Points</span>
+              <ui-pill id="quality-points-count" tone="neutral"><span class="font-mono">{{ counts().points }} of {{ maxOf.points }}</span></ui-pill>
+            </div>
+            <div class="flex flex-col gap-2" formArrayName="points">
+              @for (point of list('points').controls; track point; let i = $index, first = $first, last = $last) {
+                <div class="grid items-start gap-2 sm:grid-cols-[minmax(0,1fr)_auto]" [formGroupName]="i" [attr.data-trace-point]="i">
+                  <input [id]="'quality-point-' + i" class="ui-input" formControlName="value" [maxlength]="limits.short" [attr.aria-label]="'Point ' + (i + 1)"
+                    autocomplete="off" [attr.aria-invalid]="invalid().has('points.' + i + '.value')" />
+                  <ng-container *ngTemplateOutlet="actions; context: { name: 'points', i: i, first: first, last: last }" />
+                </div>
+              }
+              <div>
+                <button type="button" class="ui-btn ui-btn-outline" (click)="add('points')" [disabled]="counts().points >= maxOf.points || saving()">
+                  <i-tabler name="plus" class="icon-18"></i-tabler> Add point
+                </button>
+              </div>
+            </div>
+            <ui-field label="Closing line" for="quality-trace-outro">
+              <input id="quality-trace-outro" class="ui-input" formControlName="traceOutro" [maxlength]="limits.text" autocomplete="off" />
+            </ui-field>
+          </div>
+          <div class="flex flex-col gap-2">
+            <app-image-picker pickerId="quality-image-traceability" label="traceability photo" aspect="aspect-[410/300]"
+              [url]="imageUrls().traceability" [changed]="imageChanged().traceability" [disabled]="saving()"
+              (picked)="pickImage('traceability', $event)" (removed)="removeImage('traceability')" />
+            <ui-field label="Photo description (alt text)" for="quality-trace-alt">
+              <input id="quality-trace-alt" class="ui-input" formControlName="traceAlt" [maxlength]="limits.alt" autocomplete="off" />
+            </ui-field>
+          </div>
+        </div>
+      </ui-card>
+
+      <!-- Certifications -->
+      <ui-card title="Certifications" subtitle="Flor Ecuador and BASC (their logos stay as they are) and the Expoflores line.">
+        <ui-field label="Title" for="quality-cert-title" [required]="true">
+          <input id="quality-cert-title" class="ui-input" formControlName="certTitle" [maxlength]="limits.title" autocomplete="off"
+            [attr.aria-invalid]="invalid().has('certTitle')" />
+        </ui-field>
+        <div class="mt-3 grid gap-3 md:grid-cols-2" formArrayName="certifications">
+          @for (cert of list('certifications').controls; track cert; let i = $index) {
+            <div class="grid content-start gap-y-2 rounded-lg border border-line p-3" [formGroupName]="i" [attr.data-cert]="i">
+              <ui-field label="Name" [for]="'quality-cert-name-' + i" [required]="true">
+                <input [id]="'quality-cert-name-' + i" class="ui-input" formControlName="name" [maxlength]="limits.header" autocomplete="off"
+                  [attr.aria-invalid]="invalid().has('certifications.' + i + '.name')" />
+              </ui-field>
+              <ui-field label="Text" [for]="'quality-cert-text-' + i" [required]="true">
+                <textarea [id]="'quality-cert-text-' + i" class="ui-input" formControlName="text" rows="4" [maxlength]="limits.text"
+                  [attr.aria-invalid]="invalid().has('certifications.' + i + '.text')"></textarea>
+              </ui-field>
+            </div>
+          }
+        </div>
+        <div class="mt-3 grid gap-2 md:grid-cols-[minmax(0,1fr)_10rem_minmax(0,1fr)]">
+          <ui-field label="Affiliation: before" for="quality-aff-before">
+            <input id="quality-aff-before" class="ui-input" formControlName="affBefore" [maxlength]="limits.short" autocomplete="off" />
+          </ui-field>
+          <ui-field label="Name (highlighted)" for="quality-aff-name">
+            <input id="quality-aff-name" class="ui-input" formControlName="affName" [maxlength]="limits.header" autocomplete="off" />
+          </ui-field>
+          <ui-field label="After" for="quality-aff-after">
+            <input id="quality-aff-after" class="ui-input" formControlName="affAfter" [maxlength]="limits.short" autocomplete="off" />
+          </ui-field>
+        </div>
+      </ui-card>
+
+      <!-- Closing -->
+      <ui-card title="Closing" subtitle="The final box. Its buttons (Request a Quote, Contact Sales) stay as they are.">
+        <div class="grid gap-x-4 gap-y-3 md:grid-cols-2">
+          <ui-field label="Title" for="quality-closing-title" [required]="true">
+            <input id="quality-closing-title" class="ui-input" formControlName="closingTitle" [maxlength]="limits.title" autocomplete="off"
+              [attr.aria-invalid]="invalid().has('closingTitle')" />
+          </ui-field>
+          <ui-field label="Text" for="quality-closing-text">
+            <textarea id="quality-closing-text" class="ui-input" formControlName="closingText" rows="2" [maxlength]="limits.text"></textarea>
+          </ui-field>
+        </div>
+      </ui-card>
+    </form>
+  </div>
+}

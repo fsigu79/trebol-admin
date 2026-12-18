@@ -5,7 +5,7 @@ import { provideSiteContent } from './infrastructure/site-content.providers';
 /**
  * Website content (mounted at /site), organized by site page.
  * Home: hero (carousel), product lines (grid), Our Origin, certifications and How to buy.
- * Our Farm: texts, images and videos. Contact Us: banner, sales team and hours. Legal: Privacy Policy and Terms of Use. Requires the site-content.update permission.
+ * Our Farm: texts, images and videos. Quality: texts and images. Contact Us: banner, sales team and hours. Legal: Privacy Policy and Terms of Use. Requires the site-content.update permission.
  */
 export const SITE_CONTENT_ROUTES: Routes = [
   {
@@ -80,6 +80,12 @@ export const SITE_CONTENT_ROUTES: Routes = [
         path: 'farm',
         title: 'Our Farm · Trébol Admin',
         loadComponent: () => import('./presentation/pages/farm-page/farm-page.page').then((m) => m.FarmPagePage),
+      },
+      {
+        path: 'quality',
+        title: 'Quality · Trébol Admin',
+        loadComponent: () =>
+          import('./presentation/pages/quality-page/quality-page.page').then((m) => m.QualityPagePage),
       },
       {
         path: 'contact',
