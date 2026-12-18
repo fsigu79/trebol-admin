@@ -36,6 +36,9 @@ import {
 import { GetContactPageUseCase, SaveContactPageUseCase } from '../application/use-cases/contact-page.use-cases';
 import { ContactPageRepository } from '../domain/ports/contact-page.repository';
 import { HttpContactPageRepository } from './adapters/http-contact-page.repository';
+import { GetFarmPageUseCase, SaveFarmPageUseCase } from '../application/use-cases/farm-page.use-cases';
+import { FarmPageRepository } from '../domain/ports/farm-page.repository';
+import { HttpFarmPageRepository } from './adapters/http-farm-page.repository';
 import { LegalDocumentRepository } from '../domain/ports/legal-document.repository';
 import { HttpLegalDocumentRepository } from './adapters/http-legal-document.repository';
 import { CertificationsSectionRepository } from '../domain/ports/certifications-section.repository';
@@ -83,6 +86,9 @@ const HOW_TO_BUY_SECTION_USE_CASES = [GetHowToBuySectionUseCase, SaveHowToBuySec
 /** Use cases that only depend on the "Contact Us" repository. */
 const CONTACT_PAGE_USE_CASES = [GetContactPageUseCase, SaveContactPageUseCase] as const;
 
+/** Use cases that only depend on the "Our Farm" repository. */
+const FARM_PAGE_USE_CASES = [GetFarmPageUseCase, SaveFarmPageUseCase] as const;
+
 /** Use cases that only depend on the legal documents repository. */
 const LEGAL_DOCUMENT_USE_CASES = [GetLegalDocumentUseCase, SaveLegalDocumentUseCase] as const;
 
@@ -124,6 +130,12 @@ export function provideSiteContent(): EnvironmentProviders {
       provide: UseCase,
       useFactory: (r: ContactPageRepository) => new UseCase(r),
       deps: [ContactPageRepository],
+    })),
+    { provide: FarmPageRepository, useClass: HttpFarmPageRepository },
+    ...FARM_PAGE_USE_CASES.map((UseCase) => ({
+      provide: UseCase,
+      useFactory: (r: FarmPageRepository) => new UseCase(r),
+      deps: [FarmPageRepository],
     })),
     { provide: LegalDocumentRepository, useClass: HttpLegalDocumentRepository },
     ...LEGAL_DOCUMENT_USE_CASES.map((UseCase) => ({
