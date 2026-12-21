@@ -34,6 +34,12 @@ export const menuItems: NavItem[] = [
     ],
   },
   {
+    displayName: 'Shop all',
+    icon: 'building-store',
+    permission: 'site-content.update',
+    children: [{ displayName: 'Banner', icon: 'photo', route: '/site/catalog' }],
+  },
+  {
     displayName: 'Our Farm',
     icon: 'flower',
     permission: 'site-content.update',

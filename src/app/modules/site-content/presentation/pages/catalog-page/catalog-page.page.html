@@ -1,0 +1,62 @@
+@if (loadError(); as message) {
+  <ui-card>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <span class="text-sm text-danger" role="alert">{{ message }}</span>
+      <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Retry</button>
+    </div>
+  </ui-card>
+} @else if (!page()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading"></mat-progress-bar>
+} @else {
+  <div class="flex flex-col gap-4">
+    <div id="catalog-page-actions-bar"
+      class="sticky top-16 z-10 -mx-6 -mt-6 flex flex-wrap items-center gap-3 border-b border-line bg-canvas/90 px-6 py-2.5 backdrop-blur">
+      <div class="flex min-w-0 flex-1 basis-48 flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 class="truncate text-xl font-bold text-ink sm:text-2xl">Shop all</h1>
+        <ui-pill id="catalog-page-status" [tone]="status().tone" [dot]="true">{{ status().label }}</ui-pill>
+      </div>
+      <div class="ml-auto flex items-center gap-2">
+        <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!hasChanges() || saving()">Discard</button>
+        <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="!hasChanges() || saving()">
+          <i-tabler name="upload" class="icon-16"></i-tabler>
+          {{ saving() ? 'Publishing…' : 'Publish changes' }}
+        </button>
+      </div>
+    </div>
+
+    <p id="catalog-page-updated" class="m-0 text-xs text-ink-muted">
+      @if (page()?.updatedAt; as updatedAt) {
+        Last updated: {{ updatedAt | date: 'medium' }}
+      } @else {
+        Site default content (not edited yet)
+      }
+    </p>
+
+    @if (errorMessage(); as message) {
+      <p id="catalog-page-error" class="m-0 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
+    }
+    @if (saving()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Publishing"></mat-progress-bar>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" (focusout)="blurred.next()" class="flex min-w-0 flex-col gap-4" novalidate>
+      <ui-card title="Banner"
+        subtitle="Photo and texts at the top of Shop all and of every category page. In a category or a search, the title shows that name instead.">
+        <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+          <div class="grid gap-y-3">
+            <ui-field label="Title (Shop all)" for="catalog-page-banner-title" [required]="true">
+              <input id="catalog-page-banner-title" class="ui-input" formControlName="bannerTitle" [maxlength]="limits.bannerTitle" autocomplete="off"
+                [attr.aria-invalid]="titleInvalid()" />
+              <span uiFieldHint>@if (titleInvalid()) { <span class="text-danger">Title is required</span> }</span>
+            </ui-field>
+            <ui-field label="Subtitle" for="catalog-page-banner-subtitle">
+              <textarea id="catalog-page-banner-subtitle" class="ui-input" formControlName="bannerSubtitle" rows="2" [maxlength]="limits.bannerSubtitle"></textarea>
+            </ui-field>
+          </div>
+          <app-image-picker pickerId="catalog-page-banner-image" label="banner image" [url]="bannerUrl()"
+            [changed]="bannerChanged()" [disabled]="saving()" (picked)="pickBanner($event)" (removed)="removeBanner()" />
+        </div>
+      </ui-card>
+    </form>
+  </div>
+}

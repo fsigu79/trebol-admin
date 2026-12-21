@@ -5,7 +5,7 @@ import { provideSiteContent } from './infrastructure/site-content.providers';
 /**
  * Website content (mounted at /site), organized by site page.
  * Home: hero (carousel), product lines (grid), Our Origin, certifications and How to buy.
- * Our Farm: texts, images and videos. Quality: texts and images. How to Buy: texts, steps and banner. FAQ: sections, questions and banner. Contact Us: banner, sales team and hours. Legal: Privacy Policy and Terms of Use. Requires the site-content.update permission.
+ * Our Farm: texts, images and videos. Quality: texts and images. How to Buy: texts, steps and banner. Catalog (Shop all and categories): banner. FAQ: sections, questions and banner. Contact Us: banner, sales team and hours. Legal: Privacy Policy and Terms of Use. Requires the site-content.update permission.
  */
 export const SITE_CONTENT_ROUTES: Routes = [
   {
@@ -92,6 +92,12 @@ export const SITE_CONTENT_ROUTES: Routes = [
         title: 'How to Buy · Trébol Admin',
         loadComponent: () =>
           import('./presentation/pages/how-to-buy-page/how-to-buy-page.page').then((m) => m.HowToBuyPagePage),
+      },
+      {
+        path: 'catalog',
+        title: 'Catalog · Trébol Admin',
+        loadComponent: () =>
+          import('./presentation/pages/catalog-page/catalog-page.page').then((m) => m.CatalogPagePage),
       },
       {
         path: 'faq',
