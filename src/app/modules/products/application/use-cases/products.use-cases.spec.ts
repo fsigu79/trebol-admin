@@ -35,6 +35,7 @@ function fakeRepository(initial: Product | null = null) {
         slug: c.slug ?? 'generado',
         subtitle: c.subtitle ?? null,
         description: c.description ?? null,
+        longDescription: c.longDescription ?? null,
         specs: c.specs ?? [],
         id: 'p1',
         position: 0,
@@ -100,6 +101,7 @@ const product = (images: string[], isActive: boolean): Product => ({
   slug: 'rosa',
   subtitle: 'Una rosa',
   description: 'Texto',
+  longDescription: 'Texto largo',
   specs: [{ label: 'Type', value: 'Rose' }],
   updatedAt: new Date(),
 });
@@ -267,6 +269,7 @@ describe('Products (admin use cases)', () => {
           slug: '  Freedom-Rose ',
           subtitle: '   ',
           description: ' Paragraph one.\n\nParagraph two. ',
+          longDescription: '  Long text.  ',
           specs: [
             { label: ' Type ', value: 'Rose' },
             { label: 'Vase Life', value: ' 15 days ' },
@@ -278,6 +281,7 @@ describe('Products (admin use cases)', () => {
         slug: 'freedom-rose',
         subtitle: null,
         description: 'Paragraph one.\n\nParagraph two.',
+        longDescription: 'Long text.',
         specs: [
           { label: 'Type', value: 'Rose' },
           { label: 'Vase Life', value: '15 days' },
@@ -316,7 +320,7 @@ describe('Products (admin use cases)', () => {
         original: null,
         content,
         gallery: [],
-        page: { slug: 'ok', subtitle: null, description: null, specs: [], ...page },
+        page: { slug: 'ok', subtitle: null, description: null, longDescription: null, specs: [], ...page },
       });
       await expect(save.execute(input({ slug: '' }))).rejects.toThrow('required');
       await expect(save.execute(input({ slug: 'rosa_roja' }))).rejects.toThrow('lowercase');
@@ -324,12 +328,15 @@ describe('Products (admin use cases)', () => {
       await expect(save.execute(input({ specs: [{ label: 'Type', value: ' ' }] }))).rejects.toThrow('a name and a value');
       const many = Array.from({ length: 21 }, (_, i) => ({ label: `L${i}`, value: 'v' }));
       await expect(save.execute(input({ specs: many }))).rejects.toThrow('Up to 20');
+      await expect(save.execute(input({ longDescription: 'a'.repeat(6001) }))).rejects.toThrow(
+        'Long description can be up to 6000 characters',
+      );
     });
 
     it('a taken slug arrives as PRODUCT_SLUG_TAKEN', async () => {
       const save = new SaveProductUseCase(fakeRepository());
       await expect(
-        save.execute({ original: null, content, gallery: [], page: { slug: 'taken', subtitle: null, description: null, specs: [] } }),
+        save.execute({ original: null, content, gallery: [], page: { slug: 'taken', subtitle: null, description: null, longDescription: null, specs: [] } }),
       ).rejects.toMatchObject({ code: PRODUCT_SLUG_TAKEN });
     });
 

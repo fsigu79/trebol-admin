@@ -33,6 +33,7 @@ interface ProductDto extends ProductContent {
   slug?: string;
   subtitle?: string | null;
   description?: string | null;
+  longDescription?: string | null;
   specs?: ProductSpec[];
   updatedAt: string;
 }
@@ -137,6 +138,7 @@ function toProduct(dto: ProductDto): Product {
     slug: dto.slug ?? '',
     subtitle: dto.subtitle ?? null,
     description: dto.description ?? null,
+    longDescription: dto.longDescription ?? null,
     specs: (dto.specs ?? []).map((s) => ({ label: s.label, value: s.value })),
     categoryId: dto.categoryId ?? null,
     category: dto.category

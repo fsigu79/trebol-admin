@@ -82,8 +82,10 @@ export interface ProductPageContent {
   slug: string;
   /** Short phrase under the name; null = no subtitle. */
   subtitle: string | null;
-  /** Plain text; paragraphs are separated by a blank line. null = no description. */
+  /** Short description. Plain text; paragraphs are separated by a blank line. null = none. */
   description: string | null;
+  /** Long description, below the details. Plain text; paragraphs separated by a blank line. null = none. */
+  longDescription: string | null;
   /** "Details" rows, in order. */
   specs: ProductSpec[];
 }
@@ -119,6 +121,7 @@ export const PRODUCT_LIMITS = {
   slug: 120,
   subtitle: 160,
   description: 2000,
+  longDescription: 6000,
   specs: 20,
   specLabel: 60,
   specValue: 120,
@@ -183,6 +186,7 @@ export function pageOf(product: Product | null): ProductPageContent {
     slug: product?.slug ?? '',
     subtitle: product?.subtitle ?? null,
     description: product?.description ?? null,
+    longDescription: product?.longDescription ?? null,
     specs: (product?.specs ?? []).map(({ label, value }) => ({ label, value })),
   };
 }
@@ -208,6 +212,13 @@ export function normalizeProductPage(page: ProductPageContent): ProductPageConte
       'PRODUCT_DESCRIPTION_TOO_LONG',
     );
   }
+  const longDescription = page.longDescription?.trim() || null;
+  if (longDescription && longDescription.length > PRODUCT_LIMITS.longDescription) {
+    throw new DomainError(
+      `Long description can be up to ${PRODUCT_LIMITS.longDescription} characters`,
+      'PRODUCT_LONG_DESCRIPTION_TOO_LONG',
+    );
+  }
   if (page.specs.length > PRODUCT_LIMITS.specs) {
     throw new DomainError(`Up to ${PRODUCT_LIMITS.specs} details are allowed`, 'PRODUCT_TOO_MANY_SPECS');
   }
@@ -223,7 +234,7 @@ export function normalizeProductPage(page: ProductPageContent): ProductPageConte
       );
     }
   }
-  return { slug, subtitle, description, specs };
+  return { slug, subtitle, description, longDescription, specs };
 }
 
 export const EMPTY_PRODUCT: ProductContent = { name: '', isActive: true, isBestSeller: false, categoryId: null };

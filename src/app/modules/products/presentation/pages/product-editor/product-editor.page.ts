@@ -76,7 +76,7 @@ export const SLUG_TAKEN_MESSAGE = 'Another product already uses that slug.';
 
 /**
  * Creates (`/products/new`) or edits (`/products/:id`) a product: name, URL, status, product
- * page (subtitle, description, details), variations and photos.
+ * page (subtitle, short and long description, details), variations and photos.
  */
 @Component({
   selector: 'app-product-editor-page',
@@ -189,6 +189,7 @@ export class ProductEditorPage implements OnInit {
     }),
     subtitle: ['', Validators.maxLength(PRODUCT_LIMITS.subtitle)],
     description: ['', Validators.maxLength(PRODUCT_LIMITS.description)],
+    longDescription: ['', Validators.maxLength(PRODUCT_LIMITS.longDescription)],
     /** "Details" rows (Details card), in order. */
     specs: createSpecsForm(this.fb),
     /** Colors, stem lengths and boxes (Variations card). */
@@ -391,6 +392,7 @@ export class ProductEditorPage implements OnInit {
           slug: this.form.controls.slug.value,
           subtitle: this.form.controls.subtitle.value,
           description: this.form.controls.description.value,
+          longDescription: this.form.controls.longDescription.value,
           specs: specsValue(this.form.controls.specs),
         },
       });
@@ -472,6 +474,7 @@ export class ProductEditorPage implements OnInit {
       slug: page.slug,
       subtitle: page.subtitle ?? '',
       description: page.description ?? '',
+      longDescription: page.longDescription ?? '',
     });
     resetSpecs(this.form.controls.specs, this.fb, page.specs);
     resetVariations(this.form.controls.variations, this.fb, variationsOf(product));

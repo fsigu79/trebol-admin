@@ -39,6 +39,7 @@ const existing: Product = {
   slug: 'freedom-rose',
   subtitle: 'From Ecuador',
   description: 'Uno.\n\nDos.',
+  longDescription: 'Largo uno.\n\nLargo dos.',
   specs: [
     { label: 'Type', value: 'Rose' },
     { label: 'Vase Life', value: '15 days' },
@@ -396,6 +397,7 @@ describe('ProductEditorPage', () => {
       expect(input(el, '#product-slug').value).toBe('freedom-rose');
       expect(input(el, '#product-subtitle').value).toBe('From Ecuador');
       expect(el.querySelector<HTMLTextAreaElement>('#product-description')!.value).toBe('Uno.\n\nDos.');
+      expect(el.querySelector<HTMLTextAreaElement>('#product-long-description')!.value).toBe('Largo uno.\n\nLargo dos.');
       expect(specs(el)).toEqual(['Type=Rose', 'Vase Life=15 days', 'Role=Focal']);
       expect(el.querySelector('#specs-count')!.textContent).toContain('3 / 20');
       fixture.destroy();
@@ -510,6 +512,7 @@ describe('ProductEditorPage', () => {
       type(el, '#spec-value-2', '5 cm');
       type(el, '#product-subtitle', 'New subtitle');
       type(el, '#product-description', '');
+      type(el, '#product-long-description', 'New long text.');
       await settle();
       expect(specs(el)).toEqual(['Role=Focal', 'Type=Rose', 'Bud Size=5 cm']);
       button('Publish changes').click();
@@ -518,6 +521,7 @@ describe('ProductEditorPage', () => {
         slug: 'freedom-rose',
         subtitle: 'New subtitle',
         description: '',
+        longDescription: 'New long text.',
         specs: [
           { label: 'Role', value: 'Focal' },
           { label: 'Type', value: 'Rose' },

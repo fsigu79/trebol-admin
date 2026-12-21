@@ -176,7 +176,7 @@
           </form>
         </ui-card>
 
-        <!-- Product page: subtitle and description -->
+        <!-- Product page: subtitle, short and long description -->
         <ui-card title="Product page" subtitle="What reads under the name on the product page.">
           <div [formGroup]="form" class="flex flex-col gap-3">
             <ui-field label="Subtitle" for="product-subtitle">
@@ -185,7 +185,7 @@
               <span uiFieldHint id="product-subtitle-hint">A short phrase. Optional.</span>
               <span uiFieldAside class="font-mono whitespace-nowrap">{{ draft().subtitle.length }} / {{ limits.subtitle }}</span>
             </ui-field>
-            <ui-field label="Description" for="product-description">
+            <ui-field label="Short description" for="product-description">
               <textarea id="product-description" class="ui-input" formControlName="description" rows="7"
                 [maxlength]="limits.description" aria-describedby="product-description-hint"></textarea>
               <span uiFieldHint id="product-description-hint">
@@ -193,6 +193,16 @@
               </span>
               <span uiFieldAside class="font-mono whitespace-nowrap">
                 {{ draft().description.length }} / {{ limits.description }}
+              </span>
+            </ui-field>
+            <ui-field label="Long description" for="product-long-description">
+              <textarea id="product-long-description" class="ui-input" formControlName="longDescription" rows="12"
+                [maxlength]="limits.longDescription" aria-describedby="product-long-description-hint"></textarea>
+              <span uiFieldHint id="product-long-description-hint">
+                Shown below the details. Plain text. Leave a blank line to separate paragraphs. Optional.
+              </span>
+              <span uiFieldAside class="font-mono whitespace-nowrap">
+                {{ draft().longDescription.length }} / {{ limits.longDescription }}
               </span>
             </ui-field>
           </div>
