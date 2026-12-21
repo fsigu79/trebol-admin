@@ -9,9 +9,11 @@ import {
   provideRouter,
   withComponentInputBinding,
   withInMemoryScrolling,
+  withNavigationErrorHandler,
 } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { TABLER_ICONS } from '@core/config/tabler-icons';
+import { reloadOnStaleDeploy } from '@core/navigation/stale-deploy';
 
 import { authInterceptor } from '@modules/auth/infrastructure/auth.interceptor';
 import { provideAuth } from '@modules/auth/infrastructure/auth.providers';
@@ -28,6 +30,8 @@ export const appConfig: ApplicationConfig = {
       routes,
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
       withComponentInputBinding(),
+      // A tab opened before a deploy asks for chunks that no longer exist: reload the new version.
+      withNavigationErrorHandler((event) => reloadOnStaleDeploy(event)),
     ),
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     // Global session: used by the interceptor, the guards, the header and the menu.
