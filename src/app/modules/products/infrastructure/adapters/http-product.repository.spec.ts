@@ -47,8 +47,8 @@ describe('HttpProductRepository (variations)', () => {
         colors: [{ id: 'red', name: 'Rojo', hex: '#C8102E', isActive: false }],
         stemLengths: [{ id: 's50', label: '50 CM', detail: '20 inches', isActive: true }],
         boxes: [
-          { boxTypeId: 'eb', name: 'EB 90CM', detail: null, isActive: true, stemsPerBox: 100 },
-          { boxTypeId: 'eb', name: 'EB 90CM', detail: null, isActive: true, stemsPerBox: 120 },
+          { boxTypeId: 'eb', name: 'EB 90CM', detail: null, isActive: true, stemsPerBox: 100, stemsPerBunch: null },
+          { boxTypeId: 'eb', name: 'EB 90CM', detail: null, isActive: true, stemsPerBox: 120, stemsPerBunch: null },
         ],
       }),
     );

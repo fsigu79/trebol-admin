@@ -49,18 +49,24 @@ export interface BoxTypeOption {
   isActive: boolean;
 }
 
-/** A product box: the type and how many stems it holds. */
+/**
+ * A product box: the type and how many stems it holds. Flowers sold by the bunch also have
+ * stems per bunch (25 per bunch × 14 bunches = 350 stems); null otherwise.
+ */
 export interface ProductBox {
   boxTypeId: string;
   name: string;
   detail: string | null;
   isActive: boolean;
   stemsPerBox: number;
+  stemsPerBunch: number | null;
 }
 
 export interface ProductBoxInput {
   boxTypeId: string;
   stemsPerBox: number;
+  /** Missing or null: not sold by the bunch. */
+  stemsPerBunch?: number | null;
 }
 
 /** Product variations as sent: ids in order (position = order). */
@@ -264,9 +270,18 @@ export function variationsOf(product: Product | null): ProductVariations {
   return {
     colorIds: (product?.colors ?? []).map((c) => c.id),
     stemLengthIds: (product?.stemLengths ?? []).map((s) => s.id),
-    boxes: (product?.boxes ?? []).map(({ boxTypeId, stemsPerBox }) => ({ boxTypeId, stemsPerBox })),
+    boxes: (product?.boxes ?? []).map(({ boxTypeId, stemsPerBox, stemsPerBunch }) => ({
+      boxTypeId,
+      stemsPerBox,
+      stemsPerBunch,
+    })),
   };
 }
+
+/** Stems per bunch is optional; when given, a whole number that divides the stems per box. */
+export const isValidStemsPerBunch = (perBunch: number | null | undefined, perBox: number | null): boolean =>
+  perBunch == null ||
+  (Number.isInteger(perBunch) && perBunch >= 1 && (perBox === null || (perBox > 0 && perBox % perBunch === 0)));
 
 /** Indexes of boxes that repeat the type and count of an earlier one. */
 export function duplicateBoxIndexes(boxes: readonly { boxTypeId: string | null; stemsPerBox: number | null }[]): number[] {
@@ -290,6 +305,12 @@ export function normalizeVariations(variations: ProductVariations): ProductVaria
         'PRODUCT_BOX_STEMS_INVALID',
       );
     }
+    if (!isValidStemsPerBunch(box.stemsPerBunch, box.stemsPerBox)) {
+      throw new DomainError(
+        'Stems per bunch must be a whole number that divides the stems per box',
+        'PRODUCT_BOX_BUNCH_INVALID',
+      );
+    }
   }
   if (duplicateBoxIndexes(variations.boxes).length) {
     throw new DomainError('Some boxes are repeated with the same stem count', 'PRODUCT_BOX_DUPLICATED');
@@ -297,7 +318,11 @@ export function normalizeVariations(variations: ProductVariations): ProductVaria
   return {
     colorIds: [...new Set(variations.colorIds)],
     stemLengthIds: [...new Set(variations.stemLengthIds)],
-    boxes: variations.boxes.map(({ boxTypeId, stemsPerBox }) => ({ boxTypeId, stemsPerBox })),
+    boxes: variations.boxes.map(({ boxTypeId, stemsPerBox, stemsPerBunch }) => ({
+      boxTypeId,
+      stemsPerBox,
+      stemsPerBunch: stemsPerBunch ?? null,
+    })),
   };
 }
 

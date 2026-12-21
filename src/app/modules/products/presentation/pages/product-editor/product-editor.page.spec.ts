@@ -35,7 +35,7 @@ const existing: Product = {
     { id: 'red', name: 'Rojo', hex: '#C8102E', isActive: false },
   ],
   stemLengths: [{ id: 's50', label: '50 CM', detail: '20 inches', isActive: true }],
-  boxes: [{ boxTypeId: 'eb', name: 'EB 90CM', detail: 'Eight box', isActive: true, stemsPerBox: 100 }],
+  boxes: [{ boxTypeId: 'eb', name: 'EB 90CM', detail: 'Eight box', isActive: true, stemsPerBox: 100, stemsPerBunch: null }],
   slug: 'freedom-rose',
   subtitle: 'From Ecuador',
   description: 'Uno.\n\nDos.',
@@ -288,8 +288,8 @@ describe('ProductEditorPage', () => {
             colorIds: ['red', 'pink'],
             stemLengthIds: ['s40', 's50'],
             boxes: [
-              { boxTypeId: 'eb', stemsPerBox: 100 },
-              { boxTypeId: 'eb', stemsPerBox: 120 },
+              { boxTypeId: 'eb', stemsPerBox: 100, stemsPerBunch: null },
+              { boxTypeId: 'eb', stemsPerBox: 120, stemsPerBunch: null },
             ],
           },
         }),
@@ -331,6 +331,34 @@ describe('ProductEditorPage', () => {
       el.querySelector<HTMLButtonElement>('button[aria-label="Remove box 2"]')!.click();
       await settle();
       expect(errors()).toEqual([]);
+      fixture.destroy();
+    });
+
+    it('stems per bunch: optional, it must divide the stems per box and it is sent', async () => {
+      const { el, button, settle, save, fixture } = await setup('p1');
+      await settle();
+      const bunch = el.querySelector<HTMLInputElement>('.box-bunch')!;
+      const errors = () => [...el.querySelectorAll('.box-error')].map((e) => e.textContent!.trim());
+
+      bunch.value = '30'; // 100 stems don't split into bunches of 30
+      bunch.dispatchEvent(new Event('input'));
+      await settle();
+      expect(errors()).toEqual(['Stems per bunch must be a whole number that divides the stems per box.']);
+      button('Publish changes').click();
+      await settle();
+      expect(save).not.toHaveBeenCalled();
+
+      bunch.value = '25';
+      bunch.dispatchEvent(new Event('input'));
+      await settle();
+      expect(errors()).toEqual([]);
+      button('Publish changes').click();
+      await settle();
+      expect(save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variations: expect.objectContaining({ boxes: [{ boxTypeId: 'eb', stemsPerBox: 100, stemsPerBunch: 25 }] }),
+        }),
+      );
       fixture.destroy();
     });
 

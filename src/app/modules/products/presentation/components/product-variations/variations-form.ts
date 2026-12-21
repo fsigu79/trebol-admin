@@ -5,12 +5,14 @@ import {
   STEMS_PER_BOX,
   duplicateBoxIndexes,
   isValidStemsPerBox,
+  isValidStemsPerBunch,
 } from '../../../domain/models/product';
 
-/** A "Boxes" row: the type and how many stems it holds. */
+/** A "Boxes" row: the type, how many stems it holds and, optionally, stems per bunch. */
 export type BoxRowForm = FormGroup<{
   boxTypeId: FormControl<string | null>;
   stemsPerBox: FormControl<number | null>;
+  stemsPerBunch: FormControl<number | null>;
 }>;
 
 /** The variations inside the product form. */
@@ -25,6 +27,12 @@ export type VariationsForm = FormGroup<{
 /** Empty is reported via `required`; with a value, an integer between 1 and 10000. */
 const stemsValidator = (control: AbstractControl<number | null>): ValidationErrors | null =>
   control.value === null || isValidStemsPerBox(control.value) ? null : { stems: true };
+
+/** On the row: stems per bunch must divide stems per box → `{ bunch: true }`. */
+const bunchValidator = (control: AbstractControl): ValidationErrors | null => {
+  const { stemsPerBox, stemsPerBunch } = (control as BoxRowForm).getRawValue();
+  return isValidStemsPerBunch(stemsPerBunch, stemsPerBox) ? null : { bunch: true };
+};
 
 /** Same box with the same stem count as an earlier row: `{ duplicateBoxes: [indexes] }`. */
 const noDuplicateBoxes = (control: AbstractControl): ValidationErrors | null => {
@@ -41,10 +49,14 @@ export function createVariationsForm(fb: NonNullableFormBuilder): VariationsForm
 }
 
 export function createBoxRow(fb: NonNullableFormBuilder, box?: ProductBoxInput): BoxRowForm {
-  return fb.group({
-    boxTypeId: fb.control<string | null>(box?.boxTypeId ?? null, Validators.required),
-    stemsPerBox: fb.control<number | null>(box?.stemsPerBox ?? null, [Validators.required, stemsValidator]),
-  });
+  return fb.group(
+    {
+      boxTypeId: fb.control<string | null>(box?.boxTypeId ?? null, Validators.required),
+      stemsPerBox: fb.control<number | null>(box?.stemsPerBox ?? null, [Validators.required, stemsValidator]),
+      stemsPerBunch: fb.control<number | null>(box?.stemsPerBunch ?? null),
+    },
+    { validators: bunchValidator },
+  );
 }
 
 /** Loads some variations (the saved ones) and leaves the group unchanged. */
@@ -63,7 +75,12 @@ export function variationsValue(form: VariationsForm): ProductVariations {
   return {
     colorIds,
     stemLengthIds,
-    boxes: boxes.map((b) => ({ boxTypeId: b.boxTypeId ?? '', stemsPerBox: b.stemsPerBox ?? 0 })),
+    boxes: boxes.map((b) => ({
+      boxTypeId: b.boxTypeId ?? '',
+      stemsPerBox: b.stemsPerBox ?? 0,
+      // An emptied number input gives null; keep it null (not sold by the bunch).
+      stemsPerBunch: b.stemsPerBunch ?? null,
+    })),
   };
 }
 
@@ -76,6 +93,7 @@ export function boxRowError(boxes: FormArray<BoxRowForm>, index: number): string
   if (stemsPerBox.hasError('stems')) {
     return `Stem count must be a whole number between ${STEMS_PER_BOX.min} and ${STEMS_PER_BOX.max}.`;
   }
+  if (row.hasError('bunch')) return 'Stems per bunch must be a whole number that divides the stems per box.';
   const duplicates = (boxes.errors?.['duplicateBoxes'] as number[] | undefined) ?? [];
   if (duplicates.includes(index)) return 'This box is already listed with that stem count.';
   return null;

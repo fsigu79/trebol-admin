@@ -158,6 +158,7 @@ function toProduct(dto: ProductDto): Product {
       detail: b.detail ?? null,
       isActive: b.isActive ?? true,
       stemsPerBox: b.stemsPerBox,
+      stemsPerBunch: b.stemsPerBunch ?? null,
     })),
     updatedAt: new Date(dto.updatedAt),
   };

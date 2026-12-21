@@ -97,7 +97,7 @@ const product = (images: string[], isActive: boolean): Product => ({
   images: images.map((id) => ({ id, url: id })),
   colors: [{ id: 'red', name: 'Rojo', hex: '#C8102E', isActive: true }],
   stemLengths: [{ id: 's50', label: '50 CM', detail: '20 inches', isActive: true }],
-  boxes: [{ boxTypeId: 'eb', name: 'EB 90CM', detail: 'Eight box', isActive: true, stemsPerBox: 100 }],
+  boxes: [{ boxTypeId: 'eb', name: 'EB 90CM', detail: 'Eight box', isActive: true, stemsPerBox: 100, stemsPerBunch: null }],
   slug: 'rosa',
   subtitle: 'Una rosa',
   description: 'Texto',
@@ -218,8 +218,8 @@ describe('Products (admin use cases)', () => {
       colorIds: ['white', 'red', 'red'],
       stemLengthIds: ['s50'],
       boxes: [
-        { boxTypeId: 'eb', stemsPerBox: 100 },
-        { boxTypeId: 'eb', stemsPerBox: 120 },
+        { boxTypeId: 'eb', stemsPerBox: 100, stemsPerBunch: null },
+        { boxTypeId: 'eb', stemsPerBox: 120, stemsPerBunch: null },
       ],
     };
     await new SaveProductUseCase(repo).execute({
@@ -243,7 +243,7 @@ describe('Products (admin use cases)', () => {
 
   it('does not save repeated boxes or invalid stem counts', async () => {
     const save = new SaveProductUseCase(fakeRepository());
-    const input = (boxes: { boxTypeId: string; stemsPerBox: number }[]) => ({
+    const input = (boxes: { boxTypeId: string; stemsPerBox: number; stemsPerBunch?: number | null }[]) => ({
       original: null,
       content: { name: 'X', isActive: false, isBestSeller: false, categoryId: null },
       gallery: [],
@@ -255,6 +255,11 @@ describe('Products (admin use cases)', () => {
     await expect(
       save.execute(input([{ boxTypeId: 'eb', stemsPerBox: 100 }, { boxTypeId: 'eb', stemsPerBox: 100 }])),
     ).rejects.toThrow('repeated');
+    // Stems per bunch must divide the stems per box (25 × 14 bunches = 350).
+    await expect(save.execute(input([{ boxTypeId: 'eb', stemsPerBox: 350, stemsPerBunch: 30 }]))).rejects.toThrow(
+      'divides the stems per box',
+    );
+    await expect(save.execute(input([{ boxTypeId: 'eb', stemsPerBox: 350, stemsPerBunch: 0 }]))).rejects.toThrow(DomainError);
   });
   describe('product page (slug, subtitle, description, details)', () => {
     const content = { name: 'Freedom', isActive: false, isBestSeller: false, categoryId: null };

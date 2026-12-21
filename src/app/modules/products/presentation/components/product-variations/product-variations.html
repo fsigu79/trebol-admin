@@ -118,7 +118,7 @@
     <!-- Boxes: type + stem count; a type can repeat with a different count -->
     <section class="flex flex-col gap-2" aria-labelledby="variation-boxes-title">
       <h3 id="variation-boxes-title" class="m-0 text-sm font-semibold text-ink">
-        Boxes <span class="font-normal text-xs text-ink-muted">· box type and how many stems it holds</span>
+        Boxes <span class="font-normal text-xs text-ink-muted">· box type, how many stems it holds and, if sold by the bunch, stems per bunch</span>
       </h3>
       @if (boxTypes().length === 0) {
         <p class="m-0 text-xs text-ink-muted">No active boxes yet.</p>
@@ -126,7 +126,7 @@
         @if (boxRows().length) {
           <ul id="variation-boxes" class="m-0 flex list-none flex-col gap-2 p-0">
             @for (row of boxRows(); track row; let i = $index) {
-              <li class="variation-box grid grid-cols-[minmax(0,1fr)_7.5rem_auto] items-center gap-2" [formGroup]="row">
+              <li class="variation-box grid grid-cols-[minmax(0,1fr)_6.5rem_6.5rem_auto] items-center gap-2" [formGroup]="row">
                 <mat-select formControlName="boxTypeId" placeholder="Choose a box…" class="ui-input flex! items-center"
                   [id]="'box-type-' + i" aria-label="Box {{ i + 1 }}">
                   @for (option of boxTypes(); track option.id) {
@@ -138,12 +138,15 @@
                 <input type="number" class="box-stems ui-input" formControlName="stemsPerBox" [min]="stems.min" [max]="stems.max"
                   step="1" inputmode="numeric" placeholder="Stems" [attr.aria-label]="'Stems per box, row ' + (i + 1)"
                   [attr.aria-invalid]="!!boxErrors()[i]" />
+                <input type="number" class="box-bunch ui-input" formControlName="stemsPerBunch" min="1" [max]="stems.max"
+                  step="1" inputmode="numeric" placeholder="Per bunch" matTooltip="Stems per bunch (optional)"
+                  [attr.aria-label]="'Stems per bunch, row ' + (i + 1)" [attr.aria-invalid]="row.hasError('bunch')" />
                 <button type="button" class="ui-icon-btn size-9 text-danger" (click)="removeBox(i)" matTooltip="Remove box"
                   [attr.aria-label]="'Remove box ' + (i + 1)">
                   <i-tabler name="trash" class="icon-16"></i-tabler>
                 </button>
                 @if (boxErrors()[i]; as error) {
-                  <p class="box-error col-span-3 m-0 text-xs text-danger">{{ error }}</p>
+                  <p class="box-error col-span-4 m-0 text-xs text-danger">{{ error }}</p>
                 }
               </li>
             }
