@@ -3,11 +3,20 @@ import { TablerIconsModule } from 'angular-tabler-icons';
 
 let nextId = 0;
 
-/** Pages to show as buttons: a window of `max` around the current one (0-based indexes). */
-export function pageWindow(current: number, pageCount: number, max = 5): number[] {
-  const size = Math.min(max, pageCount);
-  const start = Math.min(Math.max(0, current - Math.floor(size / 2)), pageCount - size);
-  return Array.from({ length: size }, (_, i) => start + i);
+/** A page button (0-based index) or a gap ("…") between non-consecutive pages. */
+export type PageItem = number | 'gap';
+
+/**
+ * Pages to show as buttons, always with the first and the last: "1 2 3 4 5 … 9", "1 … 4 5 6 … 9",
+ * "1 … 5 6 7 8 9". At most 7 items, so the bar keeps the same width while paging.
+ */
+export function pageItems(current: number, pageCount: number): PageItem[] {
+  const all = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  const last = pageCount - 1;
+  if (pageCount <= 7) return all(0, last);
+  if (current <= 3) return [...all(0, 4), 'gap', last];
+  if (current >= last - 3) return [0, 'gap', ...all(last - 4, last)];
+  return [0, 'gap', current - 1, current, current + 1, 'gap', last];
 }
 
 /** How many pages there are (at least one, even with no items). */
@@ -45,13 +54,17 @@ export function pageCountOf(total: number, pageSize: number): number {
           aria-label="Previous page">
           <i-tabler name="chevron-left" class="icon-16"></i-tabler>
         </button>
-        @for (page of pages(); track page) {
-          <button type="button" class="h-8 min-w-8 cursor-pointer rounded-md px-2 font-mono text-xs font-semibold transition-colors"
-            [class]="page === current() ? 'bg-brand text-white' : 'text-ink-muted hover:bg-surface-muted hover:text-ink'"
-            [attr.aria-current]="page === current() ? 'page' : null" [attr.aria-label]="'Page ' + (page + 1)"
-            (click)="go(page)">
-            {{ page + 1 }}
-          </button>
+        @for (page of pages(); track $index) {
+          @if (page === 'gap') {
+            <span class="min-w-6 text-center font-mono" aria-hidden="true">…</span>
+          } @else {
+            <button type="button" class="h-8 min-w-8 cursor-pointer rounded-md px-2 font-mono text-xs font-semibold transition-colors"
+              [class]="page === current() ? 'bg-brand text-white' : 'text-ink-muted hover:bg-surface-muted hover:text-ink'"
+              [attr.aria-current]="page === current() ? 'page' : null" [attr.aria-label]="'Page ' + (page + 1)"
+              (click)="go(page)">
+              {{ page + 1 }}
+            </button>
+          }
         }
         <button type="button" class="ui-icon-btn size-8" [disabled]="current() >= pageCount() - 1"
           (click)="go(current() + 1)" aria-label="Next page">
@@ -74,7 +87,7 @@ export class UiPaginatorComponent {
   protected readonly current = computed(() => Math.min(this.pageIndex(), this.pageCount() - 1));
   protected readonly from = computed(() => this.current() * this.pageSize() + 1);
   protected readonly to = computed(() => Math.min(this.total(), (this.current() + 1) * this.pageSize()));
-  protected readonly pages = computed(() => pageWindow(this.current(), this.pageCount()));
+  protected readonly pages = computed(() => pageItems(this.current(), this.pageCount()));
 
   protected go(page: number): void {
     this.pageIndex.set(Math.max(0, Math.min(page, this.pageCount() - 1)));

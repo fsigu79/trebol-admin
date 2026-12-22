@@ -122,6 +122,9 @@ export interface Product extends ProductContent, ProductPageContent {
 
 /** Same as the backend. */
 export const MAX_PRODUCT_IMAGES = 8;
+
+/** Below this many photos the product list flags the product (a customer sees too little of it). */
+export const MIN_RECOMMENDED_PHOTOS = 3;
 export const PRODUCT_LIMITS = {
   name: 120,
   slug: 120,

@@ -19,7 +19,8 @@
     --ui-brand-soft: #fbe8f4;
     --ui-accent: #b3264a;
     --ui-accent-soft: #fbedf1;
-    --ui-positive: #16a34a;
+    /* Green text on surface/surface-muted: 5:1 and 4.7:1 (AA). */
+    --ui-positive: #15803d;
     --ui-positive-soft: #e8f7ee;
     --ui-caution: #a35c00;
     --ui-caution-soft: #fff3dc;

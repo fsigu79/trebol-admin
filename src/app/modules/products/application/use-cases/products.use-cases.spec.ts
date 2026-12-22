@@ -7,6 +7,7 @@ import {
   SaveProductUseCase,
   SetProductActiveUseCase,
   SetProductBestSellerUseCase,
+  SetProductsActiveUseCase,
 } from './products.use-cases';
 
 const png = (size = 10) => new Blob([new Uint8Array(size)], { type: 'image/png' });
@@ -210,6 +211,36 @@ describe('Products (admin use cases)', () => {
       expect(Object.keys(sent).sort()).toEqual(['categoryId', 'isActive', 'isBestSeller', 'name']);
     }
     expect(contentOf(p)).toEqual({ name: 'Rosa', isActive: false, isBestSeller: false, categoryId: null });
+  });
+
+  it('bulk activate: one PUT per product, skips the ones already active and reports each failure without stopping', async () => {
+    const withPhoto = { ...product(['a'], false), id: 'p1', name: 'Rosa' };
+    const noPhoto = { ...product([], false), id: 'p2', name: 'Sin foto' };
+    const already = { ...product(['b'], true), id: 'p3', name: 'Activa' };
+    const later = { ...product(['c'], false), id: 'p4', name: 'Otra' };
+    const update = vi.fn(async (id: string, c: ProductWrite) => {
+      if (id === 'p4') throw new Error('network');
+      return { ...[withPhoto, later].find((p) => p.id === id)!, isActive: c.isActive };
+    });
+    const repo = { update } as unknown as ProductRepository;
+
+    const result = await new SetProductsActiveUseCase(repo).execute([withPhoto, noPhoto, already, later], true);
+
+    expect(update.mock.calls.map(([id]) => id)).toEqual(['p1', 'p4']);
+    expect(result.updated.map((p) => [p.id, p.isActive])).toEqual([['p1', true]]);
+    expect(result.unchanged.map((p) => p.id)).toEqual(['p3']);
+    expect(result.failed).toEqual([
+      { product: noPhoto, message: 'Add at least one photo before activating the product' },
+      { product: later, message: 'Something went wrong. Please try again.' },
+    ]);
+  });
+
+  it('bulk deactivate: sends isActive false and keeps the rest of the content', async () => {
+    const p = { ...product(['a'], true), categoryId: 'c1', category: { id: 'c1', name: 'Rosas' }, isBestSeller: true };
+    const repo = fakeRepository(p);
+    const result = await new SetProductsActiveUseCase(repo).execute([p], false);
+    expect(result.updated).toHaveLength(1);
+    expect(repo.lastContent.at(-1)).toEqual({ name: 'Rosa', isActive: false, isBestSeller: true, categoryId: 'c1' });
   });
 
   it('saves variations with the data and does not repeat them on activation', async () => {

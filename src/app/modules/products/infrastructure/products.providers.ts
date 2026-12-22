@@ -8,6 +8,7 @@ import {
   SaveProductUseCase,
   SetProductActiveUseCase,
   SetProductBestSellerUseCase,
+  SetProductsActiveUseCase,
 } from '../application/use-cases/products.use-cases';
 import { ProductRepository } from '../domain/ports/product.repository';
 import { HttpProductRepository } from './adapters/http-product.repository';
@@ -18,6 +19,7 @@ const PRODUCT_USE_CASES = [
   SaveProductUseCase,
   SetProductActiveUseCase,
   SetProductBestSellerUseCase,
+  SetProductsActiveUseCase,
   DeleteProductUseCase,
   MoveProductUseCase,
   CheckProductSlugUseCase,

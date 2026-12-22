@@ -122,6 +122,43 @@ export class SetProductActiveUseCase {
   }
 }
 
+export interface BulkActiveResult {
+  /** The products that changed, as the backend returned them. */
+  updated: Product[];
+  /** Already in the requested status: nothing was sent for them. */
+  unchanged: Product[];
+  failed: { product: Product; message: string }[];
+}
+
+/**
+ * Activates or deactivates several products. There's no bulk endpoint, so it's one PUT per product,
+ * one after the other; a failure doesn't stop the rest and is reported per product.
+ */
+export class SetProductsActiveUseCase {
+  private readonly single: SetProductActiveUseCase;
+
+  constructor(repository: ProductRepository) {
+    this.single = new SetProductActiveUseCase(repository);
+  }
+
+  async execute(products: readonly Product[], isActive: boolean): Promise<BulkActiveResult> {
+    const result: BulkActiveResult = { updated: [], unchanged: [], failed: [] };
+    for (const product of products) {
+      if (product.isActive === isActive) {
+        result.unchanged.push(product);
+        continue;
+      }
+      try {
+        result.updated.push(await this.single.execute(product, isActive));
+      } catch (error) {
+        const message = error instanceof DomainError ? error.message : 'Something went wrong. Please try again.';
+        result.failed.push({ product, message });
+      }
+    }
+    return result;
+  }
+}
+
 /** Marks or unmarks the product for the home page "Best Sellers" section. */
 export class SetProductBestSellerUseCase {
   constructor(private readonly repository: ProductRepository) {}
