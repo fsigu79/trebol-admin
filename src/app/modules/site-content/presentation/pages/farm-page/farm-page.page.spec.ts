@@ -3,6 +3,7 @@ import { importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { TABLER_ICONS } from '@core/config/tabler-icons';
+import { CurrentSession } from '@core/session/current-session';
 import { GetFarmPageUseCase, SaveFarmPageUseCase } from '../../../application/use-cases/farm-page.use-cases';
 import { FarmPage } from '../../../domain/models/farm-page';
 import { FarmPagePage } from './farm-page.page';
@@ -48,6 +49,7 @@ describe('FarmPagePage', () => {
       imports: [FarmPagePage],
       providers: [
         importProvidersFrom(TablerIconsModule.pick(TABLER_ICONS)),
+        { provide: CurrentSession, useValue: { hasPermission: () => true } },
         { provide: GetFarmPageUseCase, useValue: { execute: async () => current } },
         { provide: SaveFarmPageUseCase, useValue: { execute: save } },
       ],

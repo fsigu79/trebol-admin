@@ -3,6 +3,7 @@ import { importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { TABLER_ICONS } from '@core/config/tabler-icons';
+import { CurrentSession } from '@core/session/current-session';
 import { GetLegalDocumentUseCase, SaveLegalDocumentUseCase } from '../../../application/use-cases/legal-documents.use-cases';
 import { LegalDocument, todayIsoDate } from '../../../domain/models/legal-document';
 import { LegalDocumentPage } from './legal-document.page';
@@ -28,6 +29,7 @@ describe('LegalDocumentPage', () => {
       imports: [LegalDocumentPage],
       providers: [
         importProvidersFrom(TablerIconsModule.pick(TABLER_ICONS)),
+        { provide: CurrentSession, useValue: { hasPermission: () => true } },
         { provide: GetLegalDocumentUseCase, useValue: { execute: async () => current } },
         { provide: SaveLegalDocumentUseCase, useValue: { execute: save } },
       ],

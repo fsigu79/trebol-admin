@@ -7,9 +7,11 @@
         General catalog. Active products marked as best seller appear in the home page "Best Sellers" section, in this order.
       </p>
     </div>
-    <a routerLink="new" class="ui-btn ui-btn-primary">
-      <i-tabler name="plus" class="icon-16"></i-tabler> New product
-    </a>
+    @if (canCreate) {
+      <a routerLink="new" id="new-product" class="ui-btn ui-btn-primary">
+        <i-tabler name="plus" class="icon-16"></i-tabler> New product
+      </a>
+    }
   </div>
 
   @if (errorMessage(); as message) {
@@ -29,7 +31,9 @@
         <div class="flex flex-col items-center gap-3 py-10 text-center">
           <i-tabler name="package" class="icon-32 text-ink-muted"></i-tabler>
           <p class="m-0 text-sm text-ink-muted">No products yet. The site shows its sample products.</p>
-          <a routerLink="new" class="ui-btn ui-btn-primary">Create the first product</a>
+          @if (canCreate) {
+            <a routerLink="new" class="ui-btn ui-btn-primary">Create the first product</a>
+          }
         </div>
       </ui-card>
     } @else {
@@ -74,7 +78,7 @@
         </div>
 
         <!-- Bulk actions: on the selected products of this page -->
-        @if (!isPhone() && selectedProducts().length; as count) {
+        @if (canUpdate && !isPhone() && selectedProducts().length; as count) {
           <div id="products-bulk-bar" class="flex flex-wrap items-center gap-2 border-b border-line bg-brand-soft px-4 py-2" role="region" aria-label="Bulk actions">
             <span class="mr-1 text-sm font-semibold text-brand">{{ count }} selected</span>
             <button type="button" class="ui-btn ui-btn-outline h-8" [disabled]="busy() !== null" (click)="setSelectedActive(true)">
@@ -113,7 +117,7 @@
             No active product is a best seller: the home page shows its sample products.
           </p>
         }
-        @if (reorderLocked()) {
+        @if (canUpdate && reorderLocked()) {
           <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-surface-muted px-4 py-2 text-xs text-ink-muted">
             The order can't be changed while a filter or sort is active.
             <button type="button" class="cursor-pointer font-semibold text-brand hover:underline max-md:min-h-11" (click)="showSiteOrder()">Show site order</button>
@@ -145,7 +149,7 @@
               </tr>
             </thead>
             <!-- Drag and drop only in site order without filters (otherwise the rows aren't the real order). -->
-            <tbody cdkDropList cdkDropListLockAxis="y" [cdkDropListData]="paged()" [cdkDropListDisabled]="reorderLocked() || busy() !== null"
+            <tbody cdkDropList cdkDropListLockAxis="y" [cdkDropListData]="paged()" [cdkDropListDisabled]="!canReorder() || busy() !== null"
               (cdkDropListDropped)="dropped($event)" class="[&.cdk-drop-list-dragging>tr]:transition-transform [&.cdk-drop-list-dragging>tr]:duration-200">
               @for (product of paged(); track product.id) {
                 @let pos = positions().get(product.id)!;
@@ -167,10 +171,10 @@
                   <td class="px-2 py-2">
                     <div class="flex items-center gap-1">
                       <span cdkDragHandle class="product-drag-handle inline-flex size-6 shrink-0 cursor-grab items-center justify-center rounded text-ink-muted hover:text-ink"
-                        [class.invisible]="reorderLocked()" aria-hidden="true" matTooltip="Drag to reorder">
+                        [class.invisible]="!canReorder()" aria-hidden="true" matTooltip="Drag to reorder">
                         <i-tabler name="grip-vertical" class="icon-16"></i-tabler>
                       </span>
-                      @if (reorderLocked()) {
+                      @if (!canReorder()) {
                         <span class="product-position w-12 text-center font-mono text-xs text-ink-muted">{{ pos + 1 }}</span>
                       } @else {
                         <input type="number" inputmode="numeric" min="1" [max]="list.length"
@@ -218,7 +222,7 @@
                   <td class="px-3 py-2">
                     <mat-slide-toggle
                       [checked]="product.isActive"
-                      [disabled]="busy() !== null || (!product.isActive && product.images.length === 0)"
+                      [disabled]="!canUpdate || busy() !== null || (!product.isActive && product.images.length === 0)"
                       (change)="toggleActive(product, $event.checked)"
                       [aria-label]="'Active: ' + product.name"
                       [matTooltip]="!product.isActive && product.images.length === 0 ? 'Add a photo to be able to activate it' : ''"
@@ -231,7 +235,7 @@
                   <td class="px-3 py-2">
                     <mat-slide-toggle class="product-best-seller"
                       [checked]="product.isBestSeller"
-                      [disabled]="busy() !== null"
+                      [disabled]="!canUpdate || busy() !== null"
                       (change)="toggleBestSeller(product, $event.checked)"
                       [aria-label]="'Best seller: ' + product.name"
                       [matTooltip]="product.isBestSeller && !product.isActive ? 'It will appear in Best Sellers once you activate it' : ''"
@@ -250,11 +254,11 @@
                   <td class="py-2 pr-4 pl-3">
                     <div class="flex items-center justify-end gap-0.5">
                       <button type="button" class="ui-icon-btn size-8 @max-[58rem]:hidden" (click)="moveBy(product, -1)"
-                        [disabled]="pos === 0 || reorderLocked() || busy() !== null" matTooltip="Move up" [attr.aria-label]="'Move ' + product.name + ' up'">
+                        [disabled]="pos === 0 || !canReorder() || busy() !== null" matTooltip="Move up" [attr.aria-label]="'Move ' + product.name + ' up'">
                         <i-tabler name="arrow-up" class="icon-16"></i-tabler>
                       </button>
                       <button type="button" class="ui-icon-btn size-8 @max-[58rem]:hidden" (click)="moveBy(product, 1)"
-                        [disabled]="pos === list.length - 1 || reorderLocked() || busy() !== null" matTooltip="Move down" [attr.aria-label]="'Move ' + product.name + ' down'">
+                        [disabled]="pos === list.length - 1 || !canReorder() || busy() !== null" matTooltip="Move down" [attr.aria-label]="'Move ' + product.name + ' down'">
                         <i-tabler name="arrow-down" class="icon-16"></i-tabler>
                       </button>
                       <a [routerLink]="product.id" class="ui-icon-btn size-8" matTooltip="Edit" [attr.aria-label]="'Edit ' + product.name">
@@ -318,7 +322,7 @@
                   <div class="flex flex-wrap items-center gap-x-5">
                     <mat-slide-toggle class="min-h-11"
                       [checked]="product.isActive"
-                      [disabled]="busy() !== null || (!product.isActive && product.images.length === 0)"
+                      [disabled]="!canUpdate || busy() !== null || (!product.isActive && product.images.length === 0)"
                       (change)="toggleActive(product, $event.checked)"
                       [aria-label]="'Active: ' + product.name"
                     >
@@ -328,7 +332,7 @@
                     </mat-slide-toggle>
                     <mat-slide-toggle class="product-best-seller min-h-11"
                       [checked]="product.isBestSeller"
-                      [disabled]="busy() !== null"
+                      [disabled]="!canUpdate || busy() !== null"
                       (change)="toggleBestSeller(product, $event.checked)"
                       [aria-label]="'Best seller: ' + product.name"
                     >
@@ -360,17 +364,19 @@
       <mat-menu #rowMenu="matMenu" xPosition="before">
         <ng-template matMenuContent let-product>
           @let pos = positions().get(product.id)!;
-          <button type="button" mat-menu-item [disabled]="pos === 0 || reorderLocked() || busy() !== null" (click)="moveBy(product, -1)">
+          <button type="button" mat-menu-item [disabled]="pos === 0 || !canReorder() || busy() !== null" (click)="moveBy(product, -1)">
             <span class="flex items-center gap-3"><i-tabler name="arrow-up" class="icon-18 text-ink-muted"></i-tabler> Move up</span>
           </button>
-          <button type="button" mat-menu-item [disabled]="pos === list.length - 1 || reorderLocked() || busy() !== null" (click)="moveBy(product, 1)">
+          <button type="button" mat-menu-item [disabled]="pos === list.length - 1 || !canReorder() || busy() !== null" (click)="moveBy(product, 1)">
             <span class="flex items-center gap-3"><i-tabler name="arrow-down" class="icon-18 text-ink-muted"></i-tabler> Move down</span>
           </button>
-          <mat-divider></mat-divider>
-          <button type="button" mat-menu-item class="product-delete" [disabled]="busy() !== null" (click)="remove(product)"
-            [attr.aria-label]="'Delete ' + product.name">
-            <span class="flex items-center gap-3 text-danger"><i-tabler name="trash" class="icon-18"></i-tabler> Delete…</span>
-          </button>
+          @if (canDelete) {
+            <mat-divider></mat-divider>
+            <button type="button" mat-menu-item class="product-delete" [disabled]="busy() !== null" (click)="remove(product)"
+              [attr.aria-label]="'Delete ' + product.name">
+              <span class="flex items-center gap-3 text-danger"><i-tabler name="trash" class="icon-18"></i-tabler> Delete…</span>
+            </button>
+          }
         </ng-template>
       </mat-menu>
     }

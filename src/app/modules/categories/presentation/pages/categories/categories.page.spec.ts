@@ -5,6 +5,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { of } from 'rxjs';
 import { TABLER_ICONS } from '@core/config/tabler-icons';
+import { CurrentSession } from '@core/session/current-session';
 import { DomainError } from '@shared/domain/domain-error';
 import {
   DeleteCategoryUseCase,
@@ -20,7 +21,7 @@ describe('CategoriesPage', () => {
   afterEach(() => vi.restoreAllMocks());
 
   /** `dialogResult`: what the category form returns when it closes. */
-  async function setup(initial: Category[], dialogResult?: Category) {
+  async function setup(initial: Category[], dialogResult?: Category, can: (permission: string) => boolean = () => true) {
     // MaterialModule (in the component's imports) brings its own MatDialog and MatSnackBar: we spy on
     // the methods. The real snackbar leaves a 3 s timer that makes whenStable wait.
     const open = vi.spyOn(MatDialog.prototype, 'open').mockReturnValue({ afterClosed: () => of(dialogResult) } as never);
@@ -36,6 +37,7 @@ describe('CategoriesPage', () => {
         { provide: ListCategoriesUseCase, useValue: { execute: async () => initial } },
         { provide: DeleteCategoryUseCase, useValue: { execute: remove } },
         { provide: SetCategoryActiveUseCase, useValue: { execute: setActive } },
+        { provide: CurrentSession, useValue: { hasPermission: can } },
       ],
     });
     const fixture = TestBed.createComponent(CategoriesPage);
@@ -97,5 +99,13 @@ describe('CategoriesPage', () => {
     expect(snack).toHaveBeenCalledWith('"Rosas" deactivated', 'OK', expect.anything());
     expect(el.querySelector('#category-a')!.textContent).toContain('Inactive');
     expect(el.textContent).toContain('2 categories · 0 active');
+  });
+
+  it('with categories.read only, the list is read-only', async () => {
+    const { el } = await setup([cat('a', 'Rosas')], undefined, (p) => p === 'categories.read');
+    expect(el.querySelector('#new-category')).toBeNull();
+    expect(el.querySelector('[aria-label="Rename Rosas"]')).toBeNull();
+    expect(el.querySelector('[aria-label="Delete Rosas"]')).toBeNull();
+    expect(el.querySelector<HTMLButtonElement>('#category-a .category-active button[role="switch"]')!.disabled).toBe(true);
   });
 });

@@ -6,11 +6,11 @@ const MENU: NavItem[] = [
   { displayName: 'Dashboard', route: '/dashboard' },
   { navCap: 'Catalog', permission: 'products.read' },
   { displayName: 'Products', route: '/products', permission: 'products.read' },
-  { navCap: 'Website', permission: 'site-content.update' },
+  { navCap: 'Website', permission: 'site-home.read' },
   {
     displayName: 'Home',
     route: '/site/home',
-    permission: 'site-content.update',
+    permission: 'site-home.read',
     children: [
       { displayName: 'Hero (carousel)', route: '/site/home/hero' },
       { displayName: 'Certifications', route: '/site/home/certifications' },

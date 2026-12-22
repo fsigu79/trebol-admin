@@ -1,4 +1,4 @@
-import { AdminUser, Permission, Role, UserPage, UserQuery } from '../models/access';
+import { AdminUser, PermissionSection, Role, UserPage, UserQuery } from '../models/access';
 
 export interface RoleInput {
   code: string;
@@ -27,7 +27,7 @@ export interface UserChanges {
 
 /** Port to the roles and permissions backend (/roles, /permissions). */
 export abstract class RoleRepository {
-  abstract listPermissions(): Promise<Permission[]>;
+  abstract listPermissions(): Promise<PermissionSection[]>;
   abstract list(): Promise<Role[]>;
   abstract get(id: string): Promise<Role>;
   abstract create(input: RoleInput): Promise<Role>;

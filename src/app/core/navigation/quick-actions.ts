@@ -7,12 +7,12 @@ export const QUICK_ACTIONS: QuickAction[] = [
     label: 'New hero slide',
     route: '/site/home/hero/new',
     icon: 'carousel-horizontal',
-    permission: 'site-content.update',
+    permission: 'site-home.update',
   },
   {
     label: 'New product line',
     route: '/site/home/product-lines/new',
     icon: 'layout-grid',
-    permission: 'site-content.update',
+    permission: 'site-home.update',
   },
 ];

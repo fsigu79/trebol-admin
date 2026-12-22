@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, Injector, OnInit, computed, inject,
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TablerIconsModule } from 'angular-tabler-icons';
+import { CurrentSession } from '@core/session/current-session';
 import { DomainError } from '@shared/domain/domain-error';
 import { UiCardComponent } from '@shared/ui/card.component';
 import { MaterialModule } from '@shared/ui/material.module';
@@ -18,6 +19,7 @@ interface OptionRow extends OptionView {
  * Catalog › Colors, Stem lengths and Boxes: the same page for all three catalogs (the route says which, in `kind`).
  * Lists how many products use each option; create and edit open the option's form.
  * An option in use can't be deleted, but it can be deactivated: it's no longer offered in the product editor.
+ * Create, edit (and activate) and delete are shown only with the kind's permission.
  */
 @Component({
   selector: 'app-product-options-page',
@@ -29,11 +31,16 @@ export class ProductOptionsPage implements OnInit {
   private readonly injector = inject(Injector);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly session = inject(CurrentSession);
 
   /** Route data (withComponentInputBinding). */
   readonly kind = input.required<OptionKind>();
 
   protected readonly ui = computed(() => OPTION_KIND_UI[this.kind()]);
+  /** Each kind has its own permissions (colors.create, box-types.delete…). */
+  protected readonly canCreate = computed(() => this.session.hasPermission(`${this.kind()}.create`));
+  protected readonly canUpdate = computed(() => this.session.hasPermission(`${this.kind()}.update`));
+  protected readonly canDelete = computed(() => this.session.hasPermission(`${this.kind()}.delete`));
   private readonly catalog = computed(() => catalogOf(this.injector, this.kind()));
 
   protected readonly options = signal<AnyOption[] | null>(null);

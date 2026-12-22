@@ -24,6 +24,7 @@ import { Subject, merge } from 'rxjs';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { map, startWith } from 'rxjs/operators';
 import { PageDetail } from '@core/navigation/page-detail';
+import { CurrentSession } from '@core/session/current-session';
 import { DomainError } from '@shared/domain/domain-error';
 import { UiCardComponent } from '@shared/ui/card.component';
 import { UiFieldComponent } from '@shared/ui/field.component';
@@ -84,6 +85,8 @@ export class ProductLineEditorPage implements OnInit {
   /** Route parameter (withComponentInputBinding): 'new' or the line id. */
   readonly id = input<string>('new');
 
+  /** Without site-home.update the page is read-only. */
+  protected readonly canEdit = inject(CurrentSession).hasPermission('site-home.update');
   protected readonly listUrl = PRODUCT_LINES_URL;
   protected readonly limits = PRODUCT_LINE_LIMITS;
   protected readonly acceptedTypes = SITE_IMAGE_RULES.types.join(',');
@@ -161,6 +164,7 @@ export class ProductLineEditorPage implements OnInit {
   });
 
   constructor() {
+    if (!this.canEdit) this.form.disable();
     inject(DestroyRef).onDestroy(() => this.setPendingImage(null));
     // Last breadcrumb in the top bar: Home › Product lines › <name>.
     const pageDetail = inject(PageDetail);

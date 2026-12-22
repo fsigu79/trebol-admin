@@ -22,6 +22,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Subject, merge } from 'rxjs';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { map, startWith } from 'rxjs/operators';
+import { CurrentSession } from '@core/session/current-session';
 import { DomainError } from '@shared/domain/domain-error';
 import { UiCardComponent } from '@shared/ui/card.component';
 import { UiFieldComponent } from '@shared/ui/field.component';
@@ -68,6 +69,8 @@ export class CertificationsSectionPage implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
   private readonly fb = inject(NonNullableFormBuilder);
 
+  /** Without site-home.update the page is read-only. */
+  protected readonly canEdit = inject(CurrentSession).hasPermission('site-home.update');
   protected readonly limits = CERTIFICATIONS_LIMITS;
   protected readonly max = MAX_CERTIFICATIONS;
   protected readonly acceptedTypes = SITE_IMAGE_RULES.types.join(',');
@@ -240,6 +243,7 @@ export class CertificationsSectionPage implements OnInit {
       ctaHref: section.cta.href,
       items: section.items,
     });
+    if (!this.canEdit) this.form.disable();
   }
 
   private itemGroup(item: Certification): FormGroup<CertificationControls> {

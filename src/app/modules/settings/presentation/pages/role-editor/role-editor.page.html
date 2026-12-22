@@ -33,7 +33,7 @@
         <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Retry</button>
       </div>
     </ui-card>
-  } @else if (groups(); as permissionGroups) {
+  } @else if (sections(); as permissionSections) {
     @if (isSuperAdminRole()) {
       <p class="m-0 flex items-start gap-2 rounded-lg bg-surface-muted px-4 py-3 text-sm text-ink-muted" role="note">
         <i-tabler name="shield-lock" class="icon-18 shrink-0"></i-tabler>
@@ -77,33 +77,67 @@
 
     <section class="overflow-hidden rounded-xl border border-line bg-surface shadow-sm" aria-labelledby="permissions-title">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
-        <h2 id="permissions-title" class="text-sm font-semibold text-ink">Permissions</h2>
+        <div>
+          <h2 id="permissions-title" class="text-sm font-semibold text-ink">Permissions</h2>
+          <p class="m-0 text-xs text-ink-muted">Each row is a screen of the panel. Create, Edit, Delete and Special need Access.</p>
+        </div>
         <span class="font-mono text-xs text-ink-muted">{{ selectedCount() }} selected</span>
       </div>
-      <div class="grid gap-px bg-line sm:grid-cols-2 xl:grid-cols-3">
-        @for (group of permissionGroups; track group.module) {
-          @let state = groupState(group);
-          <fieldset class="m-0 min-w-0 border-0 bg-surface p-4" [id]="'permissions-' + group.module">
-            <legend class="sr-only">{{ group.label }}</legend>
-            <mat-checkbox class="font-semibold" [checked]="state === 'all'" [indeterminate]="state === 'some'"
-              [disabled]="!canToggleGroup(group)" (change)="toggleGroup(group, $event.checked)">
-              {{ group.label }}
-            </mat-checkbox>
-            <ul class="m-0 mt-1 list-none p-0 pl-6">
-              @for (permission of group.permissions; track permission.code) {
-                <li>
-                  <mat-checkbox [id]="'permission-' + permission.code" [checked]="isChecked(permission.code)"
-                    [disabled]="!canToggle(permission.code)" (change)="toggle(permission.code, $event.checked)"
-                    [matTooltip]="canEditPermissions() && !canToggle(permission.code) ? 'You do not have this permission: you cannot grant or revoke it' : ''">
-                    <span class="text-sm">{{ permission.description }}</span>
-                    <span class="ml-1 font-mono text-xs text-ink-muted">{{ permission.code }}</span>
-                  </mat-checkbox>
-                </li>
-              }
-            </ul>
-          </fieldset>
-        }
-      </div>
+
+      @for (section of permissionSections; track section.code) {
+        @let open = !isCollapsed(section);
+        <div class="border-b border-line last:border-b-0">
+          <button type="button" [id]="'section-' + section.code"
+            class="flex w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-4 py-3 text-left hover:bg-surface-muted"
+            [attr.aria-expanded]="open" [attr.aria-controls]="'section-rows-' + section.code" (click)="toggleSection(section)">
+            <i-tabler [name]="open ? 'chevron-down' : 'chevron-right'" class="icon-18 text-ink-muted"></i-tabler>
+            <span class="flex-1 text-sm font-semibold uppercase tracking-wide text-ink">{{ section.label }}</span>
+            <span class="font-mono text-xs text-ink-muted">{{ sectionCount(section) }}</span>
+          </button>
+
+          @if (open) {
+            <div class="overflow-x-auto px-4 pb-4" [id]="'section-rows-' + section.code">
+              <table class="w-full min-w-[640px] border-collapse text-sm">
+                <thead>
+                  <tr class="bg-surface-muted text-left">
+                    <th scope="col" class="px-3 py-2 font-semibold text-ink">Sub module</th>
+                    @for (column of columns; track column.action) {
+                      <th scope="col" class="px-3 py-2 font-semibold text-ink">{{ column.label }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (module of section.modules; track module.code) {
+                    <tr class="border-t border-line">
+                      <th scope="row" class="px-3 py-2 text-left font-normal uppercase text-ink">{{ module.label }}</th>
+                      @for (column of columns; track column.action) {
+                        <td class="px-3 py-2 align-middle">
+                          @for (permission of cell(module, column.action); track permission.code) {
+                            <div class="flex items-center gap-2 py-0.5">
+                              <mat-slide-toggle [id]="'permission-' + permission.code" [checked]="isChecked(permission.code)"
+                                [disabled]="!canToggle(permission.code)" (change)="toggle(module, permission.code, $event.checked)"
+                                [aria-label]="module.label + ': ' + (permission.label ?? column.label)"
+                                [matTooltip]="canEditPermissions() && !canToggle(permission.code)
+                                  ? 'You do not have this permission: you cannot grant or revoke it'
+                                  : permission.description">
+                              </mat-slide-toggle>
+                              @if (permission.label) {
+                                <span class="whitespace-nowrap text-xs text-ink-muted">{{ permission.label }}</span>
+                              }
+                            </div>
+                          } @empty {
+                            <span class="text-ink-muted" aria-hidden="true">—</span>
+                          }
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
     </section>
   } @else {
     <mat-progress-bar mode="indeterminate" aria-label="Loading"></mat-progress-bar>

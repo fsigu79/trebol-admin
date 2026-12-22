@@ -107,7 +107,12 @@ export class ProductEditorPage implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly injector = inject(Injector);
   /** The "New category" button only for those who can create them (the backend validates it too). */
-  protected readonly canCreateCategory = inject(CurrentSession).hasPermission('categories.create');
+  private readonly session = inject(CurrentSession);
+  protected readonly canCreateCategory = this.session.hasPermission('categories.create');
+  /** Creating needs products.create; changing a saved one, products.update. Without it the page is read-only. */
+  protected readonly canEdit = computed(() =>
+    this.session.hasPermission(this.id() === 'new' ? 'products.create' : 'products.update'),
+  );
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
 
@@ -478,6 +483,7 @@ export class ProductEditorPage implements OnInit {
     });
     resetSpecs(this.form.controls.specs, this.fb, page.specs);
     resetVariations(this.form.controls.variations, this.fb, variationsOf(product));
+    if (!this.canEdit()) this.form.disable({ emitEvent: false });
   }
 
   /** The backend rejected the URL (409): flag it on the field and move focus there. */

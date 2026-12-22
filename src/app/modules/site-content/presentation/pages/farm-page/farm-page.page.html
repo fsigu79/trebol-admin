@@ -16,13 +16,15 @@
         <h1 class="truncate text-xl font-bold text-ink sm:text-2xl">Our Farm</h1>
         <ui-pill id="farm-status" [tone]="status().tone" [dot]="true">{{ status().label }}</ui-pill>
       </div>
-      <div class="ml-auto flex items-center gap-2">
-        <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!hasChanges() || saving()">Discard</button>
-        <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="!hasChanges() || saving()">
-          <i-tabler name="upload" class="icon-16"></i-tabler>
-          {{ saving() ? 'Publishing…' : 'Publish changes' }}
-        </button>
-      </div>
+      @if (canEdit) {
+        <div class="ml-auto flex items-center gap-2">
+          <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!hasChanges() || saving()">Discard</button>
+          <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="!hasChanges() || saving()">
+            <i-tabler name="upload" class="icon-16"></i-tabler>
+            {{ saving() ? 'Publishing…' : 'Publish changes' }}
+          </button>
+        </div>
+      }
     </div>
 
     <p id="farm-updated" class="m-0 text-xs text-ink-muted">
@@ -33,6 +35,11 @@
       }
     </p>
 
+    @if (!canEdit) {
+      <p id="farm-read-only" class="m-0 flex items-start gap-2 rounded-lg bg-surface-muted px-4 py-3 text-sm text-ink-muted" role="note">
+        <i-tabler name="lock" class="icon-18 shrink-0"></i-tabler>You can view this page but not change it.
+      </p>
+    }
     @if (errorMessage(); as message) {
       <p id="farm-error" class="m-0 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
     }
@@ -56,7 +63,7 @@
             </ui-field>
           </div>
           <app-image-picker pickerId="farm-image-banner" label="banner image" [url]="imageUrls().banner"
-            [changed]="imageChanged().banner" [disabled]="saving()"
+            [changed]="imageChanged().banner" [disabled]="saving() || !canEdit"
             (picked)="pickImage('banner', $event)" (removed)="removeImage('banner')" />
         </div>
       </ui-card>
@@ -72,22 +79,26 @@
               <input [id]="'farm-stat-label-' + i" class="ui-input" formControlName="label" [maxlength]="limits.statLabel"
                 placeholder="Founded in February" aria-label="Label" autocomplete="off" [attr.aria-invalid]="invalid().has('stats.' + i + '.label')" />
               <div class="flex items-center">
-                <button type="button" class="ui-icon-btn size-8" (click)="move('stats', i, i - 1)" [disabled]="first || saving()" matTooltip="Move up" aria-label="Move up">
-                  <i-tabler name="arrow-up" class="icon-16"></i-tabler>
-                </button>
-                <button type="button" class="ui-icon-btn size-8" (click)="move('stats', i, i + 1)" [disabled]="last || saving()" matTooltip="Move down" aria-label="Move down">
-                  <i-tabler name="arrow-down" class="icon-16"></i-tabler>
-                </button>
-                <button type="button" class="ui-icon-btn size-8 text-danger" (click)="remove('stats', i)" [disabled]="counts().stats <= 1 || saving()" matTooltip="Remove" aria-label="Remove">
-                  <i-tabler name="trash" class="icon-16"></i-tabler>
-                </button>
+                @if (canEdit) {
+                  <button type="button" class="ui-icon-btn size-8" (click)="move('stats', i, i - 1)" [disabled]="first || saving()" matTooltip="Move up" aria-label="Move up">
+                    <i-tabler name="arrow-up" class="icon-16"></i-tabler>
+                  </button>
+                  <button type="button" class="ui-icon-btn size-8" (click)="move('stats', i, i + 1)" [disabled]="last || saving()" matTooltip="Move down" aria-label="Move down">
+                    <i-tabler name="arrow-down" class="icon-16"></i-tabler>
+                  </button>
+                  <button type="button" class="ui-icon-btn size-8 text-danger" (click)="remove('stats', i)" [disabled]="counts().stats <= 1 || saving()" matTooltip="Remove" aria-label="Remove">
+                    <i-tabler name="trash" class="icon-16"></i-tabler>
+                  </button>
+                }
               </div>
             </div>
           }
           <div>
-            <button type="button" class="ui-btn ui-btn-outline" (click)="add('stats')" [disabled]="counts().stats >= maxOf.stats || saving()">
-              <i-tabler name="plus" class="icon-18"></i-tabler> Add stat
-            </button>
+            @if (canEdit) {
+              <button type="button" class="ui-btn ui-btn-outline" (click)="add('stats')" [disabled]="counts().stats >= maxOf.stats || saving()">
+                <i-tabler name="plus" class="icon-18"></i-tabler> Add stat
+              </button>
+            }
           </div>
         </div>
       </ui-card>
@@ -127,22 +138,26 @@
                   <textarea [id]="'farm-point-text-' + i" class="ui-input" formControlName="text" rows="2" [maxlength]="limits.pointText"
                     aria-label="Text" [attr.aria-invalid]="invalid().has('points.' + i + '.text')"></textarea>
                   <div class="flex items-center">
-                    <button type="button" class="ui-icon-btn size-8" (click)="move('points', i, i - 1)" [disabled]="first || saving()" matTooltip="Move up" aria-label="Move up">
-                      <i-tabler name="arrow-up" class="icon-16"></i-tabler>
-                    </button>
-                    <button type="button" class="ui-icon-btn size-8" (click)="move('points', i, i + 1)" [disabled]="last || saving()" matTooltip="Move down" aria-label="Move down">
-                      <i-tabler name="arrow-down" class="icon-16"></i-tabler>
-                    </button>
-                    <button type="button" class="ui-icon-btn size-8 text-danger" (click)="remove('points', i)" [disabled]="counts().points <= 1 || saving()" matTooltip="Remove" aria-label="Remove">
-                      <i-tabler name="trash" class="icon-16"></i-tabler>
-                    </button>
+                    @if (canEdit) {
+                      <button type="button" class="ui-icon-btn size-8" (click)="move('points', i, i - 1)" [disabled]="first || saving()" matTooltip="Move up" aria-label="Move up">
+                        <i-tabler name="arrow-up" class="icon-16"></i-tabler>
+                      </button>
+                      <button type="button" class="ui-icon-btn size-8" (click)="move('points', i, i + 1)" [disabled]="last || saving()" matTooltip="Move down" aria-label="Move down">
+                        <i-tabler name="arrow-down" class="icon-16"></i-tabler>
+                      </button>
+                      <button type="button" class="ui-icon-btn size-8 text-danger" (click)="remove('points', i)" [disabled]="counts().points <= 1 || saving()" matTooltip="Remove" aria-label="Remove">
+                        <i-tabler name="trash" class="icon-16"></i-tabler>
+                      </button>
+                    }
                   </div>
                 </div>
               }
               <div>
-                <button type="button" class="ui-btn ui-btn-outline" (click)="add('points')" [disabled]="counts().points >= maxOf.points || saving()">
-                  <i-tabler name="plus" class="icon-18"></i-tabler> Add point
-                </button>
+                @if (canEdit) {
+                  <button type="button" class="ui-btn ui-btn-outline" (click)="add('points')" [disabled]="counts().points >= maxOf.points || saving()">
+                    <i-tabler name="plus" class="icon-18"></i-tabler> Add point
+                  </button>
+                }
               </div>
             </div>
           </div>
@@ -150,13 +165,13 @@
             <div>
               <p class="mt-0 mb-1 text-sm font-semibold text-ink">Main photo</p>
               <app-image-picker pickerId="farm-image-story-main" label="story main photo" aspect="aspect-[405/438]"
-                [url]="imageUrls()['story-main']" [changed]="imageChanged()['story-main']" [disabled]="saving()"
+                [url]="imageUrls()['story-main']" [changed]="imageChanged()['story-main']" [disabled]="saving() || !canEdit"
                 (picked)="pickImage('story-main', $event)" (removed)="removeImage('story-main')" />
             </div>
             <div>
               <p class="mt-0 mb-1 text-sm font-semibold text-ink">Detail photo</p>
               <app-image-picker pickerId="farm-image-story-detail" label="story detail photo" aspect="aspect-[260/316]"
-                [url]="imageUrls()['story-detail']" [changed]="imageChanged()['story-detail']" [disabled]="saving()"
+                [url]="imageUrls()['story-detail']" [changed]="imageChanged()['story-detail']" [disabled]="saving() || !canEdit"
                 (picked)="pickImage('story-detail', $event)" (removed)="removeImage('story-detail')" />
             </div>
           </div>
@@ -207,27 +222,31 @@
                       placeholder="Text shown when the item is open" aria-label="Text" [attr.aria-invalid]="invalid().has('differenceItems.' + i + '.text')"></textarea>
                   </div>
                   <div class="flex items-center sm:flex-col">
-                    <button type="button" class="ui-icon-btn size-8" (click)="move('differenceItems', i, i - 1)" [disabled]="first || saving()" matTooltip="Move up" aria-label="Move up">
-                      <i-tabler name="arrow-up" class="icon-16"></i-tabler>
-                    </button>
-                    <button type="button" class="ui-icon-btn size-8" (click)="move('differenceItems', i, i + 1)" [disabled]="last || saving()" matTooltip="Move down" aria-label="Move down">
-                      <i-tabler name="arrow-down" class="icon-16"></i-tabler>
-                    </button>
-                    <button type="button" class="ui-icon-btn size-8 text-danger" (click)="remove('differenceItems', i)" [disabled]="counts().differenceItems <= 1 || saving()" matTooltip="Remove" aria-label="Remove">
-                      <i-tabler name="trash" class="icon-16"></i-tabler>
-                    </button>
+                    @if (canEdit) {
+                      <button type="button" class="ui-icon-btn size-8" (click)="move('differenceItems', i, i - 1)" [disabled]="first || saving()" matTooltip="Move up" aria-label="Move up">
+                        <i-tabler name="arrow-up" class="icon-16"></i-tabler>
+                      </button>
+                      <button type="button" class="ui-icon-btn size-8" (click)="move('differenceItems', i, i + 1)" [disabled]="last || saving()" matTooltip="Move down" aria-label="Move down">
+                        <i-tabler name="arrow-down" class="icon-16"></i-tabler>
+                      </button>
+                      <button type="button" class="ui-icon-btn size-8 text-danger" (click)="remove('differenceItems', i)" [disabled]="counts().differenceItems <= 1 || saving()" matTooltip="Remove" aria-label="Remove">
+                        <i-tabler name="trash" class="icon-16"></i-tabler>
+                      </button>
+                    }
                   </div>
                 </div>
               }
               <div>
-                <button type="button" class="ui-btn ui-btn-outline" (click)="add('differenceItems')" [disabled]="counts().differenceItems >= maxOf.differenceItems || saving()">
-                  <i-tabler name="plus" class="icon-18"></i-tabler> Add item
-                </button>
+                @if (canEdit) {
+                  <button type="button" class="ui-btn ui-btn-outline" (click)="add('differenceItems')" [disabled]="counts().differenceItems >= maxOf.differenceItems || saving()">
+                    <i-tabler name="plus" class="icon-18"></i-tabler> Add item
+                  </button>
+                }
               </div>
             </div>
           </div>
           <app-image-picker pickerId="farm-image-difference" label="“What makes us different” photo" aspect="aspect-square"
-            [url]="imageUrls().difference" [changed]="imageChanged().difference" [disabled]="saving()"
+            [url]="imageUrls().difference" [changed]="imageChanged().difference" [disabled]="saving() || !canEdit"
             (picked)="pickImage('difference', $event)" (removed)="removeImage('difference')" />
         </div>
       </ui-card>
@@ -265,15 +284,17 @@
               <div class="flex items-center justify-between">
                 <span class="text-sm font-semibold text-ink">Video {{ i + 1 }}</span>
                 <div class="flex items-center">
-                  <button type="button" class="ui-icon-btn size-8" (click)="move('videos', i, i - 1)" [disabled]="first || saving()" matTooltip="Move left" aria-label="Move left">
-                    <i-tabler name="arrow-left" class="icon-16"></i-tabler>
-                  </button>
-                  <button type="button" class="ui-icon-btn size-8" (click)="move('videos', i, i + 1)" [disabled]="last || saving()" matTooltip="Move right" aria-label="Move right">
-                    <i-tabler name="arrow-right" class="icon-16"></i-tabler>
-                  </button>
-                  <button type="button" class="ui-icon-btn size-8 text-danger" (click)="remove('videos', i)" [disabled]="counts().videos <= 1 || saving()" matTooltip="Remove" aria-label="Remove">
-                    <i-tabler name="trash" class="icon-16"></i-tabler>
-                  </button>
+                  @if (canEdit) {
+                    <button type="button" class="ui-icon-btn size-8" (click)="move('videos', i, i - 1)" [disabled]="first || saving()" matTooltip="Move left" aria-label="Move left">
+                      <i-tabler name="arrow-left" class="icon-16"></i-tabler>
+                    </button>
+                    <button type="button" class="ui-icon-btn size-8" (click)="move('videos', i, i + 1)" [disabled]="last || saving()" matTooltip="Move right" aria-label="Move right">
+                      <i-tabler name="arrow-right" class="icon-16"></i-tabler>
+                    </button>
+                    <button type="button" class="ui-icon-btn size-8 text-danger" (click)="remove('videos', i)" [disabled]="counts().videos <= 1 || saving()" matTooltip="Remove" aria-label="Remove">
+                      <i-tabler name="trash" class="icon-16"></i-tabler>
+                    </button>
+                  }
                 </div>
               </div>
               <div class="relative aspect-[246/169] overflow-hidden rounded-lg bg-surface-muted" [attr.data-video-preview]="i">
@@ -303,9 +324,11 @@
           }
         </div>
         <div class="mt-3">
-          <button type="button" class="ui-btn ui-btn-outline" (click)="add('videos')" [disabled]="counts().videos >= maxOf.videos || saving()">
-            <i-tabler name="plus" class="icon-18"></i-tabler> Add video
-          </button>
+          @if (canEdit) {
+            <button type="button" class="ui-btn ui-btn-outline" (click)="add('videos')" [disabled]="counts().videos >= maxOf.videos || saving()">
+              <i-tabler name="plus" class="icon-18"></i-tabler> Add video
+            </button>
+          }
         </div>
       </ui-card>
 

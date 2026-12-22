@@ -5,9 +5,11 @@
       <h1 class="text-xl font-bold text-ink sm:text-2xl">{{ ui().title }}</h1>
       <p class="m-0 mt-1 text-sm text-ink-muted">{{ ui().description }}</p>
     </div>
-    <button type="button" id="new-option" class="ui-btn ui-btn-primary" (click)="create()">
-      <i-tabler name="plus" class="icon-16"></i-tabler> {{ ui().newLabel }}
-    </button>
+    @if (canCreate()) {
+      <button type="button" id="new-option" class="ui-btn ui-btn-primary" (click)="create()">
+        <i-tabler name="plus" class="icon-16"></i-tabler> {{ ui().newLabel }}
+      </button>
+    }
   </div>
 
   @if (errorMessage(); as message) {
@@ -27,7 +29,9 @@
         <div class="flex flex-col items-center gap-3 py-10 text-center">
           <i-tabler [name]="ui().icon" class="icon-32 text-ink-muted"></i-tabler>
           <p class="m-0 text-sm text-ink-muted">{{ ui().emptyText }}</p>
-          <button type="button" class="ui-btn ui-btn-primary" (click)="create()">Create the first one</button>
+          @if (canCreate()) {
+            <button type="button" class="ui-btn ui-btn-primary" (click)="create()">Create the first one</button>
+          }
         </div>
       </ui-card>
     } @else {
@@ -77,7 +81,7 @@
                     }
                   </td>
                   <td class="px-4 py-2">
-                    <mat-slide-toggle class="option-active" [checked]="row.option.isActive" [disabled]="busy() !== null"
+                    <mat-slide-toggle class="option-active" [checked]="row.option.isActive" [disabled]="busy() !== null || !canUpdate()"
                       (change)="toggleActive(row.option, $event.checked)"
                       [attr.aria-label]="row.title + ' active'"
                       [matTooltip]="row.option.isActive ? 'Offered in the product editor' : 'Not offered in the product editor'">
@@ -88,16 +92,20 @@
                   </td>
                   <td class="px-4 py-2">
                     <div class="flex items-center justify-end gap-0.5">
-                      <button type="button" class="ui-icon-btn size-8" (click)="edit(row.option)" [disabled]="busy() !== null"
-                        matTooltip="Edit" [attr.aria-label]="'Edit ' + row.title">
-                        <i-tabler name="pencil" class="icon-16"></i-tabler>
-                      </button>
+                      @if (canUpdate()) {
+                        <button type="button" class="ui-icon-btn size-8" (click)="edit(row.option)" [disabled]="busy() !== null"
+                          matTooltip="Edit" [attr.aria-label]="'Edit ' + row.title">
+                          <i-tabler name="pencil" class="icon-16"></i-tabler>
+                        </button>
+                      }
+                      @if (canDelete()) {
                       <button type="button" class="ui-icon-btn size-8" (click)="remove(row.option)" [disabled]="busy() !== null"
                         [class]="row.option.productCount ? 'text-ink-muted' : 'text-danger'"
                         [matTooltip]="row.option.productCount ? 'In use: remove it from its products to delete it' : 'Delete'"
                         [attr.aria-label]="'Delete ' + row.title">
                         <i-tabler name="trash" class="icon-16"></i-tabler>
                       </button>
+                      }
                     </div>
                   </td>
                 </tr>

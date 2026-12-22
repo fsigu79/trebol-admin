@@ -2,6 +2,7 @@ import { importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { TABLER_ICONS } from '@core/config/tabler-icons';
+import { CurrentSession } from '@core/session/current-session';
 import { provideRouter } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import {
@@ -26,7 +27,7 @@ const slide = (id: string, title: string, isActive = true): HeroSlide => ({
 });
 
 describe('HeroSlidesPage', () => {
-  async function setup(slides: HeroSlide[]) {
+  async function setup(slides: HeroSlide[], permissions = ['site-home.update']) {
     const setActive = vi.fn(async (s: HeroSlide, isActive: boolean) => ({ ...s, isActive }));
     const move = vi.fn(async (list: HeroSlide[], from: number, to: number) => {
       const next = [...list];
@@ -41,6 +42,7 @@ describe('HeroSlidesPage', () => {
       providers: [
         provideRouter([]),
         importProvidersFrom(TablerIconsModule.pick(TABLER_ICONS)),
+        { provide: CurrentSession, useValue: { hasPermission: (p: string) => permissions.includes(p) } },
         { provide: ListHeroSlidesUseCase, useValue: { execute: async () => slides } },
         { provide: SetHeroSlideActiveUseCase, useValue: { execute: setActive } },
         { provide: MoveHeroSlideUseCase, useValue: { execute: move } },
@@ -109,5 +111,15 @@ describe('HeroSlidesPage', () => {
     const { el } = await setup(many);
     const create = [...el.querySelectorAll('a')].find((a) => a.textContent!.includes('New slide'))!;
     expect(create.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('is read-only without site-home.update: no new, toggle, move or delete', async () => {
+    const { el } = await setup([slide('a', 'One'), slide('b', 'Two', false)], []);
+    expect(el.querySelector('#hero-slides-read-only')).not.toBeNull();
+    expect(el.textContent).not.toContain('New slide');
+    expect(el.querySelector('mat-slide-toggle')).toBeNull();
+    expect(el.querySelector('tbody button')).toBeNull();
+    expect(el.querySelector('tbody a[aria-label="View"]')).not.toBeNull();
+    expect(el.querySelectorAll('tbody tr')[1].textContent).toContain('Inactive');
   });
 });

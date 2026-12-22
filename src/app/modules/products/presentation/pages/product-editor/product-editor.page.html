@@ -20,6 +20,7 @@
         <h1 class="truncate text-xl font-bold text-ink sm:text-2xl">{{ title() }}</h1>
         <ui-pill id="product-status" [tone]="status().tone" [dot]="true">{{ status().label }}</ui-pill>
       </div>
+      @if (canEdit()) {
       <div class="ml-auto flex items-center gap-2">
         <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!formDirtyOrImages() || saving()">
           Discard
@@ -30,6 +31,11 @@
           {{ saving() ? 'Saving…' : isNew() ? 'Create product' : 'Publish changes' }}
         </button>
       </div>
+      } @else {
+        <span id="product-read-only" class="ml-auto flex items-center gap-1 text-xs text-ink-muted">
+          <i-tabler name="lock" class="icon-16"></i-tabler> View only
+        </span>
+      }
     </div>
 
     @if (errorMessage(); as message) {
@@ -130,7 +136,7 @@
                   Groups the product in the catalog.
                 }
               </span>
-              @if (canCreateCategory) {
+              @if (canCreateCategory && canEdit()) {
                 <button uiFieldAside type="button" id="new-category"
                   class="inline-flex shrink-0 cursor-pointer items-center gap-1 font-semibold text-brand hover:underline"
                   (click)="newCategory()">
@@ -209,10 +215,10 @@
         </ui-card>
 
         <!-- Details: the product page specifications -->
-        <app-product-specs [form]="form.controls.specs" />
+        <app-product-specs [form]="form.controls.specs" [readOnly]="!canEdit()" />
 
         <!-- Variations: colors, stem lengths and boxes -->
-        <app-product-variations [form]="form.controls.variations" [colors]="colorChoices()"
+        <app-product-variations [form]="form.controls.variations" [readOnly]="!canEdit()" [colors]="colorChoices()"
           [stemLengths]="stemLengthChoices()" [boxTypes]="boxTypeChoices()" [loadError]="optionsError()"
           (retry)="loadOptions()" />
 
@@ -222,10 +228,12 @@
           <div class="flex flex-col gap-3">
             <input #fileInput type="file" hidden multiple [accept]="acceptedTypes" (change)="onImagesSelected($event)" />
             <div class="flex flex-wrap items-center gap-3">
+              @if (canEdit()) {
               <button type="button" class="ui-btn ui-btn-outline" (click)="fileInput.click()"
                 [disabled]="!canAddImages() || saving()">
                 <i-tabler name="photo-plus" class="icon-18"></i-tabler> Add photos
               </button>
+              }
               <span id="product-photo-count" class="font-mono text-xs text-ink-muted">
                 {{ gallery().length }} of {{ maxImages }} photos
               </span>
@@ -250,6 +258,7 @@
                         <ui-pill tone="caution" class="absolute top-2 right-2">New</ui-pill>
                       }
                     </div>
+                    @if (canEdit()) {
                     <div class="flex items-center justify-between gap-1 border-t border-line p-1">
                       <button type="button" class="ui-icon-btn size-8" (click)="moveImage(i, 0)" [disabled]="first || saving()"
                         [matTooltip]="first ? 'Main photo' : 'Make main'" aria-label="Make main">
@@ -270,6 +279,7 @@
                         <i-tabler name="trash" class="icon-16"></i-tabler>
                       </button>
                     </div>
+                    }
                   </li>
                 }
               </ol>

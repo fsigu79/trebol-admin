@@ -16,15 +16,17 @@
         <h1 class="truncate text-xl font-bold text-ink sm:text-2xl">Our Origin</h1>
         <ui-pill id="origin-status" [tone]="status().tone" [dot]="true">{{ status().label }}</ui-pill>
       </div>
-      <div class="ml-auto flex items-center gap-2">
-        <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!hasChanges() || saving()">
-          Discard
-        </button>
-        <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="!hasChanges() || saving()">
-          <i-tabler name="upload" class="icon-16"></i-tabler>
-          {{ saving() ? 'Publishing…' : 'Publish changes' }}
-        </button>
-      </div>
+      @if (canEdit) {
+        <div class="ml-auto flex items-center gap-2">
+          <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!hasChanges() || saving()">
+            Discard
+          </button>
+          <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="!hasChanges() || saving()">
+            <i-tabler name="upload" class="icon-16"></i-tabler>
+            {{ saving() ? 'Publishing…' : 'Publish changes' }}
+          </button>
+        </div>
+      }
     </div>
 
     <p id="origin-updated" class="m-0 text-xs text-ink-muted">
@@ -35,6 +37,11 @@
       }
     </p>
 
+    @if (!canEdit) {
+      <p id="origin-read-only" class="m-0 flex items-start gap-2 rounded-lg bg-surface-muted px-4 py-3 text-sm text-ink-muted" role="note">
+        <i-tabler name="lock" class="icon-18 shrink-0"></i-tabler>You can view this page but not change it.
+      </p>
+    }
     @if (errorMessage(); as message) {
       <p class="m-0 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
     }
@@ -137,18 +144,20 @@
               <ui-pill tone="caution" class="absolute top-2 right-2">Pending publish</ui-pill>
             }
           </div>
-          <input #fileInput type="file" hidden [accept]="acceptedTypes" (change)="onImageSelected($event)" />
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" class="ui-btn ui-btn-outline" (click)="fileInput.click()" [disabled]="saving()">
-              <i-tabler name="photo-plus" class="icon-18"></i-tabler>
-              {{ imageUrl() ? 'Change image' : 'Choose image' }}
-            </button>
-            @if (imageUrl()) {
-              <button type="button" class="ui-btn ui-btn-ghost text-danger" (click)="onRemoveImage()" [disabled]="saving()">
-                <i-tabler name="trash" class="icon-16"></i-tabler> Remove image
+          @if (canEdit) {
+            <input #fileInput type="file" hidden [accept]="acceptedTypes" (change)="onImageSelected($event)" />
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" class="ui-btn ui-btn-outline" (click)="fileInput.click()" [disabled]="saving()">
+                <i-tabler name="photo-plus" class="icon-18"></i-tabler>
+                {{ imageUrl() ? 'Change image' : 'Choose image' }}
               </button>
-            }
-          </div>
+              @if (imageUrl()) {
+                <button type="button" class="ui-btn ui-btn-ghost text-danger" (click)="onRemoveImage()" [disabled]="saving()">
+                  <i-tabler name="trash" class="icon-16"></i-tabler> Remove image
+                </button>
+              }
+            </div>
+          }
         </div>
       </ui-card>
     </div>

@@ -6,6 +6,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { Subject, merge } from 'rxjs';
 import { map } from 'rxjs/operators';
+import { CurrentSession } from '@core/session/current-session';
 import { DomainError } from '@shared/domain/domain-error';
 import { UiCardComponent } from '@shared/ui/card.component';
 import { UiFieldComponent } from '@shared/ui/field.component';
@@ -37,6 +38,8 @@ export class CatalogPagePage implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
   private readonly fb = inject(NonNullableFormBuilder);
 
+  /** Without site-catalog.update the page is read-only. */
+  protected readonly canEdit = inject(CurrentSession).hasPermission('site-catalog.update');
   protected readonly limits = CATALOG_LIMITS;
   protected readonly page = signal<CatalogPage | null>(null);
   protected readonly loadError = signal<string | null>(null);
@@ -72,6 +75,7 @@ export class CatalogPagePage implements OnInit {
   });
 
   constructor() {
+    if (!this.canEdit) this.form.disable();
     inject(DestroyRef).onDestroy(() => this.revokePreview());
   }
 

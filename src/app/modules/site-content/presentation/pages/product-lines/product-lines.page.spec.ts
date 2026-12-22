@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { TABLER_ICONS } from '@core/config/tabler-icons';
+import { CurrentSession } from '@core/session/current-session';
 import {
   DeleteProductLineUseCase,
   GetProductLinesHeaderUseCase,
@@ -33,6 +34,7 @@ describe('ProductLinesPage', () => {
       providers: [
         provideRouter([]),
         importProvidersFrom(TablerIconsModule.pick(TABLER_ICONS)),
+        { provide: CurrentSession, useValue: { hasPermission: () => true } },
         {
           provide: GetProductLinesHeaderUseCase,
           useValue: { execute: async () => ({ title: 'Explore Our Product Lines', text: 'Roses and more.' }) },

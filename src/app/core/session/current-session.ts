@@ -8,7 +8,7 @@ export interface SessionUser {
   lastName: string;
   avatarUrl: string | null;
   roles: string[];
-  /** Codes from the backend catalog (e.g. 'site-content.update'). SUPER_ADMIN has all of them. */
+  /** Codes from the backend catalog (e.g. 'products.update'). SUPER_ADMIN has all of them. */
   permissions: string[];
 }
 

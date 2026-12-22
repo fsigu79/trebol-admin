@@ -20,6 +20,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Subject, merge } from 'rxjs';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { map, startWith } from 'rxjs/operators';
+import { CurrentSession } from '@core/session/current-session';
 import { DomainError } from '@shared/domain/domain-error';
 import { UiCardComponent } from '@shared/ui/card.component';
 import { UiFieldComponent } from '@shared/ui/field.component';
@@ -68,6 +69,8 @@ export class OriginSectionPage implements OnInit {
   private readonly saveSection = inject(SaveOriginSectionUseCase);
   private readonly snackBar = inject(MatSnackBar);
 
+  /** Without site-home.update the page is read-only. */
+  protected readonly canEdit = inject(CurrentSession).hasPermission('site-home.update');
   protected readonly limits = ORIGIN_LIMITS;
   protected readonly acceptedTypes = SITE_IMAGE_RULES.types.join(',');
 
@@ -117,6 +120,7 @@ export class OriginSectionPage implements OnInit {
   });
 
   constructor() {
+    if (!this.canEdit) this.form.disable();
     inject(DestroyRef).onDestroy(() => this.setPendingImage(null));
   }
 

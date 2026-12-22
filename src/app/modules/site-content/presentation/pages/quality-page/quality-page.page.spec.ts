@@ -3,6 +3,7 @@ import { importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { TABLER_ICONS } from '@core/config/tabler-icons';
+import { CurrentSession } from '@core/session/current-session';
 import { GetQualityPageUseCase, SaveQualityPageUseCase } from '../../../application/use-cases/quality-page.use-cases';
 import { QualityPage, QualityPageContent } from '../../../domain/models/quality-page';
 import { QualityPagePage } from './quality-page.page';
@@ -51,6 +52,7 @@ describe('QualityPagePage', () => {
       imports: [QualityPagePage],
       providers: [
         importProvidersFrom(TablerIconsModule.pick(TABLER_ICONS)),
+        { provide: CurrentSession, useValue: { hasPermission: () => true } },
         { provide: GetQualityPageUseCase, useValue: { execute: async () => current } },
         { provide: SaveQualityPageUseCase, useValue: { execute: save } },
       ],

@@ -5,6 +5,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { of } from 'rxjs';
 import { TABLER_ICONS } from '@core/config/tabler-icons';
+import { CurrentSession } from '@core/session/current-session';
 import { DomainError } from '@shared/domain/domain-error';
 import {
   BoxTypesUseCase,
@@ -38,7 +39,12 @@ describe('ProductOptionsPage (Colors, Stem lengths, Boxes)', () => {
   afterEach(() => vi.restoreAllMocks());
 
   /** `dialogResult`: what the option form returns when it closes. */
-  async function setup(kind: OptionKind, initial: AnyOption[], dialogResult?: AnyOption) {
+  async function setup(
+    kind: OptionKind,
+    initial: AnyOption[],
+    dialogResult?: AnyOption,
+    can: (permission: string) => boolean = () => true,
+  ) {
     // MaterialModule brings its own MatDialog and MatSnackBar: we spy on the methods.
     const open = vi.spyOn(MatDialog.prototype, 'open').mockReturnValue({ afterClosed: () => of(dialogResult) } as never);
     const snack = vi.spyOn(MatSnackBar.prototype, 'open').mockReturnValue({} as never);
@@ -62,6 +68,7 @@ describe('ProductOptionsPage (Colors, Stem lengths, Boxes)', () => {
         { provide: ColorsUseCase, useValue: catalogs.colors },
         { provide: StemLengthsUseCase, useValue: catalogs['stem-lengths'] },
         { provide: BoxTypesUseCase, useValue: catalogs['box-types'] },
+        { provide: CurrentSession, useValue: { hasPermission: can } },
       ],
     });
     const fixture = TestBed.createComponent(ProductOptionsPage);
@@ -136,5 +143,18 @@ describe('ProductOptionsPage (Colors, Stem lengths, Boxes)', () => {
     expect(catalog.setActive).toHaveBeenCalledWith(qb, false);
     expect(snack).toHaveBeenCalledWith('"QB" deactivated', 'OK', expect.anything());
     expect(el.querySelector('#option-qb')!.textContent).toContain('Inactive');
+  });
+
+  it('shows only the actions the kind allows: box-types.read alone is read-only', async () => {
+    const { el } = await setup('box-types', [box('qb', 'QB')], undefined, (p) => p === 'box-types.read');
+    expect(el.querySelector('#new-option')).toBeNull();
+    expect(el.querySelector('#option-qb [aria-label="Edit QB"]')).toBeNull();
+    expect(el.querySelector('#option-qb [aria-label="Delete QB"]')).toBeNull();
+    expect(el.querySelector<HTMLButtonElement>('#option-qb .option-active button[role="switch"]')!.disabled).toBe(true);
+  });
+
+  it('permissions of another kind do not count', async () => {
+    const { el } = await setup('colors', [color('red', 'Rojo', '#C8102E')], undefined, (p) => p.startsWith('box-types.'));
+    expect(el.querySelector('#new-option')).toBeNull();
   });
 });

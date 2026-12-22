@@ -11,13 +11,38 @@ import {
   ListPermissionsUseCase,
   SaveRoleUseCase,
 } from '../../../application/use-cases/roles.use-cases';
-import { Permission, Role } from '../../../domain/models/access';
+import { PermissionSection, Role } from '../../../domain/models/access';
 import { RoleEditorPage } from './role-editor.page';
 
-const PERMISSIONS: Permission[] = [
-  { code: 'products.read', module: 'products', description: 'View products' },
-  { code: 'products.delete', module: 'products', description: 'Delete products' },
-  { code: 'roles.assign-permissions', module: 'roles', description: 'Assign permissions' },
+const PERMISSIONS: PermissionSection[] = [
+  {
+    code: 'catalog',
+    label: 'Catalog',
+    modules: [
+      {
+        code: 'products',
+        label: 'Products',
+        permissions: [
+          { code: 'products.read', action: 'access', description: 'View products' },
+          { code: 'products.delete', action: 'delete', description: 'Delete products' },
+        ],
+      },
+    ],
+  },
+  {
+    code: 'settings',
+    label: 'Settings',
+    modules: [
+      {
+        code: 'roles',
+        label: 'Roles',
+        permissions: [
+          { code: 'roles.read', action: 'access', description: 'View roles' },
+          { code: 'roles.assign-permissions', action: 'special', label: 'Assign permissions', description: 'Assign permissions' },
+        ],
+      },
+    ],
+  },
 ];
 const ROLE: Role = {
   id: 'r1', code: 'READER', name: 'Reader', description: null, isSystem: false, permissions: ['products.read'], userCount: 1,
@@ -55,8 +80,17 @@ describe('RoleEditorPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    const box = (code: string) => el.querySelector<HTMLInputElement>(`#permission-${CSS.escape(code)} input`)!;
-    return { el, box, save, fixture };
+    const box = (code: string) => {
+      const button = el.querySelector<HTMLButtonElement>(`#permission-${CSS.escape(code)} button[role="switch"]`)!;
+      return { button, disabled: button.disabled, checked: button.getAttribute('aria-checked') === 'true' };
+    };
+    const click = async (code: string) => {
+      box(code).button.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    return { el, box, click, save, fixture };
   }
 
   afterEach(() => vi.restoreAllMocks());
@@ -83,10 +117,37 @@ describe('RoleEditorPage', () => {
     expect(el.querySelector<HTMLInputElement>('#role-name')!.disabled).toBe(true);
   });
 
-  it('SUPER_ADMIN saves the checked permissions', async () => {
-    const { el, box, save, fixture } = await setup({ roles: ['SUPER_ADMIN'] }, ROLE);
-    box('products.delete').click();
+  it('shows the matrix: sections, rows, a dash where an action does not apply, and special labels', async () => {
+    const { el } = await setup({ roles: ['SUPER_ADMIN'] }, ROLE);
+    const rows = [...el.querySelectorAll('tbody tr')].map((tr) => tr.querySelector('th')!.textContent!.trim());
+    expect(rows).toEqual(['Products', 'Roles']);
+    const products = el.querySelector('tbody tr')!;
+    // Access, Create, Edit, Delete, Special: only Access and Delete exist for this row.
+    expect([...products.querySelectorAll('td')].map((td) => td.textContent!.trim())).toEqual(['', '—', '—', '', '—']);
+    expect(el.textContent).toContain('Assign permissions');
+  });
+
+  it('turning an action on turns Access on, and turning Access off clears the row', async () => {
+    const { box, click } = await setup({ roles: ['SUPER_ADMIN'] }, { ...ROLE, permissions: [] });
+    await click('products.delete');
+    expect(box('products.delete').checked).toBe(true);
+    expect(box('products.read').checked).toBe(true);
+    await click('products.read');
+    expect(box('products.read').checked).toBe(false);
+    expect(box('products.delete').checked).toBe(false);
+  });
+
+  it('collapses and expands a section', async () => {
+    const { el, fixture } = await setup({ roles: ['SUPER_ADMIN'] }, ROLE);
+    el.querySelector<HTMLButtonElement>('#section-catalog')!.click();
     fixture.detectChanges();
+    expect(el.querySelector('[id="permission-products.read"]')).toBeNull();
+    expect(el.querySelector('[id="permission-roles.read"]')).not.toBeNull();
+  });
+
+  it('SUPER_ADMIN saves the checked permissions', async () => {
+    const { el, click, save, fixture } = await setup({ roles: ['SUPER_ADMIN'] }, ROLE);
+    await click('products.delete');
     el.querySelector<HTMLButtonElement>('#role-save')!.click();
     await fixture.whenStable();
     expect(save).toHaveBeenCalledWith(

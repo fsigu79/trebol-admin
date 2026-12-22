@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, Injector, OnInit, computed, inject,
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TablerIconsModule } from 'angular-tabler-icons';
+import { CurrentSession } from '@core/session/current-session';
 import { DomainError } from '@shared/domain/domain-error';
 import { UiCardComponent } from '@shared/ui/card.component';
 import { MaterialModule } from '@shared/ui/material.module';
@@ -32,6 +33,11 @@ export class CategoriesPage implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly injector = inject(Injector);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly session = inject(CurrentSession);
+
+  protected readonly canCreate = this.session.hasPermission('categories.create');
+  protected readonly canUpdate = this.session.hasPermission('categories.update');
+  protected readonly canDelete = this.session.hasPermission('categories.delete');
 
   protected readonly categories = signal<Category[] | null>(null);
   protected readonly loadError = signal<string | null>(null);

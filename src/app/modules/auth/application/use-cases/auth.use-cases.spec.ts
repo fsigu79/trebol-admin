@@ -14,7 +14,7 @@ const user: AuthUser = {
   lastName: 'Pérez',
   avatarUrl: null,
   roles: ['SUPER_ADMIN'],
-  permissions: ['site-content.update'],
+  permissions: ['site-home.update'],
 };
 
 class MemoryStore extends SessionStore {

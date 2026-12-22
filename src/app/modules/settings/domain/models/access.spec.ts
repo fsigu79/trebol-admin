@@ -7,7 +7,8 @@ import {
   canGrant,
   canManageRole,
   canManageUser,
-  groupPermissions,
+  PermissionModule,
+  toggleInModule,
   normalizeRoleCode,
 } from './access';
 
@@ -46,16 +47,25 @@ describe('access (scope rule)', () => {
 });
 
 describe('access (forms)', () => {
-  it('groups by module in menu order, with an English label', () => {
-    const groups = groupPermissions([
-      { code: 'site-content.update', module: 'site-content', description: '' },
-      { code: 'users.read', module: 'users', description: '' },
-      { code: 'users.create', module: 'users', description: '' },
-    ]);
-    expect(groups.map((g) => [g.label, g.permissions.length])).toEqual([
-      ['Users', 2],
-      ['Website', 1],
-    ]);
+  it('keeps a row coherent: other actions need Access', () => {
+    const module: PermissionModule = {
+      code: 'users',
+      label: 'Users',
+      permissions: [
+        { code: 'users.read', action: 'access', description: '' },
+        { code: 'users.delete', action: 'delete', description: '' },
+        { code: 'users.assign-roles', action: 'special', label: 'Assign roles', description: '' },
+      ],
+    };
+    const all = () => true;
+    const on = toggleInModule(new Set(['other.read']), module, 'users.delete', true, all);
+    expect([...on].sort()).toEqual(['other.read', 'users.delete', 'users.read']);
+    const off = toggleInModule(new Set([...on, 'users.assign-roles']), module, 'users.read', false, all);
+    expect([...off]).toEqual(['other.read']);
+    // What you can't change stays as it was.
+    const limited = toggleInModule(new Set(['users.read', 'users.assign-roles']), module, 'users.read', false, (c) => c === 'users.read');
+    expect([...limited]).toEqual(['users.assign-roles']);
+    expect([...toggleInModule(new Set(), module, 'users.delete', true, (c) => c === 'users.delete')]).toEqual(['users.delete']);
   });
 
   it('normalizes and validates the role code', () => {

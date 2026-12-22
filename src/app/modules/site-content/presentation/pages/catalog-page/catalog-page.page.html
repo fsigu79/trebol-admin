@@ -15,13 +15,15 @@
         <h1 class="truncate text-xl font-bold text-ink sm:text-2xl">Shop all</h1>
         <ui-pill id="catalog-page-status" [tone]="status().tone" [dot]="true">{{ status().label }}</ui-pill>
       </div>
-      <div class="ml-auto flex items-center gap-2">
-        <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!hasChanges() || saving()">Discard</button>
-        <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="!hasChanges() || saving()">
-          <i-tabler name="upload" class="icon-16"></i-tabler>
-          {{ saving() ? 'Publishing…' : 'Publish changes' }}
-        </button>
-      </div>
+      @if (canEdit) {
+        <div class="ml-auto flex items-center gap-2">
+          <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!hasChanges() || saving()">Discard</button>
+          <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="!hasChanges() || saving()">
+            <i-tabler name="upload" class="icon-16"></i-tabler>
+            {{ saving() ? 'Publishing…' : 'Publish changes' }}
+          </button>
+        </div>
+      }
     </div>
 
     <p id="catalog-page-updated" class="m-0 text-xs text-ink-muted">
@@ -32,6 +34,11 @@
       }
     </p>
 
+    @if (!canEdit) {
+      <p id="catalog-page-read-only" class="m-0 flex items-start gap-2 rounded-lg bg-surface-muted px-4 py-3 text-sm text-ink-muted" role="note">
+        <i-tabler name="lock" class="icon-18 shrink-0"></i-tabler>You can view this page but not change it.
+      </p>
+    }
     @if (errorMessage(); as message) {
       <p id="catalog-page-error" class="m-0 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
     }
@@ -54,7 +61,7 @@
             </ui-field>
           </div>
           <app-image-picker pickerId="catalog-page-banner-image" label="banner image" [url]="bannerUrl()"
-            [changed]="bannerChanged()" [disabled]="saving()" (picked)="pickBanner($event)" (removed)="removeBanner()" />
+            [changed]="bannerChanged()" [disabled]="saving() || !canEdit" (picked)="pickBanner($event)" (removed)="removeBanner()" />
         </div>
       </ui-card>
     </form>

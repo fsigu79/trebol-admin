@@ -15,13 +15,15 @@
         <h1 class="truncate text-xl font-bold text-ink sm:text-2xl">How to Buy</h1>
         <ui-pill id="how-to-buy-page-status" [tone]="status().tone" [dot]="true">{{ status().label }}</ui-pill>
       </div>
-      <div class="ml-auto flex items-center gap-2">
-        <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!hasChanges() || saving()">Discard</button>
-        <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="!hasChanges() || saving()">
-          <i-tabler name="upload" class="icon-16"></i-tabler>
-          {{ saving() ? 'Publishing…' : 'Publish changes' }}
-        </button>
-      </div>
+      @if (canEdit) {
+        <div class="ml-auto flex items-center gap-2">
+          <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!hasChanges() || saving()">Discard</button>
+          <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="!hasChanges() || saving()">
+            <i-tabler name="upload" class="icon-16"></i-tabler>
+            {{ saving() ? 'Publishing…' : 'Publish changes' }}
+          </button>
+        </div>
+      }
     </div>
 
     <p id="how-to-buy-page-updated" class="m-0 text-xs text-ink-muted">
@@ -32,6 +34,11 @@
       }
     </p>
 
+    @if (!canEdit) {
+      <p id="how-to-buy-page-read-only" class="m-0 flex items-start gap-2 rounded-lg bg-surface-muted px-4 py-3 text-sm text-ink-muted" role="note">
+        <i-tabler name="lock" class="icon-18 shrink-0"></i-tabler>You can view this page but not change it.
+      </p>
+    }
     @if (errorMessage(); as message) {
       <p id="how-to-buy-page-error" class="m-0 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
     }
@@ -54,7 +61,7 @@
             </ui-field>
           </div>
           <app-image-picker pickerId="how-to-buy-page-banner-image" label="banner image" [url]="bannerUrl()"
-            [changed]="bannerChanged()" [disabled]="saving()" (picked)="pickBanner($event)" (removed)="removeBanner()" />
+            [changed]="bannerChanged()" [disabled]="saving() || !canEdit" (picked)="pickBanner($event)" (removed)="removeBanner()" />
         </div>
       </ui-card>
 
@@ -84,22 +91,26 @@
                       aria-label="Text" [attr.aria-invalid]="invalid().has('paths.' + p + '.steps.' + i + '.text')"></textarea>
                   </div>
                   <div class="flex items-center">
-                    <button type="button" class="ui-icon-btn size-8" (click)="moveStep(p, i, i - 1)" [disabled]="first || saving()" matTooltip="Move up" aria-label="Move up">
-                      <i-tabler name="arrow-up" class="icon-16"></i-tabler>
-                    </button>
-                    <button type="button" class="ui-icon-btn size-8" (click)="moveStep(p, i, i + 1)" [disabled]="last || saving()" matTooltip="Move down" aria-label="Move down">
-                      <i-tabler name="arrow-down" class="icon-16"></i-tabler>
-                    </button>
-                    <button type="button" class="ui-icon-btn size-8 text-danger" (click)="removeStep(p, i)" [disabled]="stepCounts()[p] <= 1 || saving()" matTooltip="Remove" aria-label="Remove">
-                      <i-tabler name="trash" class="icon-16"></i-tabler>
-                    </button>
+                    @if (canEdit) {
+                      <button type="button" class="ui-icon-btn size-8" (click)="moveStep(p, i, i - 1)" [disabled]="first || saving()" matTooltip="Move up" aria-label="Move up">
+                        <i-tabler name="arrow-up" class="icon-16"></i-tabler>
+                      </button>
+                      <button type="button" class="ui-icon-btn size-8" (click)="moveStep(p, i, i + 1)" [disabled]="last || saving()" matTooltip="Move down" aria-label="Move down">
+                        <i-tabler name="arrow-down" class="icon-16"></i-tabler>
+                      </button>
+                      <button type="button" class="ui-icon-btn size-8 text-danger" (click)="removeStep(p, i)" [disabled]="stepCounts()[p] <= 1 || saving()" matTooltip="Remove" aria-label="Remove">
+                        <i-tabler name="trash" class="icon-16"></i-tabler>
+                      </button>
+                    }
                   </div>
                 </div>
               }
               <div>
-                <button type="button" class="ui-btn ui-btn-outline" (click)="addStep(p)" [disabled]="stepCounts()[p] >= limits.maxSteps || saving()">
-                  <i-tabler name="plus" class="icon-18"></i-tabler> Add step
-                </button>
+                @if (canEdit) {
+                  <button type="button" class="ui-btn ui-btn-outline" (click)="addStep(p)" [disabled]="stepCounts()[p] >= limits.maxSteps || saving()">
+                    <i-tabler name="plus" class="icon-18"></i-tabler> Add step
+                  </button>
+                }
               </div>
             </div>
           </ui-card>

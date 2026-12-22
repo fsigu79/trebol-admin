@@ -6,7 +6,8 @@
     </p>
   }
 
-  <div class="flex flex-col gap-5">
+  <!-- A disabled fieldset disables every button and select inside (view only). -->
+  <fieldset class="m-0 flex min-w-0 flex-col gap-5 border-0 p-0" [disabled]="readOnly()">
     <!-- Colors: the product's, in the order they're added -->
     <section class="flex flex-col gap-2" aria-labelledby="variation-colors-title">
       <h3 id="variation-colors-title" class="m-0 text-sm font-semibold text-ink">
@@ -166,5 +167,5 @@
         <span class="font-semibold text-ink">= {{ summary().combinations }} combinations</span>
       }
     </p>
-  </div>
+  </fieldset>
 </ui-card>

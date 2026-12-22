@@ -3,6 +3,7 @@ import { importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { TABLER_ICONS } from '@core/config/tabler-icons';
+import { CurrentSession } from '@core/session/current-session';
 import {
   GetCertificationsSectionUseCase,
   SaveCertificationsSectionUseCase,
@@ -33,6 +34,7 @@ describe('CertificationsSectionPage', () => {
       imports: [CertificationsSectionPage],
       providers: [
         importProvidersFrom(TablerIconsModule.pick(TABLER_ICONS)),
+        { provide: CurrentSession, useValue: { hasPermission: () => true } },
         { provide: GetCertificationsSectionUseCase, useValue: { execute: async () => current } },
         { provide: SaveCertificationsSectionUseCase, useValue: { execute: save } },
       ],

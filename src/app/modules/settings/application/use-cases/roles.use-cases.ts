@@ -1,6 +1,6 @@
 import { DomainError } from '@shared/domain/domain-error';
 import {
-  Permission,
+  PermissionSection,
   Role,
   SUPER_ADMIN_ROLE,
   assertValidRoleCode,
@@ -27,7 +27,7 @@ export class ListRolesUseCase {
 export class ListPermissionsUseCase {
   constructor(private readonly repository: RoleRepository) {}
 
-  execute(): Promise<Permission[]> {
+  execute(): Promise<PermissionSection[]> {
     return this.repository.listPermissions();
   }
 }

@@ -75,7 +75,12 @@ describe('ProductEditorPage', () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  async function setup(id: string, categories = CATEGORIES, catalogs: Partial<typeof CATALOGS> = CATALOGS) {
+  async function setup(
+    id: string,
+    categories = CATEGORIES,
+    catalogs: Partial<typeof CATALOGS> = CATALOGS,
+    can: (permission: string) => boolean = () => true,
+  ) {
     const save = vi.fn<(input: unknown) => Promise<{ product: Product }>>(async () => ({ product: existing }));
     const check = vi.fn(async (slug: string) => ({ slug, valid: true, available: slug !== 'cupid-love' }));
     TestBed.configureTestingModule({
@@ -86,7 +91,7 @@ describe('ProductEditorPage', () => {
         { provide: GetProductUseCase, useValue: { execute: async () => existing } },
         { provide: SaveProductUseCase, useValue: { execute: save } },
         { provide: CheckProductSlugUseCase, useValue: { execute: check } },
-        { provide: CurrentSession, useValue: { hasPermission: () => true } },
+        { provide: CurrentSession, useValue: { hasPermission: can } },
         {
           provide: ListCategoriesUseCase,
           useValue: { execute: async () => categories },
@@ -109,6 +114,16 @@ describe('ProductEditorPage', () => {
     };
     return { el, button, settle, save, check, fixture };
   }
+
+  it('with products.read only, a saved product is view only', async () => {
+    const { el } = await setup(existing.id, CATEGORIES, CATALOGS, (p) => p === 'products.read');
+    expect(el.querySelector('#product-read-only')).not.toBeNull();
+    expect([...el.querySelectorAll('button')].some((b) => b.textContent!.includes('Publish changes'))).toBe(false);
+    expect([...el.querySelectorAll('button')].some((b) => b.textContent!.includes('Add photos'))).toBe(false);
+    expect(el.querySelector<HTMLInputElement>('#product-name')!.disabled).toBe(true);
+    // Inside a disabled fieldset: the button's own `disabled` stays false, but it can't be used.
+    expect(el.querySelector('#add-spec, #specs-usual')!.matches(':disabled')).toBe(true);
+  });
 
   it('shows the saved photos with the main one first', async () => {
     const { el } = await setup('p1');

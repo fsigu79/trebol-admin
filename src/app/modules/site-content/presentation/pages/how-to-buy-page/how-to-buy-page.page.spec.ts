@@ -3,6 +3,7 @@ import { importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { TABLER_ICONS } from '@core/config/tabler-icons';
+import { CurrentSession } from '@core/session/current-session';
 import { GetHowToBuyPageUseCase, SaveHowToBuyPageUseCase } from '../../../application/use-cases/how-to-buy-page.use-cases';
 import { HowToBuyPage, HowToBuyPageContent } from '../../../domain/models/how-to-buy-page';
 import { HowToBuyPagePage } from './how-to-buy-page.page';
@@ -39,6 +40,7 @@ describe('HowToBuyPagePage', () => {
       imports: [HowToBuyPagePage],
       providers: [
         importProvidersFrom(TablerIconsModule.pick(TABLER_ICONS)),
+        { provide: CurrentSession, useValue: { hasPermission: () => true } },
         { provide: GetHowToBuyPageUseCase, useValue: { execute: async () => current } },
         { provide: SaveHowToBuyPageUseCase, useValue: { execute: save } },
       ],

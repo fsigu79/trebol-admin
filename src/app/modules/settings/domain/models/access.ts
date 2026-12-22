@@ -5,10 +5,39 @@ export const SUPER_ADMIN_ROLE = 'SUPER_ADMIN';
 export const PASSWORD_MIN_LENGTH = 8;
 export const ROLE_LIMITS = { code: 50, name: 100, description: 500 } as const;
 
+// ---- Permission catalog: a matrix of sections → modules (rows) → actions (columns) ----
+
+export type PermissionAction = 'access' | 'create' | 'update' | 'delete' | 'special';
+
+/** Columns of the role editor matrix, in order. */
+export const PERMISSION_COLUMNS: readonly { action: PermissionAction; label: string }[] = [
+  { action: 'access', label: 'Access' },
+  { action: 'create', label: 'Create' },
+  { action: 'update', label: 'Edit' },
+  { action: 'delete', label: 'Delete' },
+  { action: 'special', label: 'Special' },
+];
+
 export interface Permission {
   code: string;
-  module: string;
+  action: PermissionAction;
   description: string;
+  /** Short name of a special permission (e.g. "Assign roles"). */
+  label?: string;
+}
+
+/** A row of the matrix: one screen of the panel. */
+export interface PermissionModule {
+  code: string;
+  label: string;
+  permissions: Permission[];
+}
+
+/** A collapsible group of rows: Catalog, Sales, Website, Settings. */
+export interface PermissionSection {
+  code: string;
+  label: string;
+  modules: PermissionModule[];
 }
 
 export interface Role {
@@ -59,38 +88,42 @@ export interface Grantor {
   permissions: readonly string[];
 }
 
-// ---- Permissions grouped by module, for the role editor matrix ----
+// ---- Matrix helpers ----
 
-const MODULE_LABELS: Record<string, string> = {
-  users: 'Users',
-  roles: 'Roles',
-  permissions: 'Permissions',
-  products: 'Products',
-  categories: 'Categories',
-  'product-options': 'Product options',
-  'quote-requests': 'Requests',
-  'site-content': 'Website',
-};
-const MODULE_ORDER = Object.keys(MODULE_LABELS);
-
-export interface PermissionGroup {
-  module: string;
-  label: string;
-  permissions: Permission[];
+export function permissionsOf(module: PermissionModule, action: PermissionAction): Permission[] {
+  return module.permissions.filter((p) => p.action === action);
 }
 
-export function groupPermissions(permissions: readonly Permission[]): PermissionGroup[] {
-  const groups = new Map<string, Permission[]>();
-  for (const permission of permissions) {
-    groups.set(permission.module, [...(groups.get(permission.module) ?? []), permission]);
+export function allPermissions(sections: readonly PermissionSection[]): Permission[] {
+  return sections.flatMap((s) => s.modules.flatMap((m) => m.permissions));
+}
+
+/**
+ * Applies a switch change to a row, keeping it coherent: any other action needs Access
+ * (without it the screen can't be opened), so turning one on also turns Access on, and turning
+ * Access off turns the rest of the row off. `canToggle` limits it to what you may change.
+ */
+export function toggleInModule(
+  selected: ReadonlySet<string>,
+  module: PermissionModule,
+  code: string,
+  checked: boolean,
+  canToggle: (code: string) => boolean,
+): Set<string> {
+  const next = new Set(selected);
+  const permission = module.permissions.find((p) => p.code === code);
+  if (!permission || !canToggle(code)) return next;
+  const access = permissionsOf(module, 'access')[0];
+  if (checked) {
+    next.add(code);
+    if (access && permission !== access && canToggle(access.code)) next.add(access.code);
+  } else {
+    next.delete(code);
+    if (permission === access) {
+      for (const other of module.permissions) if (canToggle(other.code)) next.delete(other.code);
+    }
   }
-  const rank = (module: string) => {
-    const index = MODULE_ORDER.indexOf(module);
-    return index === -1 ? MODULE_ORDER.length : index;
-  };
-  return [...groups.entries()]
-    .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
-    .map(([module, list]) => ({ module, label: MODULE_LABELS[module] ?? module, permissions: list }));
+  return next;
 }
 
 // ---- Scope rule (the same one the backend enforces; here it only guides the screen) ----

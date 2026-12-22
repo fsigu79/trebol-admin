@@ -2,6 +2,7 @@ import { importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { TABLER_ICONS } from '@core/config/tabler-icons';
+import { CurrentSession } from '@core/session/current-session';
 import { Router, provideRouter } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { DomainError } from '@shared/domain/domain-error';
@@ -45,6 +46,7 @@ describe('HeroSlideEditorPage', () => {
       providers: [
         provideRouter([]),
         importProvidersFrom(TablerIconsModule.pick(TABLER_ICONS)),
+        { provide: CurrentSession, useValue: { hasPermission: () => true } },
         { provide: GetHeroSlideUseCase, useValue: { execute: async () => slide } },
         { provide: ListHeroSlidesUseCase, useValue: { execute: async () => [slide] } },
         { provide: SaveHeroSlideUseCase, useValue: { execute: save } },

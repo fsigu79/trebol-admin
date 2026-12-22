@@ -24,6 +24,7 @@ import { Subject, merge } from 'rxjs';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { map, startWith } from 'rxjs/operators';
 import { PageDetail } from '@core/navigation/page-detail';
+import { CurrentSession } from '@core/session/current-session';
 import { DomainError } from '@shared/domain/domain-error';
 import { UiCardComponent } from '@shared/ui/card.component';
 import { UiFieldComponent } from '@shared/ui/field.component';
@@ -91,6 +92,8 @@ export class HeroSlideEditorPage implements OnInit {
   /** Route parameter (withComponentInputBinding): 'new' or the slide id. */
   readonly id = input<string>('new');
 
+  /** Without site-home.update the page is read-only. */
+  protected readonly canEdit = inject(CurrentSession).hasPermission('site-home.update');
   protected readonly listUrl = HERO_LIST_URL;
   protected readonly limits = HERO_LIMITS;
   protected readonly acceptedTypes = HERO_IMAGE_RULES.types.join(',');
@@ -177,6 +180,7 @@ export class HeroSlideEditorPage implements OnInit {
   });
 
   constructor() {
+    if (!this.canEdit) this.form.disable();
     inject(DestroyRef).onDestroy(() => this.setPendingImage(null));
     // Last breadcrumb segment in the top bar: … › Hero › <slide title>.
     const pageDetail = inject(PageDetail);

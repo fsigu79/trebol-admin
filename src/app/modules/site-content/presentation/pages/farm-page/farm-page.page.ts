@@ -6,6 +6,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { Subject, merge } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
+import { CurrentSession } from '@core/session/current-session';
 import { DomainError } from '@shared/domain/domain-error';
 import { UiCardComponent } from '@shared/ui/card.component';
 import { UiFieldComponent } from '@shared/ui/field.component';
@@ -53,6 +54,8 @@ export class FarmPagePage implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
   private readonly fb = inject(NonNullableFormBuilder);
 
+  /** Without site-farm.update the page is read-only. */
+  protected readonly canEdit = inject(CurrentSession).hasPermission('site-farm.update');
   protected readonly limits = FARM_LIMITS;
   protected readonly page = signal<FarmPage | null>(null);
   protected readonly loadError = signal<string | null>(null);
@@ -280,6 +283,7 @@ export class FarmPagePage implements OnInit {
       closingTitle: page.closing.title,
       closingText: page.closing.text,
     });
+    if (!this.canEdit) this.form.disable();
   }
 
   private statGroup(value: string, label: string): FormGroup {

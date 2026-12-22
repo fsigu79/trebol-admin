@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '@core/config/api.config';
 import { toDomainError } from '@shared/infrastructure/http-error';
-import { AdminUser, Permission, Role, UserPage, UserQuery } from '../../domain/models/access';
+import { AdminUser, PermissionSection, Role, UserPage, UserQuery } from '../../domain/models/access';
 import {
   NewUserInput,
   RoleInput,
@@ -53,8 +53,26 @@ export class HttpRoleRepository extends RoleRepository {
   private readonly api = inject(API_BASE_URL);
   private readonly base = `${this.api}/roles`;
 
-  override listPermissions(): Promise<Permission[]> {
-    return call(this.http.get<Permission[]>(`${this.api}/permissions`), "Couldn't load the permissions catalog.");
+  /** The catalog as the matrix: sections → modules → permissions, in menu and column order. */
+  override async listPermissions(): Promise<PermissionSection[]> {
+    const sections = await call(
+      this.http.get<PermissionSection[]>(`${this.api}/permissions`),
+      "Couldn't load the permissions catalog.",
+    );
+    return sections.map(({ code, label, modules }) => ({
+      code,
+      label,
+      modules: modules.map((m) => ({
+        code: m.code,
+        label: m.label,
+        permissions: m.permissions.map(({ code, action, description, label }) => ({
+          code,
+          action,
+          description,
+          ...(label ? { label } : {}),
+        })),
+      })),
+    }));
   }
 
   override async list(): Promise<Role[]> {

@@ -16,15 +16,17 @@
         <h1 class="truncate text-xl font-bold text-ink sm:text-2xl">Certifications</h1>
         <ui-pill id="certifications-status" [tone]="status().tone" [dot]="true">{{ status().label }}</ui-pill>
       </div>
-      <div class="ml-auto flex items-center gap-2">
-        <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!hasChanges() || saving()">
-          Discard
-        </button>
-        <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="!hasChanges() || saving()">
-          <i-tabler name="upload" class="icon-16"></i-tabler>
-          {{ saving() ? 'Publishing…' : 'Publish changes' }}
-        </button>
-      </div>
+      @if (canEdit) {
+        <div class="ml-auto flex items-center gap-2">
+          <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!hasChanges() || saving()">
+            Discard
+          </button>
+          <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="!hasChanges() || saving()">
+            <i-tabler name="upload" class="icon-16"></i-tabler>
+            {{ saving() ? 'Publishing…' : 'Publish changes' }}
+          </button>
+        </div>
+      }
     </div>
 
     <p id="certifications-updated" class="m-0 text-xs text-ink-muted">
@@ -35,6 +37,11 @@
       }
     </p>
 
+    @if (!canEdit) {
+      <p id="certifications-read-only" class="m-0 flex items-start gap-2 rounded-lg bg-surface-muted px-4 py-3 text-sm text-ink-muted" role="note">
+        <i-tabler name="lock" class="icon-18 shrink-0"></i-tabler>You can view this page but not change it.
+      </p>
+    }
     @if (errorMessage(); as message) {
       <p class="m-0 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
     }
@@ -114,19 +121,21 @@
                 <div class="mb-2 flex items-center justify-between gap-2">
                   <span class="text-sm font-semibold text-ink">Certification {{ i + 1 }}</span>
                   <div class="flex items-center">
-                    <button type="button" class="ui-icon-btn size-8" (click)="moveItem(i, i - 1)"
-                      [disabled]="first || saving()" matTooltip="Move up" aria-label="Move up">
-                      <i-tabler name="arrow-up" class="icon-16"></i-tabler>
-                    </button>
-                    <button type="button" class="ui-icon-btn size-8" (click)="moveItem(i, i + 1)"
-                      [disabled]="last || saving()" matTooltip="Move down" aria-label="Move down">
-                      <i-tabler name="arrow-down" class="icon-16"></i-tabler>
-                    </button>
-                    <button type="button" class="ui-icon-btn size-8 text-danger" (click)="removeItem(i)"
-                      [disabled]="items.length <= 1 || saving()"
-                      [matTooltip]="items.length <= 1 ? 'At least one is required' : 'Remove'" aria-label="Remove">
-                      <i-tabler name="trash" class="icon-16"></i-tabler>
-                    </button>
+                    @if (canEdit) {
+                      <button type="button" class="ui-icon-btn size-8" (click)="moveItem(i, i - 1)"
+                        [disabled]="first || saving()" matTooltip="Move up" aria-label="Move up">
+                        <i-tabler name="arrow-up" class="icon-16"></i-tabler>
+                      </button>
+                      <button type="button" class="ui-icon-btn size-8" (click)="moveItem(i, i + 1)"
+                        [disabled]="last || saving()" matTooltip="Move down" aria-label="Move down">
+                        <i-tabler name="arrow-down" class="icon-16"></i-tabler>
+                      </button>
+                      <button type="button" class="ui-icon-btn size-8 text-danger" (click)="removeItem(i)"
+                        [disabled]="items.length <= 1 || saving()"
+                        [matTooltip]="items.length <= 1 ? 'At least one is required' : 'Remove'" aria-label="Remove">
+                        <i-tabler name="trash" class="icon-16"></i-tabler>
+                      </button>
+                    }
                   </div>
                 </div>
                 <div class="grid gap-x-4 gap-y-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
@@ -161,9 +170,11 @@
               </div>
             }
             <div>
-              <button type="button" class="ui-btn ui-btn-outline" (click)="addItem()" [disabled]="!canAddItem() || saving()">
-                <i-tabler name="plus" class="icon-18"></i-tabler> Add certification
-              </button>
+              @if (canEdit) {
+                <button type="button" class="ui-btn ui-btn-outline" (click)="addItem()" [disabled]="!canAddItem() || saving()">
+                  <i-tabler name="plus" class="icon-18"></i-tabler> Add certification
+                </button>
+              }
             </div>
           </div>
         </ui-card>
@@ -186,18 +197,20 @@
               <ui-pill tone="caution" class="absolute top-2 right-2">Pending publish</ui-pill>
             }
           </div>
-          <input #fileInput type="file" hidden [accept]="acceptedTypes" (change)="onImageSelected($event)" />
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" class="ui-btn ui-btn-outline" (click)="fileInput.click()" [disabled]="saving()">
-              <i-tabler name="photo-plus" class="icon-18"></i-tabler>
-              {{ imageUrl() ? 'Change image' : 'Choose image' }}
-            </button>
-            @if (imageUrl()) {
-              <button type="button" class="ui-btn ui-btn-ghost text-danger" (click)="onRemoveImage()" [disabled]="saving()">
-                <i-tabler name="trash" class="icon-16"></i-tabler> Remove image
+          @if (canEdit) {
+            <input #fileInput type="file" hidden [accept]="acceptedTypes" (change)="onImageSelected($event)" />
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" class="ui-btn ui-btn-outline" (click)="fileInput.click()" [disabled]="saving()">
+                <i-tabler name="photo-plus" class="icon-18"></i-tabler>
+                {{ imageUrl() ? 'Change image' : 'Choose image' }}
               </button>
-            }
-          </div>
+              @if (imageUrl()) {
+                <button type="button" class="ui-btn ui-btn-ghost text-danger" (click)="onRemoveImage()" [disabled]="saving()">
+                  <i-tabler name="trash" class="icon-16"></i-tabler> Remove image
+                </button>
+              }
+            </div>
+          }
         </div>
       </ui-card>
     </div>

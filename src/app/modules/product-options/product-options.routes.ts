@@ -5,6 +5,7 @@ import { provideProductOptions } from './infrastructure/product-options.provider
 
 const page = (path: string, kind: OptionKind, title: string) => ({
   path,
+  canActivate: [permissionGuard(`${kind}.read`)],
   title: `${title} · Trébol Admin`,
   // `kind` reaches the page as an input (withComponentInputBinding).
   data: { kind },
@@ -14,12 +15,11 @@ const page = (path: string, kind: OptionKind, title: string) => ({
 
 /**
  * Product variation options (mounted at /product-options): colors, stem lengths and boxes.
- * Requires product-options.read; the backend validates writes.
+ * Each kind requires its own permission (colors.read, stem-lengths.read, box-types.read); the backend validates writes.
  */
 export const PRODUCT_OPTIONS_ROUTES: Routes = [
   {
     path: '',
-    canActivate: [permissionGuard('product-options.read')],
     providers: [provideProductOptions()],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'colors' },

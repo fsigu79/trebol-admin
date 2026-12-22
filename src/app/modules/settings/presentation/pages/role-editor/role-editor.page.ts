@@ -17,7 +17,6 @@ import { DomainError } from '@shared/domain/domain-error';
 import { UiCardComponent } from '@shared/ui/card.component';
 import { UiFieldComponent } from '@shared/ui/field.component';
 import { MaterialModule } from '@shared/ui/material.module';
-import { UiPillComponent } from '@shared/ui/pill.component';
 import {
   DeleteRoleUseCase,
   GetRoleUseCase,
@@ -26,23 +25,29 @@ import {
 } from '../../../application/use-cases/roles.use-cases';
 import {
   Grantor,
-  PermissionGroup,
+  PERMISSION_COLUMNS,
+  PermissionAction,
+  PermissionModule,
+  PermissionSection,
   ROLE_LIMITS,
   Role,
   SUPER_ADMIN_ROLE,
+  allPermissions,
   canGrant,
   canManageRole,
-  groupPermissions,
   normalizeRoleCode,
+  permissionsOf,
+  toggleInModule,
 } from '../../../domain/models/access';
 
 /**
- * Creates or edits a role: details and permission matrix by module. You can only check or uncheck the
- * permissions you have yourself (the same rule as the backend), and the SUPER_ADMIN role is read-only.
+ * Creates or edits a role: details and the permission matrix (sections → modules × actions). You can
+ * only switch the permissions you have yourself (the same rule as the backend), and the SUPER_ADMIN
+ * role is read-only. Any action of a row needs its Access, so the switches keep each row coherent.
  */
 @Component({
   selector: 'app-role-editor-page',
-  imports: [ReactiveFormsModule, MaterialModule, TablerIconsModule, RouterLink, UiCardComponent, UiFieldComponent, UiPillComponent],
+  imports: [ReactiveFormsModule, MaterialModule, TablerIconsModule, RouterLink, UiCardComponent, UiFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './role-editor.page.html',
 })
@@ -60,7 +65,10 @@ export class RoleEditorPage {
 
   protected readonly limits = ROLE_LIMITS;
   protected readonly role = signal<Role | null>(null);
-  protected readonly groups = signal<PermissionGroup[] | null>(null);
+  protected readonly columns = PERMISSION_COLUMNS;
+  protected readonly sections = signal<PermissionSection[] | null>(null);
+  /** Sections whose rows are hidden; all are open at first. */
+  protected readonly collapsed = signal<ReadonlySet<string>>(new Set());
   protected readonly selected = signal<ReadonlySet<string>>(new Set());
   protected readonly loadError = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -111,9 +119,11 @@ export class RoleEditorPage {
         this.listPermissions.execute(),
         id ? this.getRole.execute(id) : Promise.resolve(null),
       ]);
-      this.groups.set(groupPermissions(permissions));
+      this.sections.set(permissions);
       this.role.set(role);
-      this.selected.set(new Set(role?.code === SUPER_ADMIN_ROLE ? permissions.map((p) => p.code) : (role?.permissions ?? [])));
+      this.selected.set(
+        new Set(role?.code === SUPER_ADMIN_ROLE ? allPermissions(permissions).map((p) => p.code) : (role?.permissions ?? [])),
+      );
       this.form.reset({ code: role?.code ?? '', name: role?.name ?? '', description: role?.description ?? '' });
       if (role) this.form.controls.code.disable();
       if (!this.canEditData()) this.form.disable();
@@ -130,29 +140,30 @@ export class RoleEditorPage {
     return this.selected().has(code);
   }
 
-  protected toggle(code: string, checked: boolean): void {
-    if (!this.canToggle(code)) return;
-    this.selected.update((set) => {
+  protected cell(module: PermissionModule, action: PermissionAction) {
+    return permissionsOf(module, action);
+  }
+
+  protected toggle(module: PermissionModule, code: string, checked: boolean): void {
+    this.selected.update((set) => toggleInModule(set, module, code, checked, (c) => this.canToggle(c)));
+  }
+
+  protected isCollapsed(section: PermissionSection): boolean {
+    return this.collapsed().has(section.code);
+  }
+
+  protected toggleSection(section: PermissionSection): void {
+    this.collapsed.update((set) => {
       const next = new Set(set);
-      if (checked) next.add(code);
-      else next.delete(code);
+      if (!next.delete(section.code)) next.add(section.code);
       return next;
     });
   }
 
-  /** State of the module checkbox: all, none or some. */
-  protected groupState(group: PermissionGroup): 'all' | 'none' | 'some' {
-    const count = group.permissions.filter((p) => this.selected().has(p.code)).length;
-    return count === 0 ? 'none' : count === group.permissions.length ? 'all' : 'some';
-  }
-
-  protected canToggleGroup(group: PermissionGroup): boolean {
-    return group.permissions.some((p) => this.canToggle(p.code));
-  }
-
-  /** Checks or unchecks the module permissions you are allowed to change. */
-  protected toggleGroup(group: PermissionGroup, checked: boolean): void {
-    for (const permission of group.permissions) this.toggle(permission.code, checked);
+  /** "3 / 12": how many of the section's permissions the role has. */
+  protected sectionCount(section: PermissionSection): string {
+    const codes = section.modules.flatMap((m) => m.permissions.map((p) => p.code));
+    return `${codes.filter((c) => this.selected().has(c)).length} / ${codes.length}`;
   }
 
   protected onCodeBlur(): void {

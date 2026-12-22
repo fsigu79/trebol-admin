@@ -7,9 +7,11 @@
         Group products (for example "Roses" or "Mix boxes"). Assigned from each product's editor.
       </p>
     </div>
-    <button type="button" id="new-category" class="ui-btn ui-btn-primary" (click)="create()">
-      <i-tabler name="plus" class="icon-16"></i-tabler> New category
-    </button>
+    @if (canCreate) {
+      <button type="button" id="new-category" class="ui-btn ui-btn-primary" (click)="create()">
+        <i-tabler name="plus" class="icon-16"></i-tabler> New category
+      </button>
+    }
   </div>
 
   @if (errorMessage(); as message) {
@@ -29,7 +31,9 @@
         <div class="flex flex-col items-center gap-3 py-10 text-center">
           <i-tabler name="tag" class="icon-32 text-ink-muted"></i-tabler>
           <p class="m-0 text-sm text-ink-muted">No categories yet.</p>
-          <button type="button" class="ui-btn ui-btn-primary" (click)="create()">Create the first one</button>
+          @if (canCreate) {
+            <button type="button" class="ui-btn ui-btn-primary" (click)="create()">Create the first one</button>
+          }
         </div>
       </ui-card>
     } @else {
@@ -65,7 +69,7 @@
                     }
                   </td>
                   <td class="px-4 py-2">
-                    <mat-slide-toggle class="category-active" [checked]="category.isActive" [disabled]="busy() !== null"
+                    <mat-slide-toggle class="category-active" [checked]="category.isActive" [disabled]="busy() !== null || !canUpdate"
                       (change)="toggleActive(category, $event.checked)"
                       [attr.aria-label]="'Category ' + category.name + ' active'"
                       [matTooltip]="category.isActive ? 'Offered when assigning and shown on the site' : 'Not offered when assigning or shown on the site'">
@@ -76,16 +80,20 @@
                   </td>
                   <td class="px-4 py-2">
                     <div class="flex items-center justify-end gap-0.5">
-                      <button type="button" class="ui-icon-btn size-8" (click)="rename(category)" [disabled]="busy() !== null"
-                        matTooltip="Rename" [attr.aria-label]="'Rename ' + category.name">
-                        <i-tabler name="pencil" class="icon-16"></i-tabler>
-                      </button>
+                      @if (canUpdate) {
+                        <button type="button" class="ui-icon-btn size-8" (click)="rename(category)" [disabled]="busy() !== null"
+                          matTooltip="Rename" [attr.aria-label]="'Rename ' + category.name">
+                          <i-tabler name="pencil" class="icon-16"></i-tabler>
+                        </button>
+                      }
+                      @if (canDelete) {
                       <button type="button" class="ui-icon-btn size-8" (click)="remove(category)" [disabled]="busy() !== null"
                         [class]="category.productCount ? 'text-ink-muted' : 'text-danger'"
                         [matTooltip]="category.productCount ? 'In use: move its products to another category to delete it' : 'Delete'"
                         [attr.aria-label]="'Delete ' + category.name">
                         <i-tabler name="trash" class="icon-16"></i-tabler>
                       </button>
+                      }
                     </div>
                   </td>
                 </tr>

@@ -7,6 +7,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
+import { CurrentSession } from '@core/session/current-session';
 import { map } from 'rxjs';
 import { DomainError } from '@shared/domain/domain-error';
 import { UiCardComponent } from '@shared/ui/card.component';
@@ -85,6 +86,12 @@ export class ProductsPage implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly breakpoints = inject(BreakpointObserver);
+  private readonly session = inject(CurrentSession);
+
+  protected readonly canCreate = this.session.hasPermission('products.create');
+  /** Edit covers the switches, the bulk actions and the site order. */
+  protected readonly canUpdate = this.session.hasPermission('products.update');
+  protected readonly canDelete = this.session.hasPermission('products.delete');
 
   /** Only one of the two layouts is rendered (no hidden duplicate controls). */
   protected readonly isPhone = toSignal(this.breakpoints.observe(PHONE).pipe(map((state) => state.matches)), {
@@ -122,6 +129,7 @@ export class ProductsPage implements OnInit {
   );
   /** Reordering needs the real order on screen: no filter and the site order. */
   protected readonly reorderLocked = computed(() => this.filtering() || this.sort() !== 'order');
+  protected readonly canReorder = computed(() => this.canUpdate && !this.reorderLocked());
   protected readonly visible = computed(() =>
     visibleProducts(this.products() ?? [], {
       query: this.query(),
@@ -278,7 +286,7 @@ export class ProductsPage implements OnInit {
   protected async moveTo(product: Product, to: number): Promise<void> {
     const before = this.products();
     const from = this.positions().get(product.id);
-    if (!before || from === undefined || from === to || to < 0 || to >= before.length || this.reorderLocked()) return;
+    if (!before || from === undefined || from === to || to < 0 || to >= before.length || !this.canReorder()) return;
     const moved = [...before];
     moved.splice(to, 0, ...moved.splice(from, 1));
     this.products.set(moved);

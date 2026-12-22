@@ -6,6 +6,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { Subject, merge } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
+import { CurrentSession } from '@core/session/current-session';
 import { DomainError } from '@shared/domain/domain-error';
 import { UiCardComponent } from '@shared/ui/card.component';
 import { UiFieldComponent } from '@shared/ui/field.component';
@@ -40,6 +41,8 @@ export class HowToBuyPagePage implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
   private readonly fb = inject(NonNullableFormBuilder);
 
+  /** Without site-how-to-buy.update the page is read-only. */
+  protected readonly canEdit = inject(CurrentSession).hasPermission('site-how-to-buy.update');
   protected readonly limits = HOW_TO_BUY_LIMITS;
   protected readonly icons = HOW_TO_BUY_STEP_ICONS;
   protected readonly pathHints = PATH_HINTS;
@@ -228,6 +231,7 @@ export class HowToBuyPagePage implements OnInit {
       closingTitle: page.closing.title,
       closingText: page.closing.text,
     });
+    if (!this.canEdit) this.form.disable();
   }
 
   private stepGroup(icon: HowToBuyStepIcon, title: string, text: string): FormGroup {

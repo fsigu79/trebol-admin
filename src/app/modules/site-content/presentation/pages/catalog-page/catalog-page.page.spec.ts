@@ -3,6 +3,7 @@ import { importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { TABLER_ICONS } from '@core/config/tabler-icons';
+import { CurrentSession } from '@core/session/current-session';
 import { GetCatalogPageUseCase, SaveCatalogPageUseCase } from '../../../application/use-cases/catalog-page.use-cases';
 import { CatalogPage, CatalogPageContent } from '../../../domain/models/catalog-page';
 import { CatalogPagePage } from './catalog-page.page';
@@ -25,6 +26,7 @@ describe('CatalogPagePage', () => {
       imports: [CatalogPagePage],
       providers: [
         importProvidersFrom(TablerIconsModule.pick(TABLER_ICONS)),
+        { provide: CurrentSession, useValue: { hasPermission: () => true } },
         { provide: GetCatalogPageUseCase, useValue: { execute: async () => current } },
         { provide: SaveCatalogPageUseCase, useValue: { execute: save } },
       ],

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
+import { CurrentSession } from '@core/session/current-session';
 import { DomainError } from '@shared/domain/domain-error';
 import { UiCardComponent } from '@shared/ui/card.component';
 import { MaterialModule } from '@shared/ui/material.module';
@@ -30,6 +31,8 @@ export class HeroSlidesPage implements OnInit {
   private readonly deleteSlide = inject(DeleteHeroSlideUseCase);
   private readonly snackBar = inject(MatSnackBar);
 
+  /** Without site-home.update the page is read-only. */
+  protected readonly canEdit = inject(CurrentSession).hasPermission('site-home.update');
   protected readonly max = MAX_HERO_SLIDES;
   protected readonly slides = signal<HeroSlide[] | null>(null);
   protected readonly loadError = signal<string | null>(null);

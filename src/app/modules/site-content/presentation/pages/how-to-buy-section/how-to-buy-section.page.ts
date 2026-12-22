@@ -22,6 +22,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Subject, merge } from 'rxjs';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { map, startWith } from 'rxjs/operators';
+import { CurrentSession } from '@core/session/current-session';
 import { DomainError } from '@shared/domain/domain-error';
 import { UiCardComponent } from '@shared/ui/card.component';
 import { UiFieldComponent } from '@shared/ui/field.component';
@@ -68,6 +69,8 @@ export class HowToBuySectionPage implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
   private readonly fb = inject(NonNullableFormBuilder);
 
+  /** Without site-home.update the page is read-only. */
+  protected readonly canEdit = inject(CurrentSession).hasPermission('site-home.update');
   protected readonly limits = HOW_TO_BUY_LIMITS;
   protected readonly max = MAX_HOW_TO_BUY_PATHS;
   protected readonly acceptedTypes = SITE_IMAGE_RULES.types.join(',');
@@ -240,6 +243,7 @@ export class HowToBuySectionPage implements OnInit {
       ctaHref: section.cta.href,
       items: section.items,
     });
+    if (!this.canEdit) this.form.disable();
   }
 
   private itemGroup(item: HowToBuyPath): FormGroup<PathControls> {

@@ -43,6 +43,8 @@ export class ProductVariationsCard implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly form = input.required<VariationsForm>();
+  /** View only (no permission to edit the product): every control inside is disabled. */
+  readonly readOnly = input(false);
   /** Selectable options: the active ones and the ones the product already has. */
   readonly colors = input.required<ProductColor[]>();
   readonly stemLengths = input.required<ProductStemLength[]>();

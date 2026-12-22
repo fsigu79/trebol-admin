@@ -22,13 +22,15 @@
             <i-tabler name="external-link" class="icon-16"></i-tabler> View on site
           </a>
         }
-        <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!hasChanges() || saving()">
-          Discard
-        </button>
-        <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="!hasChanges() || saving()">
-          <i-tabler name="upload" class="icon-16"></i-tabler>
-          {{ saving() ? 'Publishing…' : 'Publish changes' }}
-        </button>
+        @if (canEdit) {
+          <button type="button" class="ui-btn ui-btn-ghost" (click)="discard()" [disabled]="!hasChanges() || saving()">
+            Discard
+          </button>
+          <button type="button" class="ui-btn ui-btn-primary" (click)="save()" [disabled]="!hasChanges() || saving()">
+            <i-tabler name="upload" class="icon-16"></i-tabler>
+            {{ saving() ? 'Publishing…' : 'Publish changes' }}
+          </button>
+        }
       </div>
     </div>
 
@@ -40,6 +42,11 @@
       }
     </p>
 
+    @if (!canEdit) {
+      <p id="legal-read-only" class="m-0 flex items-start gap-2 rounded-lg bg-surface-muted px-4 py-3 text-sm text-ink-muted" role="note">
+        <i-tabler name="lock" class="icon-18 shrink-0"></i-tabler>You can view this page but not change it.
+      </p>
+    }
     @if (errorMessage(); as message) {
       <p class="m-0 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
     }
@@ -70,17 +77,19 @@
                 <div class="relative min-w-0 flex-1">
                   <input id="legal-last-updated" class="ui-input cursor-pointer pr-10" readonly placeholder="Pick a date"
                     [matDatepicker]="lastUpdatedPicker" [value]="lastUpdatedDate()" [min]="minDate" [max]="maxDate"
-                    [disabled]="saving()" (dateChange)="pickLastUpdated($event.value)" (click)="lastUpdatedPicker.open()"
+                    [disabled]="saving() || !canEdit" (dateChange)="pickLastUpdated($event.value)" (click)="lastUpdatedPicker.open()"
                     aria-describedby="legal-last-updated-hint"
                     [attr.aria-invalid]="form.controls.lastUpdated.touched && form.controls.lastUpdated.invalid" />
                   <button type="button" class="ui-icon-btn absolute top-1/2 right-0.5 size-8 -translate-y-1/2"
-                    aria-label="Open calendar" [disabled]="saving()" (click)="lastUpdatedPicker.open()">
+                    aria-label="Open calendar" [disabled]="saving() || !canEdit" (click)="lastUpdatedPicker.open()">
                     <i-tabler name="calendar" class="icon-18"></i-tabler>
                   </button>
                   <mat-datepicker #lastUpdatedPicker panelClass="ui-datepicker"
                     (closed)="form.controls.lastUpdated.markAsTouched()" />
                 </div>
-                <button type="button" class="ui-btn ui-btn-outline shrink-0" (click)="setToday()" [disabled]="saving()">Today</button>
+                @if (canEdit) {
+                  <button type="button" class="ui-btn ui-btn-outline shrink-0" (click)="setToday()" [disabled]="saving()">Today</button>
+                }
               </div>
               <span uiFieldHint id="legal-last-updated-hint">
                 @if (form.controls.lastUpdated.touched && form.controls.lastUpdated.hasError('required')) {
@@ -128,19 +137,21 @@
                     </span>
                   </button>
                   <div class="flex shrink-0 items-center">
-                    <button type="button" class="ui-icon-btn size-8" (click)="moveSection(i, i - 1)"
-                      [disabled]="first || saving()" matTooltip="Move up" aria-label="Move up">
-                      <i-tabler name="arrow-up" class="icon-16"></i-tabler>
-                    </button>
-                    <button type="button" class="ui-icon-btn size-8" (click)="moveSection(i, i + 1)"
-                      [disabled]="last || saving()" matTooltip="Move down" aria-label="Move down">
-                      <i-tabler name="arrow-down" class="icon-16"></i-tabler>
-                    </button>
-                    <button type="button" class="ui-icon-btn size-8 text-danger" (click)="removeSection(i)"
-                      [disabled]="sections.length <= 1 || saving()"
-                      [matTooltip]="sections.length <= 1 ? 'At least one is required' : 'Remove'" aria-label="Remove">
-                      <i-tabler name="trash" class="icon-16"></i-tabler>
-                    </button>
+                    @if (canEdit) {
+                      <button type="button" class="ui-icon-btn size-8" (click)="moveSection(i, i - 1)"
+                        [disabled]="first || saving()" matTooltip="Move up" aria-label="Move up">
+                        <i-tabler name="arrow-up" class="icon-16"></i-tabler>
+                      </button>
+                      <button type="button" class="ui-icon-btn size-8" (click)="moveSection(i, i + 1)"
+                        [disabled]="last || saving()" matTooltip="Move down" aria-label="Move down">
+                        <i-tabler name="arrow-down" class="icon-16"></i-tabler>
+                      </button>
+                      <button type="button" class="ui-icon-btn size-8 text-danger" (click)="removeSection(i)"
+                        [disabled]="sections.length <= 1 || saving()"
+                        [matTooltip]="sections.length <= 1 ? 'At least one is required' : 'Remove'" aria-label="Remove">
+                        <i-tabler name="trash" class="icon-16"></i-tabler>
+                      </button>
+                    }
                   </div>
                 </div>
                 @if (open) {
@@ -180,9 +191,11 @@
             }
           </ol>
           <div class="mt-3">
-            <button type="button" class="ui-btn ui-btn-outline" (click)="addSection()" [disabled]="sections.length >= max || saving()">
-              <i-tabler name="plus" class="icon-18"></i-tabler> Add section
-            </button>
+            @if (canEdit) {
+              <button type="button" class="ui-btn ui-btn-outline" (click)="addSection()" [disabled]="sections.length >= max || saving()">
+                <i-tabler name="plus" class="icon-18"></i-tabler> Add section
+              </button>
+            }
           </div>
         </ui-card>
       </form>

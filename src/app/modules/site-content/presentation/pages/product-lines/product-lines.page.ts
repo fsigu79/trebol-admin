@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { Subject, merge } from 'rxjs';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { map, startWith } from 'rxjs/operators';
+import { CurrentSession } from '@core/session/current-session';
 import { DomainError } from '@shared/domain/domain-error';
 import { UiCardComponent } from '@shared/ui/card.component';
 import { UiFieldComponent } from '@shared/ui/field.component';
@@ -46,6 +47,8 @@ export class ProductLinesPage implements OnInit {
   private readonly deleteLine = inject(DeleteProductLineUseCase);
   private readonly snackBar = inject(MatSnackBar);
 
+  /** Without site-home.update the page is read-only. */
+  protected readonly canEdit = inject(CurrentSession).hasPermission('site-home.update');
   protected readonly max = MAX_PRODUCT_LINES;
   protected readonly limits = PRODUCT_LINE_LIMITS;
   protected readonly lines = signal<ProductLine[] | null>(null);
@@ -104,6 +107,7 @@ export class ProductLinesPage implements OnInit {
     try {
       const [header, lines] = await Promise.all([this.getHeader.execute(), this.listLines.execute()]);
       this.header.reset(header);
+      if (!this.canEdit) this.header.disable();
       this.lines.set(lines);
     } catch (error) {
       this.loadError.set(this.messageOf(error));

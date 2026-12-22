@@ -7,13 +7,20 @@
         Each slide has its image, title, description and two buttons. The site rotates through them in this order.
       </p>
     </div>
-    <a [routerLink]="canAdd() ? 'new' : null" class="ui-btn ui-btn-primary"
-      [class]="canAdd() ? '' : 'pointer-events-none opacity-50'" [attr.aria-disabled]="canAdd() ? null : 'true'"
-      [attr.tabindex]="canAdd() ? null : -1">
-      <i-tabler name="plus" class="icon-16"></i-tabler> New slide
-    </a>
+    @if (canEdit) {
+      <a [routerLink]="canAdd() ? 'new' : null" class="ui-btn ui-btn-primary"
+        [class]="canAdd() ? '' : 'pointer-events-none opacity-50'" [attr.aria-disabled]="canAdd() ? null : 'true'"
+        [attr.tabindex]="canAdd() ? null : -1">
+        <i-tabler name="plus" class="icon-16"></i-tabler> New slide
+      </a>
+    }
   </div>
 
+  @if (!canEdit) {
+    <p id="hero-slides-read-only" class="m-0 flex items-start gap-2 rounded-lg bg-surface-muted px-4 py-3 text-sm text-ink-muted" role="note">
+      <i-tabler name="lock" class="icon-18 shrink-0"></i-tabler>You can view this page but not change it.
+    </p>
+  }
   @if (errorMessage(); as message) {
     <p class="m-0 rounded-lg bg-accent-soft px-3 py-2 text-sm text-danger" role="alert">{{ message }}</p>
   }
@@ -31,7 +38,9 @@
         <div class="flex flex-col items-center gap-3 py-10 text-center">
           <i-tabler name="carousel-horizontal" class="icon-32 text-ink-muted"></i-tabler>
           <p class="m-0 text-sm text-ink-muted">No slides yet. The site shows its default hero.</p>
-          <a routerLink="new" class="ui-btn ui-btn-primary">Create the first slide</a>
+          @if (canEdit) {
+            <a routerLink="new" class="ui-btn ui-btn-primary">Create the first slide</a>
+          }
         </div>
       </ui-card>
     } @else {
@@ -51,7 +60,7 @@
             No slide is active: the site shows its default hero.
           </p>
         }
-        @if (!canAdd()) {
+        @if (canEdit && !canAdd()) {
           <p class="m-0 border-b border-line bg-surface-muted px-4 py-2 text-xs text-ink-muted">
             You've reached the maximum of {{ max }} slides. Delete one to create another.
           </p>
@@ -100,34 +109,44 @@
                     </div>
                   </td>
                   <td class="px-3 py-2">
-                    <mat-slide-toggle
-                      [checked]="slide.isActive"
-                      [disabled]="busy() !== null"
-                      (change)="toggleActive(slide, $event.checked)"
-                      [attr.aria-label]="'Show slide ' + (i + 1) + ' on the site'"
-                    >
+                    @if (canEdit) {
+                      <mat-slide-toggle
+                        [checked]="slide.isActive"
+                        [disabled]="busy() !== null"
+                        (change)="toggleActive(slide, $event.checked)"
+                        [attr.aria-label]="'Show slide ' + (i + 1) + ' on the site'"
+                      >
+                        <span class="text-xs font-semibold" [class]="slide.isActive ? 'text-positive' : 'text-ink-muted'">
+                          {{ slide.isActive ? 'Active' : 'Inactive' }}
+                        </span>
+                      </mat-slide-toggle>
+                    } @else {
                       <span class="text-xs font-semibold" [class]="slide.isActive ? 'text-positive' : 'text-ink-muted'">
                         {{ slide.isActive ? 'Active' : 'Inactive' }}
                       </span>
-                    </mat-slide-toggle>
+                    }
                   </td>
                   <td class="py-2 pr-4 pl-3">
                     <div class="flex items-center justify-end gap-0.5">
-                      <button type="button" class="ui-icon-btn size-8" (click)="move(i, i - 1)"
-                        [disabled]="first || busy() !== null" matTooltip="Move up" aria-label="Move up">
-                        <i-tabler name="arrow-up" class="icon-16"></i-tabler>
-                      </button>
-                      <button type="button" class="ui-icon-btn size-8" (click)="move(i, i + 1)"
-                        [disabled]="last || busy() !== null" matTooltip="Move down" aria-label="Move down">
-                        <i-tabler name="arrow-down" class="icon-16"></i-tabler>
-                      </button>
-                      <a [routerLink]="slide.id" class="ui-icon-btn size-8" matTooltip="Edit" aria-label="Edit">
-                        <i-tabler name="pencil" class="icon-16"></i-tabler>
+                      @if (canEdit) {
+                        <button type="button" class="ui-icon-btn size-8" (click)="move(i, i - 1)"
+                          [disabled]="first || busy() !== null" matTooltip="Move up" aria-label="Move up">
+                          <i-tabler name="arrow-up" class="icon-16"></i-tabler>
+                        </button>
+                        <button type="button" class="ui-icon-btn size-8" (click)="move(i, i + 1)"
+                          [disabled]="last || busy() !== null" matTooltip="Move down" aria-label="Move down">
+                          <i-tabler name="arrow-down" class="icon-16"></i-tabler>
+                        </button>
+                      }
+                      <a [routerLink]="slide.id" class="ui-icon-btn size-8" [matTooltip]="canEdit ? 'Edit' : 'View'" [attr.aria-label]="canEdit ? 'Edit' : 'View'">
+                        <i-tabler [name]="canEdit ? 'pencil' : 'eye'" class="icon-16"></i-tabler>
                       </a>
-                      <button type="button" class="ui-icon-btn size-8 text-danger" (click)="remove(slide, i)"
-                        [disabled]="busy() !== null" matTooltip="Delete" aria-label="Delete">
-                        <i-tabler name="trash" class="icon-16"></i-tabler>
-                      </button>
+                      @if (canEdit) {
+                        <button type="button" class="ui-icon-btn size-8 text-danger" (click)="remove(slide, i)"
+                          [disabled]="busy() !== null" matTooltip="Delete" aria-label="Delete">
+                          <i-tabler name="trash" class="icon-16"></i-tabler>
+                        </button>
+                      }
                     </div>
                   </td>
                 </tr>
@@ -135,10 +154,12 @@
             </tbody>
           </table>
         </div>
-        <p class="m-0 flex items-start gap-2 border-t border-line bg-surface-muted px-4 py-2 text-xs text-ink-muted">
-          <i-tabler name="info-circle" class="icon-16 shrink-0"></i-tabler>
-          <span>Activating, reordering and deleting publish instantly. Edit text, buttons and image with the pencil.</span>
-        </p>
+        @if (canEdit) {
+          <p class="m-0 flex items-start gap-2 border-t border-line bg-surface-muted px-4 py-2 text-xs text-ink-muted">
+            <i-tabler name="info-circle" class="icon-16 shrink-0"></i-tabler>
+            <span>Activating, reordering and deleting publish instantly. Edit text, buttons and image with the pencil.</span>
+          </p>
+        }
       </section>
     }
   } @else {

@@ -14,6 +14,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { Subject, merge } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
+import { CurrentSession } from '@core/session/current-session';
 import { DomainError } from '@shared/domain/domain-error';
 import { UiCardComponent } from '@shared/ui/card.component';
 import { UiFieldComponent } from '@shared/ui/field.component';
@@ -72,6 +73,8 @@ export class ContactPagePage implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
   private readonly fb = inject(NonNullableFormBuilder);
 
+  /** Without site-contact.update the page is read-only. */
+  protected readonly canEdit = inject(CurrentSession).hasPermission('site-contact.update');
   protected readonly limits = CONTACT_LIMITS;
   protected readonly max = MAX_SALES_PEOPLE;
   protected readonly acceptedTypes = SITE_IMAGE_RULES.types.join(',');
@@ -254,6 +257,7 @@ export class ContactPagePage implements OnInit {
       hoursText: page.hours.text,
       people: page.team.people.map(({ id, name, role, whatsapp, email }) => ({ id, name, role, whatsapp, email })),
     });
+    if (!this.canEdit) this.form.disable();
   }
 
   private personGroup(person: Omit<SalesPerson, 'id' | 'photoUrl'> & { id: string | null }): FormGroup<PersonControls> {

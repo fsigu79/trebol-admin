@@ -3,6 +3,7 @@ import { importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { TABLER_ICONS } from '@core/config/tabler-icons';
+import { CurrentSession } from '@core/session/current-session';
 import { GetContactPageUseCase, SaveContactPageUseCase } from '../../../application/use-cases/contact-page.use-cases';
 import { ContactPage } from '../../../domain/models/contact-page';
 import { ContactPagePage } from './contact-page.page';
@@ -34,6 +35,7 @@ describe('ContactPagePage', () => {
       imports: [ContactPagePage],
       providers: [
         importProvidersFrom(TablerIconsModule.pick(TABLER_ICONS)),
+        { provide: CurrentSession, useValue: { hasPermission: () => true } },
         { provide: GetContactPageUseCase, useValue: { execute: async () => current } },
         { provide: SaveContactPageUseCase, useValue: { execute: save } },
       ],

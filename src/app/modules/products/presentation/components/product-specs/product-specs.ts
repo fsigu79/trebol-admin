@@ -22,6 +22,8 @@ export class ProductSpecsCard implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly form = input.required<SpecsForm>();
+  /** View only (no permission to edit the product): every control inside is disabled. */
+  readonly readOnly = input(false);
 
   protected readonly limits = PRODUCT_LIMITS;
   protected readonly usualLabels = USUAL_SPEC_LABELS.join(', ');

@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { TABLER_ICONS } from '@core/config/tabler-icons';
+import { CurrentSession } from '@core/session/current-session';
 import { PageDetail } from '@core/navigation/page-detail';
 import {
   GetProductLineUseCase,
@@ -31,6 +32,7 @@ describe('ProductLineEditorPage', () => {
       providers: [
         provideRouter([]),
         importProvidersFrom(TablerIconsModule.pick(TABLER_ICONS)),
+        { provide: CurrentSession, useValue: { hasPermission: () => true } },
         { provide: GetProductLineUseCase, useValue: { execute: async () => existing } },
         { provide: ListProductLinesUseCase, useValue: { execute: async () => [existing] } },
         { provide: SaveProductLineUseCase, useValue: { execute: save } },

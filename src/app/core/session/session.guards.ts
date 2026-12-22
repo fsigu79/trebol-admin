@@ -12,7 +12,7 @@ export const authGuard: CanActivateFn = (_route, state) =>
 export const guestGuard: CanActivateFn = () =>
   inject(CurrentSession).user() ? inject(Router).createUrlTree(['/dashboard']) : true;
 
-/** Requires a permission from the backend catalog (e.g. 'site-content.update'). */
+/** Requires a permission from the backend catalog (e.g. 'products.read'). */
 export function permissionGuard(permission: string): CanActivateFn {
   return () =>
     inject(CurrentSession).hasPermission(permission)

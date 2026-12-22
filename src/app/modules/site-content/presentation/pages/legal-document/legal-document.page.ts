@@ -6,6 +6,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { map, startWith } from 'rxjs/operators';
 import { environment } from '@env/environment';
+import { CurrentSession } from '@core/session/current-session';
 import { DomainError } from '@shared/domain/domain-error';
 import { UiCardComponent } from '@shared/ui/card.component';
 import { isoToLocalDate, localDateToIso, provideSpanishDatepicker } from '@shared/ui/date-picker';
@@ -60,6 +61,8 @@ export class LegalDocumentPage {
   /** From the route (data.kind). */
   readonly kind = input.required<LegalDocumentKind>();
 
+  /** Without site-legal.update the page is read-only. */
+  protected readonly canEdit = inject(CurrentSession).hasPermission('site-legal.update');
   protected readonly limits = LEGAL_LIMITS;
   /** Calendar bounds: from 2000 to today. */
   protected readonly minDate = isoToLocalDate(MIN_LEGAL_DATE);
@@ -236,6 +239,7 @@ export class LegalDocumentPage {
       lastUpdated: document.lastUpdated ?? '',
       sections: document.sections,
     });
+    if (!this.canEdit) this.form.disable();
   }
 
   private sectionGroup(section: LegalSection): FormGroup<SectionControls> {

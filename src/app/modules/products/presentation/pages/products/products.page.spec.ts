@@ -8,6 +8,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { TABLER_ICONS } from '@core/config/tabler-icons';
+import { CurrentSession } from '@core/session/current-session';
 import {
   DeleteProductUseCase,
   ListProductsUseCase,
@@ -69,6 +70,7 @@ describe('ProductsPage', () => {
         { provide: SetProductsActiveUseCase, useValue: { execute: setManyActive } },
         { provide: MoveProductUseCase, useValue: { execute: move } },
         { provide: DeleteProductUseCase, useValue: { execute: remove } },
+        { provide: CurrentSession, useValue: { hasPermission: () => true } },
         ...extra,
       ],
     });
@@ -425,5 +427,17 @@ describe('ProductsPage', () => {
       expect(remove).toHaveBeenCalledWith('c');
       expect(cards(el)).toHaveLength(2);
     });
+  });
+
+  it('with products.read only: no New, no switches, no reordering, no delete', async () => {
+    const readOnly = { provide: CurrentSession, useValue: { hasPermission: (p: string) => p === 'products.read' } };
+    const { el, rows } = await setup(LIST, '/', [readOnly]);
+    expect(el.querySelector('#new-product')).toBeNull();
+    const first = rows()[0];
+    for (const toggle of first.querySelectorAll<HTMLButtonElement>('button[role="switch"]')) expect(toggle.disabled).toBe(true);
+    expect(first.querySelector('.product-drag-handle')!.classList).toContain('invisible');
+    expect(first.querySelector<HTMLButtonElement>('[aria-label^="Move"][aria-label$="down"]')!.disabled).toBe(true);
+    first.querySelector<HTMLButtonElement>('.product-more')!.click();
+    expect(document.querySelector('.product-delete')).toBeNull();
   });
 });

@@ -3,6 +3,7 @@ import { importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { TABLER_ICONS } from '@core/config/tabler-icons';
+import { CurrentSession } from '@core/session/current-session';
 import { GetFaqPageUseCase, SaveFaqPageUseCase } from '../../../application/use-cases/faq-page.use-cases';
 import { FaqPage, FaqPageContent } from '../../../domain/models/faq-page';
 import { FaqPagePage } from './faq-page.page';
@@ -29,7 +30,7 @@ type SaveArg = { content: FaqPageContent; banner: { kind: string } };
 describe('FaqPagePage', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  async function setup() {
+  async function setup(permissions = ['site-faq.update']) {
     const save = vi.fn(async () => ({ page: { ...current, updatedAt: new Date() }, imageError: null }));
     vi.spyOn(MatSnackBar.prototype, 'open').mockReturnValue({} as never);
     TestBed.configureTestingModule({
@@ -38,6 +39,7 @@ describe('FaqPagePage', () => {
         importProvidersFrom(TablerIconsModule.pick(TABLER_ICONS)),
         { provide: GetFaqPageUseCase, useValue: { execute: async () => current } },
         { provide: SaveFaqPageUseCase, useValue: { execute: save } },
+        { provide: CurrentSession, useValue: { hasPermission: (p: string) => permissions.includes(p) } },
       ],
     });
     const fixture = TestBed.createComponent(FaqPagePage);
@@ -114,5 +116,17 @@ describe('FaqPagePage', () => {
     const section = el.querySelector('[data-section="0"]')!;
     expect(section.querySelector('[data-question]')).toBeNull();
     expect(section.textContent).toContain('Payment · 2 questions');
+  });
+
+  it('is read-only without site-faq.update', async () => {
+    const { el, button } = await setup([]);
+    expect(el.querySelector('#faq-page-read-only')).not.toBeNull();
+    expect(button('Publish changes')).toBeUndefined();
+    expect(button('Add section')).toBeUndefined();
+    expect(button('Add question')).toBeUndefined();
+    expect(el.querySelector('button[aria-label="Remove section"]')).toBeNull();
+    expect(el.querySelector<HTMLInputElement>('#faq-page-banner-title')!.disabled).toBe(true);
+    expect(el.querySelector<HTMLTextAreaElement>('#faq-page-answer-0-1')!.disabled).toBe(true);
+    expect(el.querySelector('#faq-page-status')!.textContent).toContain('Default');
   });
 });

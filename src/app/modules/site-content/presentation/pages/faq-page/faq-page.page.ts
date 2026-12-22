@@ -6,6 +6,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { Subject, merge } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
+import { CurrentSession } from '@core/session/current-session';
 import { DomainError } from '@shared/domain/domain-error';
 import { UiCardComponent } from '@shared/ui/card.component';
 import { UiFieldComponent } from '@shared/ui/field.component';
@@ -37,6 +38,8 @@ export class FaqPagePage implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
   private readonly fb = inject(NonNullableFormBuilder);
 
+  /** Without site-faq.update the page is read-only. */
+  protected readonly canEdit = inject(CurrentSession).hasPermission('site-faq.update');
   protected readonly limits = FAQ_LIMITS;
   protected readonly page = signal<FaqPage | null>(null);
   protected readonly loadError = signal<string | null>(null);
@@ -259,6 +262,7 @@ export class FaqPagePage implements OnInit {
       closingText: page.closing.text,
       ctaLabel: page.closing.ctaLabel,
     });
+    if (!this.canEdit) this.form.disable();
   }
 
   private sectionGroup(title: string, items: { question: string; answer: string }[]): FormGroup {
