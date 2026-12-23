@@ -4,13 +4,18 @@
     <div class="min-w-0">
       <h1 class="text-xl font-bold text-ink sm:text-2xl">Categories</h1>
       <p class="m-0 mt-1 text-sm text-ink-muted">
-        Group products (for example "Roses" or "Mix boxes"). Assigned from each product's editor.
+        Grouped by section, like the site's Products menu. Categories are assigned from each product's editor.
       </p>
     </div>
     @if (canCreate) {
-      <button type="button" id="new-category" class="ui-btn ui-btn-primary" (click)="create()">
-        <i-tabler name="plus" class="icon-16"></i-tabler> New category
-      </button>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="new-section" class="ui-btn ui-btn-outline" (click)="createSection()">
+          <i-tabler name="layout-grid" class="icon-16"></i-tabler> New section
+        </button>
+        <button type="button" id="new-category" class="ui-btn ui-btn-primary" (click)="create()">
+          <i-tabler name="plus" class="icon-16"></i-tabler> New category
+        </button>
+      </div>
     }
   </div>
 
@@ -26,7 +31,7 @@
       </div>
     </ui-card>
   } @else if (categories(); as list) {
-    @if (list.length === 0) {
+    @if (list.length === 0 && sections().length === 0) {
       <ui-card>
         <div class="flex flex-col items-center gap-3 py-10 text-center">
           <i-tabler name="tag" class="icon-32 text-ink-muted"></i-tabler>
@@ -37,71 +42,132 @@
         </div>
       </ui-card>
     } @else {
-      <section class="overflow-hidden rounded-xl border border-line bg-surface shadow-sm" aria-labelledby="categories-title">
-        <div class="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-          <h2 id="categories-title" class="text-sm font-semibold text-ink">Category list</h2>
-          <span class="font-mono text-xs text-ink-muted">{{ list.length }} categories · {{ activeCount() }} active · {{ usedCount() }} in use</span>
-        </div>
-        <div class="relative overflow-x-auto">
-          <table class="w-full min-w-[560px] border-collapse text-sm">
-            <thead>
-              <tr class="border-b border-line bg-surface-muted text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">
-                <th scope="col" class="px-4 py-2.5">Name</th>
-                <th scope="col" class="px-4 py-2.5">Products</th>
-                <th scope="col" class="px-4 py-2.5">Status</th>
-                <th scope="col" class="px-4 py-2.5 text-right"><span class="sr-only">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (category of list; track category.id) {
-                <tr [id]="'category-' + category.id" class="border-b border-line last:border-b-0 hover:bg-surface-muted/60">
-                  <td class="px-4 py-2">
-                    <span class="flex items-center gap-2 font-semibold" [class]="category.isActive ? 'text-ink' : 'text-ink-muted'">
-                      <i-tabler name="tag" class="icon-16 text-ink-muted"></i-tabler>
-                      <span class="category-name truncate">{{ category.name }}</span>
-                    </span>
-                  </td>
-                  <td class="px-4 py-2">
-                    @switch (category.productCount) {
-                      @case (0) { <span class="text-xs text-ink-muted">No products</span> }
-                      @case (1) { <ui-pill tone="brand">1 product</ui-pill> }
-                      @default { <ui-pill tone="brand">{{ category.productCount }} products</ui-pill> }
-                    }
-                  </td>
-                  <td class="px-4 py-2">
-                    <mat-slide-toggle class="category-active" [checked]="category.isActive" [disabled]="busy() !== null || !canUpdate"
-                      (change)="toggleActive(category, $event.checked)"
-                      [attr.aria-label]="'Category ' + category.name + ' active'"
-                      [matTooltip]="category.isActive ? 'Offered when assigning and shown on the site' : 'Not offered when assigning or shown on the site'">
-                      <span class="text-xs font-semibold" [class]="category.isActive ? 'text-positive' : 'text-ink-muted'">
-                        {{ category.isActive ? 'Active' : 'Inactive' }}
-                      </span>
-                    </mat-slide-toggle>
-                  </td>
-                  <td class="px-4 py-2">
-                    <div class="flex items-center justify-end gap-0.5">
-                      @if (canUpdate) {
-                        <button type="button" class="ui-icon-btn size-8" (click)="rename(category)" [disabled]="busy() !== null"
-                          matTooltip="Rename" [attr.aria-label]="'Rename ' + category.name">
-                          <i-tabler name="pencil" class="icon-16"></i-tabler>
-                        </button>
-                      }
-                      @if (canDelete) {
-                      <button type="button" class="ui-icon-btn size-8" (click)="remove(category)" [disabled]="busy() !== null"
-                        [class]="category.productCount ? 'text-ink-muted' : 'text-danger'"
-                        [matTooltip]="category.productCount ? 'In use: move its products to another category to delete it' : 'Delete'"
-                        [attr.aria-label]="'Delete ' + category.name">
-                        <i-tabler name="trash" class="icon-16"></i-tabler>
-                      </button>
-                      }
-                    </div>
-                  </td>
-                </tr>
+      <p id="categories-summary" class="m-0 font-mono text-xs text-ink-muted">
+        {{ sections().length }} sections · {{ list.length }} categories · {{ activeCount() }} active · {{ usedCount() }} in use
+      </p>
+
+      @for (group of groups(); track group.section?.id ?? 'none'; let g = $index) {
+        @let section = group.section;
+        <section class="overflow-hidden rounded-xl border border-line bg-surface shadow-sm"
+          [id]="section ? 'section-' + section.id : 'section-none'" [attr.aria-labelledby]="(section ? 'section-title-' + section.id : 'section-title-none')">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+            <div class="min-w-0">
+              @if (section) {
+                <h2 [id]="'section-title-' + section.id" class="section-name m-0 text-sm font-semibold text-ink">{{ section.name }}</h2>
+                <p class="m-0 text-xs text-ink-muted">Menu column {{ g + 1 }} · {{ group.categories.length }} categories</p>
+              } @else {
+                <h2 id="section-title-none" class="section-name m-0 text-sm font-semibold text-ink">No section</h2>
+                <p class="m-0 text-xs text-ink-muted">Not in the site's Products menu. Edit a category to give it a section.</p>
               }
-            </tbody>
-          </table>
-        </div>
-      </section>
+            </div>
+            <div class="flex items-center gap-0.5">
+              @if (section) {
+                @if (canUpdate) {
+                  <button type="button" class="ui-icon-btn size-8" (click)="moveSection(g, g - 1)" [disabled]="g === 0 || busy() !== null"
+                    matTooltip="Move left in the menu" [attr.aria-label]="'Move section ' + section.name + ' left'">
+                    <i-tabler name="arrow-up" class="icon-16"></i-tabler>
+                  </button>
+                  <button type="button" class="ui-icon-btn size-8" (click)="moveSection(g, g + 1)"
+                    [disabled]="g === sections().length - 1 || busy() !== null"
+                    matTooltip="Move right in the menu" [attr.aria-label]="'Move section ' + section.name + ' right'">
+                    <i-tabler name="arrow-down" class="icon-16"></i-tabler>
+                  </button>
+                  <button type="button" class="ui-icon-btn size-8" (click)="renameSection(section)" [disabled]="busy() !== null"
+                    matTooltip="Rename section" [attr.aria-label]="'Rename section ' + section.name">
+                    <i-tabler name="pencil" class="icon-16"></i-tabler>
+                  </button>
+                }
+                @if (canDelete) {
+                  <button type="button" class="ui-icon-btn size-8 text-danger" (click)="removeSection(section)" [disabled]="busy() !== null"
+                    matTooltip="Delete section (keeps its categories)" [attr.aria-label]="'Delete section ' + section.name">
+                    <i-tabler name="trash" class="icon-16"></i-tabler>
+                  </button>
+                }
+                @if (canCreate) {
+                  <button type="button" class="ui-btn ui-btn-ghost ml-1 h-8" (click)="create(section.id)"
+                    [attr.aria-label]="'Add category to ' + section.name">
+                    <i-tabler name="plus" class="icon-16"></i-tabler> Add category
+                  </button>
+                }
+              }
+            </div>
+          </div>
+
+          @if (group.categories.length === 0) {
+            <p class="m-0 px-4 py-4 text-sm text-ink-muted">No categories in this section: it isn't shown in the menu yet.</p>
+          } @else {
+            <div class="relative overflow-x-auto">
+              <table class="w-full min-w-[600px] border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-line bg-surface-muted text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                    <th scope="col" class="px-4 py-2.5">Name</th>
+                    <th scope="col" class="px-4 py-2.5">Products</th>
+                    <th scope="col" class="px-4 py-2.5">Status</th>
+                    <th scope="col" class="px-4 py-2.5 text-right"><span class="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (category of group.categories; track category.id; let i = $index, first = $first, last = $last) {
+                    <tr [id]="'category-' + category.id" class="border-b border-line last:border-b-0 hover:bg-surface-muted/60">
+                      <td class="px-4 py-2">
+                        <span class="flex items-center gap-2 font-semibold" [class]="category.isActive ? 'text-ink' : 'text-ink-muted'">
+                          <i-tabler name="tag" class="icon-16 text-ink-muted"></i-tabler>
+                          <span class="category-name truncate">{{ category.name }}</span>
+                        </span>
+                      </td>
+                      <td class="px-4 py-2">
+                        @switch (category.productCount) {
+                          @case (0) { <span class="text-xs text-ink-muted">No products</span> }
+                          @case (1) { <ui-pill tone="brand">1 product</ui-pill> }
+                          @default { <ui-pill tone="brand">{{ category.productCount }} products</ui-pill> }
+                        }
+                      </td>
+                      <td class="px-4 py-2">
+                        <mat-slide-toggle class="category-active" [checked]="category.isActive" [disabled]="busy() !== null || !canUpdate"
+                          (change)="toggleActive(category, $event.checked)"
+                          [attr.aria-label]="'Category ' + category.name + ' active'"
+                          [matTooltip]="category.isActive ? 'Offered when assigning and shown on the site' : 'Not offered when assigning or shown on the site'">
+                          <span class="text-xs font-semibold" [class]="category.isActive ? 'text-positive' : 'text-ink-muted'">
+                            {{ category.isActive ? 'Active' : 'Inactive' }}
+                          </span>
+                        </mat-slide-toggle>
+                      </td>
+                      <td class="px-4 py-2">
+                        <div class="flex items-center justify-end gap-0.5">
+                          @if (canUpdate) {
+                            @if (section) {
+                              <button type="button" class="ui-icon-btn size-8" (click)="moveCategory(group, i, i - 1)" [disabled]="first || busy() !== null"
+                                matTooltip="Move up" [attr.aria-label]="'Move ' + category.name + ' up'">
+                                <i-tabler name="arrow-up" class="icon-16"></i-tabler>
+                              </button>
+                              <button type="button" class="ui-icon-btn size-8" (click)="moveCategory(group, i, i + 1)" [disabled]="last || busy() !== null"
+                                matTooltip="Move down" [attr.aria-label]="'Move ' + category.name + ' down'">
+                                <i-tabler name="arrow-down" class="icon-16"></i-tabler>
+                              </button>
+                            }
+                            <button type="button" class="ui-icon-btn size-8" (click)="edit(category)" [disabled]="busy() !== null"
+                              matTooltip="Edit name or section" [attr.aria-label]="'Edit ' + category.name">
+                              <i-tabler name="pencil" class="icon-16"></i-tabler>
+                            </button>
+                          }
+                          @if (canDelete) {
+                            <button type="button" class="ui-icon-btn size-8" (click)="remove(category)" [disabled]="busy() !== null"
+                              [class]="category.productCount ? 'text-ink-muted' : 'text-danger'"
+                              [matTooltip]="category.productCount ? 'In use: move its products to another category to delete it' : 'Delete'"
+                              [attr.aria-label]="'Delete ' + category.name">
+                              <i-tabler name="trash" class="icon-16"></i-tabler>
+                            </button>
+                          }
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
     }
   } @else {
     <mat-progress-bar mode="indeterminate" aria-label="Loading"></mat-progress-bar>

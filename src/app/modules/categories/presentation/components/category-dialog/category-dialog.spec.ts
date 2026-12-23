@@ -1,28 +1,46 @@
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { DomainError } from '@shared/domain/domain-error';
-import { CreateCategoryUseCase, RenameCategoryUseCase } from '../../../application/use-cases/categories.use-cases';
+import {
+  CreateCategoryUseCase,
+  ListSectionsUseCase,
+  UpdateCategoryUseCase,
+} from '../../../application/use-cases/categories.use-cases';
 import { Category } from '../../../domain/models/category';
 import { CategoryDialog, CategoryDialogData } from './category-dialog';
 
-const cat = (name: string): Category => ({ id: 'c1', name, isActive: true, productCount: 0, updatedAt: new Date() });
+const cat = (name: string, sectionId: string | null = null): Category => ({
+  id: 'c1',
+  name,
+  isActive: true,
+  sectionId,
+  position: 0,
+  productCount: 0,
+  updatedAt: new Date(),
+});
+const SECTIONS = [
+  { id: 's1', name: 'Roses', position: 0, categoryCount: 1 },
+  { id: 's2', name: 'Fillers', position: 1, categoryCount: 0 },
+];
 
 describe('CategoryDialog (category form)', () => {
   async function setup(data: CategoryDialogData, create = vi.fn(async (name: string) => cat(name.trim()))) {
     const close = vi.fn();
-    const rename = vi.fn(async (c: Category, name: string) => ({ ...c, name }));
+    const rename = vi.fn(async (c: Category, name: string, sectionId: string | null) => ({ ...c, name, sectionId }));
     TestBed.configureTestingModule({
       imports: [CategoryDialog],
       providers: [
         { provide: MAT_DIALOG_DATA, useValue: data },
         { provide: MatDialogRef, useValue: { close } },
         { provide: CreateCategoryUseCase, useValue: { execute: create } },
-        { provide: RenameCategoryUseCase, useValue: { execute: rename } },
+        { provide: UpdateCategoryUseCase, useValue: { execute: rename } },
+        { provide: ListSectionsUseCase, useValue: { execute: async () => SECTIONS } },
       ],
     });
     const fixture = TestBed.createComponent(CategoryDialog);
     fixture.detectChanges();
     await fixture.whenStable();
+    fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const input = el.querySelector<HTMLInputElement>('#category-name')!;
     const type = (value: string) => {
@@ -34,7 +52,12 @@ describe('CategoryDialog (category form)', () => {
       await fixture.whenStable();
       fixture.detectChanges();
     };
-    return { el, input, type, submit, close, create, rename };
+    const select = el.querySelector<HTMLSelectElement>('#category-section')!;
+    const pick = (value: string) => {
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+    };
+    return { el, input, select, pick, type, submit, close, create, rename };
   }
 
   it('creates and returns the category on close', async () => {
@@ -42,7 +65,7 @@ describe('CategoryDialog (category form)', () => {
     expect(el.textContent).toContain('New category');
     type('Spray roses');
     await submit();
-    expect(create).toHaveBeenCalledWith('Spray roses');
+    expect(create).toHaveBeenCalledWith('Spray roses', null);
     expect(close).toHaveBeenCalledWith(expect.objectContaining({ name: 'Spray roses' }));
   });
 
@@ -66,13 +89,24 @@ describe('CategoryDialog (category form)', () => {
     expect(close).not.toHaveBeenCalled();
   });
 
-  it('with a category, renames it with its name prefilled', async () => {
-    const { el, input, type, submit, rename, close } = await setup({ category: cat('Rosas') });
-    expect(el.textContent).toContain('Rename category');
-    expect(input.value).toBe('Rosas');
-    type('Rosas premium');
+  it('a new category in a section: the section comes preselected and is sent', async () => {
+    const { select, type, submit, create } = await setup({ sectionId: 's2' });
+    expect([...select.options].map((o) => o.textContent!.trim())).toEqual(['No section', 'Roses', 'Fillers']);
+    expect(select.value).toBe('s2');
+    type('Statice');
     await submit();
-    expect(rename).toHaveBeenCalledWith(expect.objectContaining({ id: 'c1' }), 'Rosas premium');
+    expect(create).toHaveBeenCalledWith('Statice', 's2');
+  });
+
+  it('with a category, edits its name and section, prefilled', async () => {
+    const { el, input, select, pick, type, submit, rename, close } = await setup({ category: cat('Rosas', 's1') });
+    expect(el.textContent).toContain('Edit category');
+    expect(input.value).toBe('Rosas');
+    expect(select.value).toBe('s1');
+    type('Rosas premium');
+    pick('');
+    await submit();
+    expect(rename).toHaveBeenCalledWith(expect.objectContaining({ id: 'c1' }), 'Rosas premium', null);
     expect(close).toHaveBeenCalledWith(expect.objectContaining({ name: 'Rosas premium' }));
   });
 });

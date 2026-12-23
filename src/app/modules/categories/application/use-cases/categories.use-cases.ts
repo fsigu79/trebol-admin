@@ -1,4 +1,9 @@
-import { Category, assertCanDeleteCategory, normalizeCategoryName } from '../../domain/models/category';
+import {
+  Category,
+  CategorySection,
+  assertCanDeleteCategory,
+  normalizeCategoryName,
+} from '../../domain/models/category';
 import { CategoryRepository } from '../../domain/ports/category.repository';
 
 export class ListCategoriesUseCase {
@@ -12,16 +17,17 @@ export class ListCategoriesUseCase {
 export class CreateCategoryUseCase {
   constructor(private readonly repository: CategoryRepository) {}
 
-  async execute(name: string): Promise<Category> {
-    return this.repository.create(normalizeCategoryName(name));
+  async execute(name: string, sectionId: string | null = null): Promise<Category> {
+    return this.repository.create({ name: normalizeCategoryName(name), sectionId });
   }
 }
 
-export class RenameCategoryUseCase {
+/** Renames a category and moves it to another menu section (null: out of the menu). */
+export class UpdateCategoryUseCase {
   constructor(private readonly repository: CategoryRepository) {}
 
-  async execute(category: Category, name: string): Promise<Category> {
-    return this.repository.rename(category.id, normalizeCategoryName(name));
+  async execute(category: Category, name: string, sectionId: string | null): Promise<Category> {
+    return this.repository.update(category.id, { name: normalizeCategoryName(name), sectionId });
   }
 }
 
@@ -39,5 +45,47 @@ export class DeleteCategoryUseCase {
   async execute(category: Category): Promise<void> {
     assertCanDeleteCategory(category);
     await this.repository.remove(category.id);
+  }
+}
+
+export class ReorderCategoriesUseCase {
+  constructor(private readonly repository: CategoryRepository) {}
+
+  execute(sectionId: string | null, ids: string[]): Promise<Category[]> {
+    return this.repository.reorder(sectionId, ids);
+  }
+}
+
+export class ListSectionsUseCase {
+  constructor(private readonly repository: CategoryRepository) {}
+
+  execute(): Promise<CategorySection[]> {
+    return this.repository.listSections();
+  }
+}
+
+/** Creates (without `section`) or renames a menu section. */
+export class SaveSectionUseCase {
+  constructor(private readonly repository: CategoryRepository) {}
+
+  async execute(name: string, section?: CategorySection): Promise<CategorySection> {
+    const clean = normalizeCategoryName(name);
+    return section ? this.repository.renameSection(section.id, clean) : this.repository.createSection(clean);
+  }
+}
+
+export class DeleteSectionUseCase {
+  constructor(private readonly repository: CategoryRepository) {}
+
+  execute(section: CategorySection): Promise<void> {
+    return this.repository.removeSection(section.id);
+  }
+}
+
+export class ReorderSectionsUseCase {
+  constructor(private readonly repository: CategoryRepository) {}
+
+  execute(ids: string[]): Promise<CategorySection[]> {
+    return this.repository.reorderSections(ids);
   }
 }

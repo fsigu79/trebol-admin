@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Injector, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, OnInit, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -6,16 +6,22 @@ import { firstValueFrom, Subject, merge } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
 import { DomainError } from '@shared/domain/domain-error';
 import { UiFieldComponent } from '@shared/ui/field.component';
-import { CreateCategoryUseCase, RenameCategoryUseCase } from '../../../application/use-cases/categories.use-cases';
-import { CATEGORY_LIMITS, Category } from '../../../domain/models/category';
+import {
+  CreateCategoryUseCase,
+  ListSectionsUseCase,
+  UpdateCategoryUseCase,
+} from '../../../application/use-cases/categories.use-cases';
+import { CATEGORY_LIMITS, Category, CategorySection } from '../../../domain/models/category';
 
 export interface CategoryDialogData {
-  /** With a category: rename it. Without one: create a new one. */
+  /** With a category: edit it. Without one: create a new one. */
   category?: Category;
+  /** Section preselected for a new category. */
+  sectionId?: string | null;
 }
 
 /**
- * Category form in a modal: creates or renames and returns the saved category.
+ * Category form in a modal: creates or edits (name and menu section) and returns the saved category.
  * It's the only category form: used by Catalog › Categories and the product editor.
  */
 @Component({
@@ -25,7 +31,7 @@ export interface CategoryDialogData {
   host: { '(focusout)': 'blurred.next()' },
   template: `
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <h2 mat-dialog-title>{{ editing ? 'Rename category' : 'New category' }}</h2>
+      <h2 mat-dialog-title>{{ editing ? 'Edit category' : 'New category' }}</h2>
       <mat-dialog-content>
         <p class="m-0 mb-4 text-sm text-ink-muted">Groups products, for example "Roses" or "Mix boxes".</p>
         <ui-field label="Name" for="category-name" [required]="true">
@@ -41,6 +47,17 @@ export interface CategoryDialogData {
           </span>
           <span uiFieldAside class="font-mono whitespace-nowrap">{{ length() }} / {{ limits.name }}</span>
         </ui-field>
+        <ui-field class="mt-4 block" label="Menu section" for="category-section">
+          <select id="category-section" class="ui-input" formControlName="sectionId" aria-describedby="category-section-hint">
+            <option value="">No section</option>
+            @for (section of sections(); track section.id) {
+              <option [value]="section.id">{{ section.name }}</option>
+            }
+          </select>
+          <span uiFieldHint id="category-section-hint">
+            Where it appears in the site's Products menu. Without a section it isn't in the menu.
+          </span>
+        </ui-field>
         @if (error(); as message) {
           <p class="m-0 mt-4 rounded-lg bg-accent-soft px-3 py-2 text-sm text-danger" role="alert">{{ message }}</p>
         }
@@ -54,19 +71,23 @@ export interface CategoryDialogData {
     </form>
   `,
 })
-export class CategoryDialog {
+export class CategoryDialog implements OnInit {
   private readonly data = inject<CategoryDialogData | null>(MAT_DIALOG_DATA, { optional: true }) ?? {};
   private readonly ref = inject<MatDialogRef<CategoryDialog, Category>>(MatDialogRef);
   private readonly createCategory = inject(CreateCategoryUseCase);
-  private readonly renameCategory = inject(RenameCategoryUseCase);
+  private readonly updateCategory = inject(UpdateCategoryUseCase);
+  private readonly listSections = inject(ListSectionsUseCase);
 
   protected readonly limits = CATEGORY_LIMITS;
   protected readonly editing = !!this.data.category;
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly sections = signal<CategorySection[]>([]);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     name: [this.data.category?.name ?? '', [Validators.required, Validators.maxLength(CATEGORY_LIMITS.name)]],
+    /** '' = no section (a select can't hold null). */
+    sectionId: [this.data.category?.sectionId ?? this.data.sectionId ?? ''],
   });
   protected readonly length = toSignal(
     this.form.controls.name.valueChanges.pipe(
@@ -83,8 +104,17 @@ export class CategoryDialog {
     { initialValue: false },
   );
 
+  async ngOnInit(): Promise<void> {
+    try {
+      this.sections.set(await this.listSections.execute());
+    } catch {
+      // Without the list the category can still be saved; the section stays as it was.
+    }
+  }
+
   protected async submit(): Promise<void> {
-    const { name } = this.form.getRawValue();
+    const { name, sectionId: rawSection } = this.form.getRawValue();
+    const sectionId = rawSection || null;
     if (this.form.invalid || !name.trim()) {
       this.form.controls.name.setErrors({ required: true });
       this.form.markAllAsTouched();
@@ -92,14 +122,18 @@ export class CategoryDialog {
       return;
     }
     const current = this.data.category;
-    if (current && name.trim() === current.name) {
+    if (current && name.trim() === current.name && sectionId === current.sectionId) {
       this.ref.close(current);
       return;
     }
     this.saving.set(true);
     this.error.set(null);
     try {
-      this.ref.close(current ? await this.renameCategory.execute(current, name) : await this.createCategory.execute(name));
+      this.ref.close(
+        current
+          ? await this.updateCategory.execute(current, name, sectionId)
+          : await this.createCategory.execute(name, sectionId),
+      );
     } catch (error) {
       this.error.set(error instanceof DomainError ? error.message : 'Something went wrong. Please try again.');
     } finally {

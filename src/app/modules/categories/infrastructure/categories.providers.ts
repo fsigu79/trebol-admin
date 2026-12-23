@@ -2,9 +2,14 @@ import { EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
 import {
   CreateCategoryUseCase,
   DeleteCategoryUseCase,
+  DeleteSectionUseCase,
   ListCategoriesUseCase,
-  RenameCategoryUseCase,
+  ListSectionsUseCase,
+  ReorderCategoriesUseCase,
+  ReorderSectionsUseCase,
+  SaveSectionUseCase,
   SetCategoryActiveUseCase,
+  UpdateCategoryUseCase,
 } from '../application/use-cases/categories.use-cases';
 import { CategoryRepository } from '../domain/ports/category.repository';
 import { HttpCategoryRepository } from './adapters/http-category.repository';
@@ -12,9 +17,14 @@ import { HttpCategoryRepository } from './adapters/http-category.repository';
 const CATEGORY_USE_CASES = [
   ListCategoriesUseCase,
   CreateCategoryUseCase,
-  RenameCategoryUseCase,
+  UpdateCategoryUseCase,
   SetCategoryActiveUseCase,
   DeleteCategoryUseCase,
+  ReorderCategoriesUseCase,
+  ListSectionsUseCase,
+  SaveSectionUseCase,
+  DeleteSectionUseCase,
+  ReorderSectionsUseCase,
 ] as const;
 
 /** Composition root for categories: port → adapter, and use cases. */
