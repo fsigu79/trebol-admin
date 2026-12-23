@@ -131,7 +131,7 @@
                       <span class="w-5 shrink-0 text-center font-mono text-xs text-ink-muted">{{ $index + 1 }}</span>
                       @if (product?.imageUrl; as imageUrl) {
                         <img [src]="imageUrl" [alt]="item.productName" loading="lazy"
-                          class="item-image size-11 shrink-0 rounded-lg border border-line object-cover" />
+                          class="item-image size-11 shrink-0 rounded-lg border border-line bg-white object-contain" />
                       } @else {
                         <span class="flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-muted">
                           <i-tabler name="package" class="icon-18 text-ink-muted"></i-tabler>
