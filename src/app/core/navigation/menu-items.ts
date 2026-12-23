@@ -79,9 +79,10 @@ export const menuItems: NavItem[] = [
     ],
   },
 
-  // Settings: who can sign in to the panel and what they can do.
+  // Settings: who can sign in to the panel and what they can do, and the email server.
   { navCap: 'Settings' },
   { displayName: 'Users', icon: 'users', route: '/settings/users', permission: 'users.read' },
   { displayName: 'Roles & permissions', icon: 'shield-check', route: '/settings/roles', permission: 'roles.read' },
+  { displayName: 'Email', icon: 'mail', route: '/settings/email', permission: 'mail.read' },
 
 ];

@@ -3,7 +3,7 @@ import { permissionGuard } from '@core/session/session.guards';
 import { provideSettings } from './infrastructure/settings.providers';
 
 /**
- * Settings (mounted at /settings): users, roles and permissions. Each screen requires its read
+ * Settings (mounted at /settings): users, roles and permissions, email. Each screen requires its read
  * permission; create, edit and delete are validated by the backend (including the actor's scope).
  */
 export const SETTINGS_ROUTES: Routes = [
@@ -37,6 +37,13 @@ export const SETTINGS_ROUTES: Routes = [
         title: 'Role · Trébol Admin',
         loadComponent: () =>
           import('./presentation/pages/role-editor/role-editor.page').then((m) => m.RoleEditorPage),
+      },
+      {
+        path: 'email',
+        canActivate: [permissionGuard('mail.read')],
+        title: 'Email · Trébol Admin',
+        loadComponent: () =>
+          import('./presentation/pages/mail-settings/mail-settings.page').then((m) => m.MailSettingsPage),
       },
     ],
   },

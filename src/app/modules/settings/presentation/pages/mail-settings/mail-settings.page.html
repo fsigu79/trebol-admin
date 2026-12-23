@@ -1,0 +1,141 @@
+@if (loadError(); as message) {
+  <ui-card>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <span class="text-sm text-danger" role="alert">{{ message }}</span>
+      <button type="button" class="ui-btn ui-btn-outline" (click)="load()">Retry</button>
+    </div>
+  </ui-card>
+} @else if (!settings()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading"></mat-progress-bar>
+} @else {
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="text-xl font-bold text-ink sm:text-2xl">Email</h1>
+    </div>
+    <p class="m-0 text-sm text-ink-muted">
+      The server the system sends email with, and which administrators receive each new quote request and contact message.
+    </p>
+
+    @if (!settings()!.available) {
+      <p id="mail-settings-unavailable" class="m-0 flex items-start gap-2 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">
+        <i-tabler name="alert-triangle" class="icon-18 shrink-0"></i-tabler>
+        Email settings are unavailable: the server has no encryption key (SETTINGS_ENCRYPTION_KEY). Ask whoever manages the server to set it.
+      </p>
+    } @else if (!canEdit) {
+      <p id="mail-settings-read-only" class="m-0 flex items-start gap-2 rounded-lg bg-surface-muted px-4 py-3 text-sm text-ink-muted" role="note">
+        <i-tabler name="lock" class="icon-18 shrink-0"></i-tabler>You can view these settings but not change them.
+      </p>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="saveSmtp()" novalidate>
+      <ui-card title="SMTP server"
+        subtitle="Stored encrypted. The password is never shown again: leave it blank to keep the saved one.">
+        <div class="grid gap-x-4 gap-y-3 md:grid-cols-2">
+          <ui-field label="Server" for="mail-settings-host" [required]="true">
+            <input id="mail-settings-host" class="ui-input" formControlName="host" placeholder="smtp.example.com"
+              [maxlength]="limits.host" autocomplete="off" spellcheck="false" [attr.aria-invalid]="invalid('host')" />
+            <span uiFieldHint>@if (invalid('host')) { <span class="text-danger">Enter a host name or IP</span> }</span>
+          </ui-field>
+          <div class="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
+            <ui-field label="Security" for="mail-settings-security">
+              <select id="mail-settings-security" class="ui-input" formControlName="security" (change)="securityChanged()">
+                @for (option of securityOptions; track option.value) {
+                  <option [value]="option.value">{{ option.label }}</option>
+                }
+              </select>
+            </ui-field>
+            <ui-field label="Port" for="mail-settings-port" [required]="true">
+              <input id="mail-settings-port" class="ui-input" type="number" formControlName="port" min="1" max="65535"
+                [attr.aria-invalid]="invalid('port')" />
+              <span uiFieldHint>@if (invalid('port')) { <span class="text-danger">1–65535</span> }</span>
+            </ui-field>
+          </div>
+          <ui-field label="User" for="mail-settings-username">
+            <input id="mail-settings-username" class="ui-input" formControlName="username" [maxlength]="limits.username"
+              autocomplete="off" spellcheck="false" placeholder="Usually the full email address" />
+            <span uiFieldHint>Leave blank if the server needs no sign-in.</span>
+          </ui-field>
+          <ui-field label="Password" for="mail-settings-password">
+            <input id="mail-settings-password" class="ui-input" type="password" formControlName="password"
+              [maxlength]="limits.password" autocomplete="new-password"
+              [placeholder]="hasPassword() ? '•••••••• (saved)' : ''" />
+            <span uiFieldHint>
+              @if (hasPassword()) { A password is saved. Type a new one only to change it. } @else { App password if your provider asks for one (Gmail, Microsoft 365). }
+            </span>
+          </ui-field>
+          <ui-field label="Sender email" for="mail-settings-from-email" [required]="true">
+            <input id="mail-settings-from-email" class="ui-input" type="email" formControlName="fromEmail" [maxlength]="limits.fromEmail"
+              autocomplete="off" placeholder="quotes@example.com" [attr.aria-invalid]="invalid('fromEmail')" />
+            <span uiFieldHint>@if (invalid('fromEmail')) { <span class="text-danger">Enter a valid email</span> } @else { The "From" address. Many servers only allow the user's own. }</span>
+          </ui-field>
+          <ui-field label="Sender name" for="mail-settings-from-name" [required]="true">
+            <input id="mail-settings-from-name" class="ui-input" formControlName="fromName" [maxlength]="limits.fromName"
+              autocomplete="off" [attr.aria-invalid]="invalid('fromName')" />
+            <span uiFieldHint>@if (invalid('fromName')) { <span class="text-danger">Sender name is required</span> }</span>
+          </ui-field>
+        </div>
+
+        @if (smtpError(); as message) {
+          <p id="mail-settings-smtp-error" class="mb-0 mt-4 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
+        }
+        @if (testResult(); as result) {
+          <p id="mail-settings-test-result" class="mb-0 mt-4 flex items-start gap-2 rounded-lg px-4 py-3 text-sm"
+            [class]="result.ok ? 'bg-surface-muted text-ink' : 'bg-accent-soft text-danger'" role="status">
+            <i-tabler [name]="result.ok ? 'check' : 'alert-triangle'" class="icon-18 shrink-0"></i-tabler>{{ result.message }}
+          </p>
+        }
+
+        @if (canEdit && settings()!.available) {
+          <div class="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
+            <button id="mail-settings-test" type="button" class="ui-btn ui-btn-outline mr-auto" (click)="sendTest()" [disabled]="!canTest()"
+              [title]="settings()!.smtp ? (smtpDirty() ? 'Save the changes first' : 'Sends a test email to ' + myEmail()) : 'Save the server first'">
+              <i-tabler name="send" class="icon-16"></i-tabler>
+              {{ busy() === 'test' ? 'Sending…' : 'Send test email' }}
+            </button>
+            <button type="button" class="ui-btn ui-btn-ghost" (click)="discardSmtp()" [disabled]="!smtpDirty() || busy() !== null">Discard</button>
+            <button id="mail-settings-save-smtp" type="submit" class="ui-btn ui-btn-primary" [disabled]="!smtpDirty() || busy() !== null">
+              {{ busy() === 'smtp' ? 'Saving…' : 'Save server' }}
+            </button>
+          </div>
+        }
+      </ui-card>
+    </form>
+
+    <ui-card title="Who receives the quote requests"
+      subtitle="Each new quote request and contact message is emailed to the administrators ticked here. Only active users with an administrator role are listed.">
+      @if (!settings()!.recipients.length) {
+        <p id="mail-settings-no-recipients" class="m-0 text-sm text-ink-muted">
+          There are no active users with an administrator role yet. Give a user the Super administrator (or Administrator) role in Users.
+        </p>
+      } @else {
+        <ul id="mail-settings-recipients" class="m-0 flex list-none flex-col divide-y divide-line p-0">
+          @for (recipient of settings()!.recipients; track recipient.id) {
+            <li [id]="'mail-settings-recipient-' + recipient.id" class="flex items-center gap-3 py-2">
+              <mat-checkbox [checked]="isPicked(recipient.id)" [disabled]="!canEdit || busy() !== null"
+                (change)="togglePicked(recipient.id, $event.checked)" [aria-label]="'Send quote requests to ' + recipient.name"></mat-checkbox>
+              <div class="min-w-0 flex-1">
+                <div class="truncate text-sm font-semibold text-ink">{{ recipient.name }}</div>
+                <div class="truncate text-xs text-ink-muted">{{ recipient.email }} · {{ recipient.roles.join(', ') }}</div>
+              </div>
+            </li>
+          }
+        </ul>
+        @if (!picked().length) {
+          <p id="mail-settings-nobody" class="mb-0 mt-3 text-sm text-ink-muted">Nobody is ticked: the requests are saved in the admin but not emailed.</p>
+        }
+      }
+      @if (recipientsError(); as message) {
+        <p id="mail-settings-recipients-error" class="mb-0 mt-4 rounded-lg bg-accent-soft px-4 py-3 text-sm text-danger" role="alert">{{ message }}</p>
+      }
+      @if (canEdit && settings()!.recipients.length) {
+        <div class="mt-4 flex justify-end gap-2 border-t border-line pt-4">
+          <button type="button" class="ui-btn ui-btn-ghost" (click)="discardRecipients()" [disabled]="!recipientsDirty() || busy() !== null">Discard</button>
+          <button id="mail-settings-save-recipients" type="button" class="ui-btn ui-btn-primary" (click)="saveRecipients()"
+            [disabled]="!recipientsDirty() || busy() !== null">
+            {{ busy() === 'recipients' ? 'Saving…' : 'Save recipients' }}
+          </button>
+        </div>
+      }
+    </ui-card>
+  </div>
+}
